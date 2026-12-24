@@ -10,7 +10,9 @@ import {
   MatchRoute,
   PassRoute,
   ResultsRoute,
+  SeriesRoute,
   SetupRoute,
+  SingleMatchRoute,
 } from "./routes/EventRoutes";
 import { Home } from "./routes/Home";
 
@@ -44,6 +46,8 @@ export default function App() {
             <Route path="setup/:stage" element={<SetupRoute />} />
             <Route path="pass" element={<PassRoute />} />
             <Route path="pass/match/:i" element={<MatchRoute />} />
+            <Route path="match" element={<SingleMatchRoute />} />
+            <Route path="series" element={<SeriesRoute />} />
             <Route path="results" element={<Navigate to="leaderboard" replace />} />
             <Route path="results/:tab" element={<ResultsRoute />} />
             <Route path="*" element={<EventIndex />} />

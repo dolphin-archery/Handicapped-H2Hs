@@ -19,7 +19,13 @@ import { setupLocked, setupPath } from "../app/guards";
 import { useServices } from "../app/services";
 import { useFormDraft, type FormDraft } from "../app/useFormDraft";
 import { EngineError } from "../engine/client";
-import type { EventDocument, Options, SetupMode, SharedTarget, Stage1Form } from "../engine/types";
+import type {
+  RoundRobinDocument,
+  Options,
+  SetupMode,
+  SharedTarget,
+  Stage1Form,
+} from "../engine/types";
 import { useBridgeQuery, type Query } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
 import { byesApply, snapToDivisor } from "./divisors";
@@ -56,7 +62,7 @@ function legacyTargetText(target: SharedTarget): string | null {
  * @param doc - The event document.
  * @returns The values.
  */
-function fromDocument(doc: EventDocument): Stage1Values {
+function fromDocument(doc: RoundRobinDocument): Stage1Values {
   const { setup } = doc;
   return {
     n_archers: setup.n_archers,
@@ -94,7 +100,7 @@ function toForm(values: Stage1Values): Stage1Form {
  * @param form - The bridge form about to be sent.
  * @returns True if Stage 1 is done and nothing it stores would change.
  */
-function unchanged(doc: EventDocument, form: Stage1Form): boolean {
+function unchanged(doc: RoundRobinDocument, form: Stage1Form): boolean {
   const { setup } = doc;
   const sameTarget =
     form.setup_mode === "advanced" ||
@@ -118,7 +124,7 @@ function unchanged(doc: EventDocument, form: Stage1Form): boolean {
  * @param props.doc - The event document.
  * @returns The view.
  */
-export function Stage1({ doc }: { doc: EventDocument }) {
+export function Stage1({ doc }: { doc: RoundRobinDocument }) {
   const draft = useFormDraft<Stage1Values>(doc.id, "stage1");
   const options = useBridgeQuery("options", {});
   return (
@@ -155,7 +161,7 @@ function Stage1Fields({
   initial,
   options,
 }: {
-  doc: EventDocument;
+  doc: RoundRobinDocument;
   draft: FormDraft<Stage1Values>;
   initial: Stage1Values;
   options: Query<Options>;

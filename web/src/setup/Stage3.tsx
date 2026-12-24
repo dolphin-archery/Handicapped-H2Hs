@@ -5,7 +5,7 @@ import { useCurrentEvent } from "../app/currentEvent";
 import { setupLocked, setupPath } from "../app/guards";
 import { useServices } from "../app/services";
 import { EngineError } from "../engine/client";
-import type { EventDocument, Pairings } from "../engine/types";
+import type { RoundRobinDocument, Pairings } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { drawSeed } from "./drawSeed";
 import { SetupShell } from "./SetupShell";
@@ -18,7 +18,7 @@ import { SetupShell } from "./SetupShell";
  * @param props.doc - The event document.
  * @returns The view.
  */
-export function Stage3({ doc }: { doc: EventDocument }) {
+export function Stage3({ doc }: { doc: RoundRobinDocument }) {
   const pairings = useBridgeQuery("pairings", { doc });
   return (
     <SetupShell doc={doc} stage={3}>
@@ -40,7 +40,7 @@ export function Stage3({ doc }: { doc: EventDocument }) {
  * @param props.pairings - The bridge's pairings for the document's draw.
  * @returns The body.
  */
-function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings }) {
+function Stage3Body({ doc, pairings }: { doc: RoundRobinDocument; pairings: Pairings }) {
   const { engine } = useServices();
   const { commit } = useCurrentEvent();
   const navigate = useNavigate();

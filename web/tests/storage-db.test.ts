@@ -7,15 +7,22 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EventDocument } from "../src/engine/types";
-import { draftKey, EventStore, eventKey, INDEX_KEY, sessionKey } from "../src/storage/db";
+import type { EventDocument, RoundRobinDocument } from "../src/engine/types";
+import {
+  draftKey,
+  EventStore,
+  eventKey,
+  INDEX_KEY,
+  looksLikeEventDocument,
+  sessionKey,
+} from "../src/storage/db";
 
 const T0 = "2026-10-04T15:30:12";
 const T1 = "2026-10-04T15:31:00";
 const T2 = "2026-10-04T15:32:00";
 
 /** A plausible event document (the storage layer does not run the engine's validation). */
-function makeDoc(id = "e1", overrides: Partial<EventDocument> = {}): EventDocument {
+function makeDoc(id = "e1", overrides: Partial<RoundRobinDocument> = {}): RoundRobinDocument {
   return {
     schema_version: 1,
     id,
@@ -366,5 +373,47 @@ describe("failures", () => {
     });
     open.mockRestore();
     expect((await store.saveEvent(makeDoc(), null, T0)).status).toBe("saved");
+  });
+});
+
+describe("single match documents (Feedback 10)", () => {
+  /** A single match document: two competitors and no `n_archers`. */
+  function makeMatch(id = "m1"): EventDocument {
+    return {
+      schema_version: 4,
+      format: "single_match",
+      id,
+      name: "Final",
+      created_at: T0,
+      updated_at: T0,
+      revision: 0,
+      status: "setup",
+      setup: {
+        stage: 0,
+        competitors: "individual",
+        team_size: null,
+        setup_mode: "simple",
+        target: { round: "portsmouth" },
+        match: null,
+      },
+      archers: [],
+      series: [],
+    };
+  }
+
+  it("is a plausible document although its setup has no n_archers", () => {
+    expect(looksLikeEventDocument(makeMatch())).toBe(true);
+    const robin = { ...makeDoc(), setup: { ...makeDoc().setup, n_archers: undefined } };
+    expect(looksLikeEventDocument(robin)).toBe(false);
+  });
+
+  it("is saved, indexed with two competitors and read back", async () => {
+    await saveNew(store, makeMatch());
+    const listed = await store.listEvents();
+    expect(listed).toMatchObject({
+      status: "ok",
+      events: [{ id: "m1", name: "Final", status: "setup", n_archers: 2 }],
+    });
+    expect(await store.loadEvent("m1")).toMatchObject({ status: "found" });
   });
 });

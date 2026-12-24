@@ -1,4 +1,4 @@
-import type { EventDocument, Stage2Row, UpdatingForm } from "../engine/types";
+import type { RoundRobinDocument, Stage2Row, UpdatingForm } from "../engine/types";
 
 /** Stage 2's draft: the archer rows and the updating parameters, as typed. */
 export interface Stage2Draft {
@@ -13,7 +13,7 @@ export interface Stage2Draft {
  * @param doc - The event document.
  * @returns The rows (entry order) and the updating parameters.
  */
-export function stage2FromDocument(doc: EventDocument): Stage2Draft {
+export function stage2FromDocument(doc: RoundRobinDocument): Stage2Draft {
   const { setup } = doc;
   return {
     rows: doc.archers.map((archer) => ({

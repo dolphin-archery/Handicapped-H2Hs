@@ -11,11 +11,15 @@ import { eventHomePath, guardEventView, type EventView, type ResultTab } from ".
 import { useServices } from "../app/services";
 import { confirmDelete, downloadBackup } from "../components/eventActions";
 import { usePageTitle } from "../components/usePageTitle";
-import type { EventDocument } from "../engine/types";
+import type { EventDocument, RoundRobinDocument, SingleMatchDocument } from "../engine/types";
 import { Stage1 } from "../setup/Stage1";
 import { Stage2 } from "../setup/Stage2";
 import { Stage3 } from "../setup/Stage3";
 import { ResultsView } from "../results/Results";
+import { MatchStage1 } from "../match/MatchStage1";
+import { MatchStage2 } from "../match/MatchStage2";
+import { SingleMatchPage } from "../match/SingleMatchPage";
+import { SeriesResultsPage } from "../match/SeriesResultsPage";
 import { MatchPage } from "../scoring/MatchPage";
 import { PassOverview } from "../scoring/PassOverview";
 
@@ -113,14 +117,48 @@ function WithDocument({ children }: { children: (doc: EventDocument) => ReactNod
   return state.kind === "found" ? <>{children(state.doc)}</> : null;
 }
 
+/**
+ * Render a view of one format only: the guard has already sent a document of the other format
+ * elsewhere, so this shows nothing for it.
+ *
+ * @param props.children - Renders the view from the round robin document.
+ * @returns The view, or nothing.
+ */
+function WithRoundRobin({ children }: { children: (doc: RoundRobinDocument) => ReactNode }) {
+  return (
+    <WithDocument>{(doc) => (doc.format === "single_match" ? null : children(doc))}</WithDocument>
+  );
+}
+
+/**
+ * The single match counterpart of `WithRoundRobin`.
+ *
+ * @param props.children - Renders the view from the single match document.
+ * @returns The view, or nothing.
+ */
+function WithSingleMatch({ children }: { children: (doc: SingleMatchDocument) => ReactNode }) {
+  return (
+    <WithDocument>{(doc) => (doc.format === "single_match" ? children(doc) : null)}</WithDocument>
+  );
+}
+
 /** `#/e/:id/setup/:stage`. */
 export function SetupRoute() {
   const stage = Number(useParams().stage);
   if (stage !== 1 && stage !== 2 && stage !== 3) return <Navigate to=".." replace />;
   const View = { 1: Stage1, 2: Stage2, 3: Stage3 }[stage];
+  const MatchView = { 1: MatchStage1, 2: MatchStage2, 3: null }[stage];
   return (
     <Guarded view={{ kind: "setup", stage }}>
-      <WithDocument>{(doc) => <View doc={doc} />}</WithDocument>
+      <WithDocument>
+        {(doc) =>
+          doc.format === "single_match" ? (
+            MatchView !== null && <MatchView doc={doc} />
+          ) : (
+            <View doc={doc} />
+          )
+        }
+      </WithDocument>
     </Guarded>
   );
 }
@@ -129,7 +167,7 @@ export function SetupRoute() {
 export function PassRoute() {
   return (
     <Guarded view={{ kind: "pass" }}>
-      <WithDocument>{(doc) => <PassOverview doc={doc} />}</WithDocument>
+      <WithRoundRobin>{(doc) => <PassOverview doc={doc} />}</WithRoundRobin>
     </Guarded>
   );
 }
@@ -139,7 +177,7 @@ export function MatchRoute() {
   const index = useParams().i ?? "";
   return (
     <Guarded view={{ kind: "match", index }}>
-      <WithDocument>{(doc) => <MatchPage doc={doc} index={Number(index)} />}</WithDocument>
+      <WithRoundRobin>{(doc) => <MatchPage doc={doc} index={Number(index)} />}</WithRoundRobin>
     </Guarded>
   );
 }
@@ -149,7 +187,25 @@ export function ResultsRoute() {
   const tab = useParams().tab ?? "";
   return (
     <Guarded view={{ kind: "results", tab }}>
-      <WithDocument>{(doc) => <ResultsView doc={doc} tab={tab as ResultTab} />}</WithDocument>
+      <WithRoundRobin>{(doc) => <ResultsView doc={doc} tab={tab as ResultTab} />}</WithRoundRobin>
+    </Guarded>
+  );
+}
+
+/** `#/e/:id/match`: a single match event's scoring page. */
+export function SingleMatchRoute() {
+  return (
+    <Guarded view={{ kind: "single" }}>
+      <WithSingleMatch>{(doc) => <SingleMatchPage doc={doc} />}</WithSingleMatch>
+    </Guarded>
+  );
+}
+
+/** `#/e/:id/series`: a single match event's tally and every match. */
+export function SeriesRoute() {
+  return (
+    <Guarded view={{ kind: "series" }}>
+      <WithSingleMatch>{(doc) => <SeriesResultsPage doc={doc} />}</WithSingleMatch>
     </Guarded>
   );
 }

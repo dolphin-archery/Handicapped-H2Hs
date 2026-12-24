@@ -20,7 +20,7 @@ import { useSettings } from "../app/settings";
 import { PairChartPanel } from "../chart/MatchChart";
 import { DownloadMenu } from "../components/ExportButtons";
 import { usePageTitle } from "../components/usePageTitle";
-import type { ArcherResults, EventDocument, PairwiseRow, Results } from "../engine/types";
+import type { ArcherResults, RoundRobinDocument, PairwiseRow, Results } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { PassTable } from "../scoring/PassTable";
 
@@ -40,7 +40,7 @@ const TAB_LABELS: Record<ResultTab, string> = {
  * @param props.tab - The open tab (checked by the route guard).
  * @returns The view.
  */
-export function ResultsView({ doc, tab }: { doc: EventDocument; tab: ResultTab }) {
+export function ResultsView({ doc, tab }: { doc: RoundRobinDocument; tab: ResultTab }) {
   const results = useBridgeQuery("results", { doc }, true);
   const archers = useBridgeQuery("archer_results", { doc }, true);
   const navigate = useNavigate();
@@ -158,7 +158,7 @@ function Leaderboard({ data }: { data: Results }) {
  * @param props.rows - The bridge's pairwise rows.
  * @returns The tab's content.
  */
-function Pairwise({ doc, rows }: { doc: EventDocument; rows: PairwiseRow[] }) {
+function Pairwise({ doc, rows }: { doc: RoundRobinDocument; rows: PairwiseRow[] }) {
   const { settings } = useSettings();
   const [open, setOpen] = useState<PairwiseRow | null>(null);
   return (

@@ -22,7 +22,7 @@ import { downloadBackup } from "../components/eventActions";
 import { ExportButtons } from "../components/ExportButtons";
 import { usePageTitle } from "../components/usePageTitle";
 import { EngineError } from "../engine/client";
-import type { EventDocument, Overview, OverviewMatch } from "../engine/types";
+import type { RoundRobinDocument, Overview, OverviewMatch } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 
 /**
@@ -44,7 +44,7 @@ function matchLabel(match: OverviewMatch): string {
  * @param props.doc - The event document.
  * @returns The view.
  */
-export function PassOverview({ doc }: { doc: EventDocument }) {
+export function PassOverview({ doc }: { doc: RoundRobinDocument }) {
   const overview = useBridgeQuery("overview", { doc });
   usePageTitle(overview.state === "ok" ? `Pass ${overview.data.pass_number}` : "Current pass");
   if (overview.state === "loading") return <Loader role="status" aria-label="Loading the pass" />;
@@ -66,7 +66,7 @@ export function PassOverview({ doc }: { doc: EventDocument }) {
  * @param props.overview - The bridge's overview of the current pass.
  * @returns The body.
  */
-function OverviewBody({ doc, overview }: { doc: EventDocument; overview: Overview }) {
+function OverviewBody({ doc, overview }: { doc: RoundRobinDocument; overview: Overview }) {
   const { engine, store } = useServices();
   const { commit } = useCurrentEvent();
   const navigate = useNavigate();

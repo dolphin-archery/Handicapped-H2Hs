@@ -21,9 +21,10 @@ import { useCurrentEvent } from "../app/currentEvent";
 import { eventHomePath, setupPath } from "../app/guards";
 import { nowIso, useServices } from "../app/services";
 import { confirmDelete, downloadBackup, openRenameModal } from "../components/eventActions";
+import { openNewEventModal } from "../components/NewEventModal";
 import { usePageTitle } from "../components/usePageTitle";
 import { EngineError } from "../engine/client";
-import type { Envelope, EventDocument } from "../engine/types";
+import type { Envelope, EventDocument, EventFormat } from "../engine/types";
 import { getSessionRoute } from "../storage/autosave";
 import { importBackup, storeImported } from "../storage/backup";
 import type { IndexEntry } from "../storage/db";
@@ -42,16 +43,34 @@ const STATUS_BADGE = {
   complete: { label: "Complete", color: "green" },
 } as const;
 
+const FORMAT_LABEL = { round_robin: "Round robin", single_match: "Single match" } as const;
+
 /**
  * Where an event has got to, in words.
  *
  * @param doc - The event document.
- * @returns e.g. "Setup: stage 1 of 3 done", "Pass 3", "Complete".
+ * @returns e.g. "Setup: stage 1 of 3 done", "Pass 3", "Match 2", "Complete".
  */
 function progressText(doc: EventDocument): string {
   if (doc.status === "complete") return "Complete";
+  if (doc.format === "single_match") {
+    if (doc.status === "running") return `Match ${doc.series.length}`;
+    return doc.setup.stage === 0
+      ? "Setup not started"
+      : `Setup: stage ${doc.setup.stage} of 2 done`;
+  }
   if (doc.status === "running") return `Pass ${doc.current_pass + 1}`;
   return doc.setup.stage === 0 ? "Setup not started" : `Setup: stage ${doc.setup.stage} of 3 done`;
+}
+
+/**
+ * The event's size in words.
+ *
+ * @param doc - The event document.
+ * @returns e.g. "4 archers", or "2 competitors" for a single match.
+ */
+function sizeText(doc: EventDocument): string {
+  return doc.format === "single_match" ? "2 competitors" : `${doc.setup.n_archers} archers`;
 }
 
 /**
@@ -111,12 +130,18 @@ export function Home() {
     navigate(route ?? eventHomePath(doc));
   }
 
-  async function createEvent() {
+  /** Ask for the format (D22), then create the event and open its Stage 1. */
+  function newEvent() {
+    openNewEventModal((format) => void createEvent(format));
+  }
+
+  async function createEvent(format: EventFormat) {
     setCreating(true);
     try {
       const made = await engine.call("new_document", {
         event_id: crypto.randomUUID(),
         now_iso: nowIso(),
+        format,
       });
       if (!made.ok) {
         notifications.show({ color: "red", message: made.error.message });
@@ -218,7 +243,7 @@ export function Home() {
               </Button>
             )}
           </FileButton>
-          <Button onClick={() => void createEvent()} loading={creating}>
+          <Button onClick={newEvent} loading={creating}>
             New event
           </Button>
         </Group>
@@ -229,13 +254,18 @@ export function Home() {
           <Text size="sm" c="dimmed">
             Resume event
           </Text>
-          <Title order={2} size="h3">
-            {resume.doc.name}
-          </Title>
+          <Group gap="xs" align="center">
+            <Title order={2} size="h3">
+              {resume.doc.name}
+            </Title>
+            <Badge variant="outline" data-testid="format-badge">
+              {FORMAT_LABEL[resume.doc.format ?? "round_robin"]}
+            </Badge>
+          </Group>
           <Text size="sm">{progressText(resume.doc)}</Text>
           <Group mt="md">
             <Button onClick={() => void open(resume.doc)}>Resume</Button>
-            <Button variant="default" onClick={() => void createEvent()} loading={creating}>
+            <Button variant="default" onClick={newEvent} loading={creating}>
               Start new event
             </Button>
           </Group>
@@ -277,8 +307,13 @@ export function Home() {
                       {STATUS_BADGE[item.doc.status].label}
                     </Badge>
                   </Group>
+                  <Group gap="xs" mt={4}>
+                    <Badge variant="outline" size="sm" data-testid="format-badge">
+                      {FORMAT_LABEL[item.doc.format ?? "round_robin"]}
+                    </Badge>
+                  </Group>
                   <Text size="sm" c="dimmed">
-                    {item.doc.setup.n_archers} archers · {progressText(item.doc)}
+                    {sizeText(item.doc)} · {progressText(item.doc)}
                   </Text>
                   <Text size="sm" c="dimmed">
                     Last updated {localTime(item.doc.updated_at)}

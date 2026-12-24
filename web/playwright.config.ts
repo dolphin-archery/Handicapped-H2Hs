@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4173;
+// E2E_PORT lets two checkouts run the suite at once (each serves its own build).
+const PORT = Number(process.env.E2E_PORT ?? 4173);
 // Serve the build under a sub-path, as GitHub Pages does (/<repo-name>/), to exercise the
 // relative asset URLs.
 const BASE_PATH = "/Handicapped-H2Hs/";

@@ -71,15 +71,26 @@ export interface StoredMatch {
   closest: number | null;
 }
 
-export interface EventDocument {
-  /** 2 since Feedback 8; a stored version 1 event is migrated by `validate_document`. */
-  schema_version: 1 | 2;
+/** An event's format (Feedback 10, AISpec 5.9). */
+export type EventFormat = "round_robin" | "single_match";
+export type CompetitorKind = "individual" | "team";
+export type MatchSystem = "sets" | "cumulative";
+
+/** The fields every event document has, whatever its format. */
+interface DocumentBase {
+  /** 4 since Feedback 11; a stored older event is migrated by `validate_document`. */
+  schema_version: 1 | 2 | 3 | 4;
   id: string;
   name: string;
   created_at: string;
   updated_at: string;
   revision: number;
   status: EventStatus;
+}
+
+/** A round robin document (schema 4 always has `format`; the test documents of earlier versions may not). */
+export interface RoundRobinDocument extends DocumentBase {
+  format?: "round_robin";
   setup: EventSetup;
   archers: DocumentArcher[];
   /** Schedule position -> index into `archers`; null before Stage 2. */
@@ -88,6 +99,42 @@ export interface EventDocument {
   scores: Record<string, Record<string, StoredMatch>>;
   current_pass: number;
 }
+
+/** A single match's length settings (`setup.match`). */
+export interface MatchSettings {
+  system: MatchSystem;
+  arrows_per_end: number;
+  set_points_to_win: number | null;
+  n_ends: number | null;
+}
+
+export interface MatchSetup {
+  /** Furthest stage completed: 0 (new), 1 (match settings) or 2 (competitors; the match has started). */
+  stage: 0 | 1 | 2;
+  competitors: CompetitorKind;
+  team_size: number | null;
+  setup_mode: SetupMode;
+  target: SharedTarget;
+  /** Null before Stage 1. */
+  match: MatchSettings | null;
+}
+
+/** One match of a series as stored: inputs only. */
+export interface StoredSeriesMatch {
+  handicap_mode: "start" | "same" | "updated";
+  ends: Record<string, number>[];
+  shoot_off: { scores: Record<string, number>; closest: number | null } | null;
+}
+
+/** A single match document (Feedback 10). */
+export interface SingleMatchDocument extends DocumentBase {
+  format: "single_match";
+  setup: MatchSetup;
+  archers: DocumentArcher[];
+  series: StoredSeriesMatch[];
+}
+
+export type EventDocument = RoundRobinDocument | SingleMatchDocument;
 
 // --- Command inputs --------------------------------------------------------------------------
 
@@ -130,7 +177,12 @@ export interface UpdatingForm {
   start_weight?: FormValue;
 }
 
-export type ExportKind = "leaderboard_csv" | "archer_results_csv" | "results_pdf";
+export type ExportKind =
+  | "leaderboard_csv"
+  | "archer_results_csv"
+  | "results_pdf"
+  | "match_results_csv"
+  | "match_report_pdf";
 export type CalculatorKind = "indoor" | "outdoor";
 
 // --- Command results -------------------------------------------------------------------------
@@ -152,6 +204,14 @@ export interface Options {
   bowstyles: string[];
   min_handicap: number;
   max_handicap: number;
+  /** Feedback 10: the single match length limits and defaults (individuals; teams have their own). */
+  match: {
+    systems: MatchSystem[];
+    min_length: number;
+    max_length: number;
+    defaults: { arrows_per_end: number; set_points_to_win: number; n_ends: number };
+    team_defaults: { arrows_per_end: number; set_points_to_win: number; n_ends: number };
+  };
   defaults: {
     n_archers: number;
     total_arrows: number;
@@ -173,6 +233,120 @@ export interface Options {
 
 export interface DocumentResult {
   document: EventDocument;
+}
+
+/** The single match commands' view of one match (bridge `_single_match_view`). */
+export interface MatchRowView {
+  number: number;
+  label: string;
+  scores: string[];
+  percentiles: string[];
+  /** Set points so far (set system) or running totals (cumulative). */
+  running: string[];
+  /** Set system: the set points each earned in this set. */
+  points: string[] | null;
+  winner: number | null;
+  decided_by: string | null;
+}
+
+export interface ShootOffRowView {
+  scores: string[];
+  percentiles: string[];
+  winner: number;
+  decided_by: string;
+  closest: number | null;
+}
+
+export interface SingleMatchView {
+  match_index: number;
+  match_number: number;
+  n_matches: number;
+  is_current: boolean;
+  handicap_mode: "start" | "same" | "updated";
+  settings: MatchSettings;
+  /** "Set" or "End". */
+  end_name: string;
+  competitors: {
+    position: number;
+    name: string;
+    /** Individuals: the handicap as shown. */
+    handicap?: string;
+    max_end_score: number;
+    max_shoot_off_score: number;
+  }[];
+  rows: MatchRowView[];
+  set_points: [number, number] | null;
+  next_entry: { index: number; label: string } | null;
+  correctable_index: number | null;
+  shoot_off_due: boolean;
+  shoot_off: ShootOffRowView | null;
+  shoot_off_correctable: boolean;
+  decided: boolean;
+  winner: number | null;
+  /** "sets", "total percentile", "total score" or "shoot-off". */
+  decided_by: string | null;
+  result_line: string | null;
+  /** Text per competitor ("-" for none); null for teams. */
+  match_handicaps: string[] | null;
+}
+
+export interface SeriesTally {
+  wins: [number, number];
+  text: string;
+}
+
+export interface RematchView {
+  available: boolean;
+  modes: ("same" | "updated")[];
+  handicaps: { same: string[]; updated: string[] } | null;
+}
+
+/** `single_match`, and the data every match-changing command returns beside the document. */
+export interface SingleMatchData {
+  competitors: CompetitorKind;
+  match: SingleMatchView;
+  tally: SeriesTally;
+  rematch: RematchView;
+}
+
+export interface SingleMatchResult extends SingleMatchData {
+  document: EventDocument;
+}
+
+export interface SeriesResults {
+  competitors: CompetitorKind;
+  tally: SeriesTally;
+  matches: SingleMatchView[];
+}
+
+/** `match_chart`: a marker is a set ("S1") or the running total ("T"). */
+export interface MatchChartCompetitor {
+  name: string;
+  legend: string;
+  markers: { label: string; score: number }[];
+}
+
+export interface MatchChartData {
+  system: MatchSystem;
+  arrows: number;
+  competitor_a: MatchChartCompetitor;
+  competitor_b: MatchChartCompetitor;
+  distribution_a: { x: number; y: number }[];
+  distribution_b: { x: number; y: number }[];
+  x_min: number;
+  x_max: number;
+  y_max: number;
+}
+
+/** Stage 1 of a single match (`apply_match_setup`). */
+export interface MatchSetupForm {
+  competitors: CompetitorKind;
+  system: MatchSystem | null;
+  arrows_per_end: FormValue;
+  set_points_to_win?: FormValue;
+  n_ends?: FormValue;
+  setup_mode: SetupMode;
+  round?: string;
 }
 
 export interface Stage1Result extends DocumentResult {
@@ -395,7 +569,10 @@ export interface CalculatorResult {
 
 export interface Commands {
   options: { payload: Record<string, never>; result: Options };
-  new_document: { payload: { event_id: string; now_iso: string }; result: EventDocument };
+  new_document: {
+    payload: { event_id: string; now_iso: string; format: EventFormat };
+    result: EventDocument;
+  };
   apply_stage1: { payload: { doc: EventDocument; form: Stage1Form }; result: Stage1Result };
   stage2_info: { payload: { doc: EventDocument }; result: Stage2Info };
   apply_stage2: {
@@ -439,6 +616,26 @@ export interface Commands {
     };
     result: MathsDemo;
   };
+  apply_match_setup: {
+    payload: { doc: EventDocument; form: MatchSetupForm };
+    result: DocumentResult;
+  };
+  single_match: { payload: { doc: EventDocument }; result: SingleMatchData };
+  record_end: {
+    payload: { doc: EventDocument; index: number | null; scores: Record<string, FormValue> };
+    result: SingleMatchResult;
+  };
+  record_shoot_off: {
+    payload: {
+      doc: EventDocument;
+      scores: Record<string, FormValue>;
+      closest: number | null;
+    };
+    result: SingleMatchResult;
+  };
+  rematch: { payload: { doc: EventDocument; mode: "same" | "updated" }; result: SingleMatchResult };
+  series_results: { payload: { doc: EventDocument }; result: SeriesResults };
+  match_chart: { payload: { doc: EventDocument; match_index: number }; result: MatchChartData };
   validate_document: { payload: { raw: unknown }; result: EventDocument };
 }
 

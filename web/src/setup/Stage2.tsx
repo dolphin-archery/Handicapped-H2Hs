@@ -3,11 +3,9 @@ import {
   Anchor,
   Button,
   Card,
-  type ComboboxItem,
   Group,
   Loader,
   NumberInput,
-  type OptionsFilter,
   SegmentedControl,
   Select,
   SimpleGrid,
@@ -26,7 +24,7 @@ import { useFormDraft, type FormDraft } from "../app/useFormDraft";
 import { CalculatorDrawer } from "../components/CalculatorForm";
 import { EngineError } from "../engine/client";
 import type {
-  EventDocument,
+  RoundRobinDocument,
   Options,
   Stage2Field,
   Stage2Info,
@@ -35,6 +33,7 @@ import type {
 } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
+import { bestBowstyle, startsWith } from "./bowstyle";
 import { drawSeed } from "./drawSeed";
 import { SetupShell } from "./SetupShell";
 import { stage2FromDocument, type Stage2Draft } from "./stage2Draft";
@@ -56,7 +55,7 @@ const EMPTY_ROW: Stage2Row = { name: "", bowstyle: "", handicap: "" };
  * @param draft - Stage 2's stored draft, if any.
  * @returns The rows and the updating parameters.
  */
-function initialValues(doc: EventDocument, draft: Stage2Draft | undefined): Stage2Draft {
+function initialValues(doc: RoundRobinDocument, draft: Stage2Draft | undefined): Stage2Draft {
   const start = setupLocked(doc) ? stage2FromDocument(doc) : (draft ?? stage2FromDocument(doc));
   const rows = Array.from({ length: doc.setup.n_archers }, (_, i) => start.rows[i] ?? EMPTY_ROW);
   return { rows, updating: start.updating };
@@ -71,7 +70,7 @@ function initialValues(doc: EventDocument, draft: Stage2Draft | undefined): Stag
  * @param props.doc - The event document.
  * @returns The view.
  */
-export function Stage2({ doc }: { doc: EventDocument }) {
+export function Stage2({ doc }: { doc: RoundRobinDocument }) {
   const draft = useFormDraft<Stage2Draft>(doc.id, "stage2");
   const options = useBridgeQuery("options", {});
   const info = useBridgeQuery("stage2_info", { doc });
@@ -120,7 +119,7 @@ function Stage2Form({
   info,
   initial,
 }: {
-  doc: EventDocument;
+  doc: RoundRobinDocument;
   draft: FormDraft<Stage2Draft>;
   options: Options;
   info: Stage2Info;
@@ -494,37 +493,6 @@ function Stage2Form({
       <CalculatorDrawer opened={calculatorOpen} onClose={() => setCalculatorOpen(false)} />
     </>
   );
-}
-
-/**
- * Bowstyle matching by the start of the name (Feedback 8): "R" leaves only Recurve, so typing a
- * letter then Enter, or leaving the field, chooses it (the four bowstyles start with different
- * letters).
- *
- * @param input - Mantine's filter input: the options and the typed search.
- * @returns The options whose label starts with the search, ignoring case.
- */
-const startsWith: OptionsFilter = ({ options, search }) => {
-  const typed = search.trim().toLowerCase();
-  return (options as ComboboxItem[]).filter((option) =>
-    option.label.toLowerCase().startsWith(typed),
-  );
-};
-
-/**
- * The bowstyle that best matches typed text (Feedback 8), chosen when the field is left: the first
- * whose name starts with the text, else the first that contains it, ignoring case.
- *
- * @param typed - The text in the bowstyle box.
- * @param bowstyles - The bowstyles, in their listed order.
- * @returns The matching bowstyle, or null when the text is blank or matches none (the field then
- *   keeps its value).
- */
-function bestBowstyle(typed: string, bowstyles: string[]): string | null {
-  const text = typed.trim().toLowerCase();
-  if (text === "") return null;
-  const starts = bowstyles.find((b) => b.toLowerCase().startsWith(text));
-  return starts ?? bowstyles.find((b) => b.toLowerCase().includes(text)) ?? null;
 }
 
 const FIELD_LABELS: Record<Stage2Field, string> = {

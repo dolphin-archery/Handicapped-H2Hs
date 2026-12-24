@@ -1,7 +1,7 @@
 import { Alert, Box, Paper, Stepper, Title, useMatches } from "@mantine/core";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { setupLocked, setupPath } from "../app/guards";
+import { isSingleMatch, setupLocked, setupPath } from "../app/guards";
 import type { EventDocument } from "../engine/types";
 import { usePageTitle } from "../components/usePageTitle";
 
@@ -11,12 +11,19 @@ const STEPS = [
   { label: "Pairings", description: "Stage 3" },
 ] as const;
 
+/** A single match's two steps (Feedback 10). */
+const MATCH_STEPS = [
+  { label: "Match", description: "Stage 1" },
+  { label: "Competitors", description: "Stage 2" },
+] as const;
+
 /**
  * The setup shell (UISpec.md 7.3): a `Stepper` across the top (Event, Archers, Pairings), then
- * the stage's content in a centred card. Steps already reachable can be clicked.
+ * the stage's content in a centred card. Steps already reachable can be clicked. A single match
+ * has two steps (Match, Competitors).
  *
  * @param props.doc - The event document.
- * @param props.stage - The stage shown (1, 2 or 3).
+ * @param props.stage - The stage shown (1, 2 or 3; 1 or 2 for a single match).
  * @param props.wide - Use the full content width (Stage 2) instead of about 760 px.
  * @param props.children - The stage's content.
  * @returns The shell.
@@ -39,6 +46,7 @@ export function SetupShell({
   const compact = useMatches({ base: true, sm: false });
   // A step is reachable once the stage before it is done (the route guard's rule).
   const reachable = (index: number) => index <= doc.setup.stage;
+  const steps = isSingleMatch(doc) ? MATCH_STEPS : STEPS;
   return (
     <Box maw={wide ? undefined : 760} mx={wide ? undefined : "auto"}>
       <Title order={1} mb="md">
@@ -52,7 +60,7 @@ export function SetupShell({
         size="sm"
         mb="lg"
       >
-        {STEPS.map((step, index) => (
+        {steps.map((step, index) => (
           <Stepper.Step
             key={step.label}
             label={step.label}

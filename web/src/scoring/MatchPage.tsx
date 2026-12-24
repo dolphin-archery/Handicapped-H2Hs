@@ -20,7 +20,7 @@ import { useSettings } from "../app/settings";
 import { useFormDraft, type FormDraft } from "../app/useFormDraft";
 import { usePageTitle } from "../components/usePageTitle";
 import { EngineError } from "../engine/client";
-import type { EventDocument, MatchView } from "../engine/types";
+import type { RoundRobinDocument, MatchView } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { PairChartPanel } from "../chart/MatchChart";
 import { PassTable } from "./PassTable";
@@ -43,7 +43,7 @@ export interface MatchDraft {
  * @param props.index - The match's index in the current pass.
  * @returns The view.
  */
-export function MatchPage({ doc, index }: { doc: EventDocument; index: number }) {
+export function MatchPage({ doc, index }: { doc: RoundRobinDocument; index: number }) {
   const view = useBridgeQuery("match", { doc, match_index: index }, true);
   const draft = useFormDraft<MatchDraft>(doc.id, `match:${doc.current_pass}:${index}`);
   usePageTitle(`Match ${index + 1}`);
@@ -79,7 +79,7 @@ function MatchBody({
   view: stored,
   draft,
 }: {
-  doc: EventDocument;
+  doc: RoundRobinDocument;
   view: MatchView;
   draft: FormDraft<MatchDraft>;
 }) {
