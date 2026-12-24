@@ -4378,3 +4378,26 @@ Spec discrepancies / assumptions:
   number); the shoot-off case is tested from 5-5, which is when the shoot-off is shot.
 - The `Match handicap` row has the handicap in the `Score` column (empty for a total of 0); the
   specification names no column for it.
+
+## Task 80: Single match chart data (2026-12-24) - COMPLETE
+
+What changed:
+- `h2h/chart_data.py`: new `build_match_chart_data(match)`; it reuses `_display_range`, `_MARKER_MARGIN`
+  and the pair chart's one-point-per-whole-score curves. Payload: `system`, `arrows` (arrows in the
+  plotted distributions), `competitor_a` / `competitor_b` (`name`, `legend` "Name (handicap H)" with H
+  as `{:g}`, `markers` `[{"label", "score"}]`), `distribution_a` / `distribution_b` (`[{"x","y"}]`),
+  `x_min`, `x_max`, `y_max`.
+- Set system: the one-set distribution and markers "S1".."Sn" for every set shot. Cumulative: the
+  distribution of the arrows shot so far (one end's before any end is entered) and one "T" marker per
+  competitor at the running total (none before the first end); after the last end it is the match
+  total's distribution. The x-axis covers every marker with a margin.
+- `tests/test_match_chart_data.py`: 4 tests (S1 to S3 on 3-arrow curves; T markers on the 6- and
+  15-arrow curves; axis coverage with a 0 and a 30; JSON without NaN).
+
+- `web/scripts/pyodide-gate/run-gate.mjs` loads its own module list (not `BUNDLE_MODULES`); `chart_data`
+  now imports `single_match`, so the gate failed with ModuleNotFoundError until `match_play.py`,
+  `single_match.py` and `match_outputs.py` were added to its `H2H_MODULES`.
+
+Verification: `uv run python -m pytest`: 1056 passed; `npm run gate`: GATE PASSED (after that fix); `npm test`: 112 passed.
+
+Notes: a shoot-off has no chart (AISpec 5.10); the payload ignores it.

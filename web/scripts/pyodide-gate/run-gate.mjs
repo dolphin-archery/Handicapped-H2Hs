@@ -23,6 +23,9 @@ const H2H_MODULES = [
   "outputs.py",
   "exports.py",
   "chart_data.py",
+  "match_play.py",
+  "single_match.py",
+  "match_outputs.py",
 ];
 const GATE_DIR = "/home/pyodide/gate";
 

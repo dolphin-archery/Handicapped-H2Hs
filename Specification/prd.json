@@ -1114,7 +1114,7 @@
       "The x-axis covers every marker.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 81,
