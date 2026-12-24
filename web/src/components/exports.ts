@@ -11,6 +11,22 @@ export const EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "results_pdf", label: "Full report (PDF)" },
 ];
 
+/** A single match event's downloads (Feedback 10). */
+export const MATCH_EXPORTS: { kind: ExportKind; label: string }[] = [
+  { kind: "match_results_csv", label: "Match results (CSV)" },
+  { kind: "match_report_pdf", label: "Match report (PDF)" },
+];
+
+/**
+ * The downloads an event offers.
+ *
+ * @param doc - The event document.
+ * @returns The match exports for a single match, else the round robin's three.
+ */
+export function exportsFor(doc: EventDocument): { kind: ExportKind; label: string }[] {
+  return doc.format === "single_match" ? MATCH_EXPORTS : EXPORTS;
+}
+
 /**
  * The browser's local time as ISO-8601 without an offset, for `export`'s `now_iso` (the files
  * show local time; UISpec.md 5.4).

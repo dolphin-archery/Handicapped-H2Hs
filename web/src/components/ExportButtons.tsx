@@ -2,7 +2,7 @@ import { Button, Group, Menu } from "@mantine/core";
 import { useState } from "react";
 import { useServices } from "../app/services";
 import type { EventDocument, ExportKind } from "../engine/types";
-import { downloadExport, EXPORTS } from "./exports";
+import { downloadExport, exportsFor } from "./exports";
 
 /**
  * The three export downloads as buttons, each with a loading state while it is built.
@@ -15,7 +15,7 @@ export function ExportButtons({ doc }: { doc: EventDocument }) {
   const [busy, setBusy] = useState<ExportKind | null>(null);
   return (
     <Group gap="xs">
-      {EXPORTS.map(({ kind, label }) => (
+      {exportsFor(doc).map(({ kind, label }) => (
         <Button
           key={kind}
           size="xs"
@@ -50,7 +50,7 @@ export function DownloadMenu({ doc }: { doc: EventDocument }) {
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
-        {EXPORTS.map(({ kind, label }) => (
+        {exportsFor(doc).map(({ kind, label }) => (
           <Menu.Item
             key={kind}
             onClick={() => {
