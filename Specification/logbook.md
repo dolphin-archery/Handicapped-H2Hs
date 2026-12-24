@@ -4263,3 +4263,22 @@ section 10's code map names app functions). UI-33 builds the page from it, so th
 checked then.
 
 Verification: JSON files parse; CRLF kept in the Specification files.
+
+## mathsExplained.md brought up to date (2026-12-24) - DONE
+
+At the owner's request, the stale parts noted in the previous entry were corrected against the
+current engine (`h2h/models.py`, `h2h/stats.py`):
+- 2.2: the scale's range is 0 to 150 (factor about 174), not 0 to 100.
+- 4.1: faces other than 10-zone; the maximum per arrow comes from the face; simple setup chooses a
+  round (Compound archers get its compound version); advanced setup is per archer, 25 m or less
+  indoor. The old "single fixed WA720 target outdoors" text is removed. 4.2 says where indoor or
+  outdoor comes from.
+- 6.2: the ceiling is n times the top ring, not always 10n.
+- 7.5: the pairing draw and the leaderboard points; distributions are constant per pass only when
+  handicaps are not updated.
+- New 7.6: the moving-average handicap update (formula, defaults, a worked example: 36.4).
+- 8: the to-date and end handicap; the equivalent handicap feeds later passes when updating is on.
+- 9: item 4 (handicap constant unless updated) and item 7 (no hard-coded 10) corrected.
+- 10: code map rows for target selection, maximum score, tie-break, draw, outputs and updating.
+Single match and teams are not added yet; they belong in the document when they are built (UI-41,
+UI-47 add them to the maths page).

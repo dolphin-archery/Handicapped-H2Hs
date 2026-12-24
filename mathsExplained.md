@@ -88,7 +88,7 @@ $$
 | Piece | Meaning |
 |---|---|
 | $5\times10^{-4}$ | The baseline angular error (0.5 milliradians, about 0.029 degrees). It sets the overall scale. |
-| $1.035^{\,h+6}$ | **Each handicap point makes the group 3.5% bigger.** Multiplying by 1.035 once per handicap point is a *geometric* (compound-interest) scale: handicap 40 is $1.035^{10}\approx1.41$ times as spread out as handicap 30, and the group size **doubles every $\ln 2 / \ln 1.035 \approx 20.1$ handicap points**. Over the whole range 0 to 100 the group grows by a factor $1.035^{100}\approx 31$. |
+| $1.035^{\,h+6}$ | **Each handicap point makes the group 3.5% bigger.** Multiplying by 1.035 once per handicap point is a *geometric* (compound-interest) scale: handicap 40 is $1.035^{10}\approx1.41$ times as spread out as handicap 30, and the group size **doubles every $\ln 2 / \ln 1.035 \approx 20.1$ handicap points**. Over the scheme's whole range 0 to 150 the group grows by a factor $1.035^{150}\approx 174$. |
 | the "+6" | A fixed offset, the "datum". It decides which handicap number counts as "scratch" (handicap 0). It is a bookkeeping choice, not a physical quantity. The older scheme used an offset of 12.9, chosen so that handicap 0 corresponded to about 1400 on a WA1440 at 90 m (Atkinson, *Handicap System Maths*). |
 | $d$ (the multiplication by distance) | Angular error converts to a physical spread in proportion to distance: the same wobble at the bow gives twice the miss at twice the range. |
 | $e^{\,0.00365\,d}$ | **Excess dispersion**. Real archers do slightly worse than pure angular geometry predicts at long range (the older scheme attributed this partly to slower arrows from higher-handicap archers; wind and drag plausibly contribute too). This factor is 1.07 at 18 m and 1.29 at 70 m. |
@@ -238,11 +238,29 @@ For the 40 cm WA 18 m indoor face:
 |---|---|---|---|---|---|---|---|---|---|---|
 | Ring diameter (cm) | 4 | 8 | 12 | 16 | 20 | 24 | 28 | 32 | 36 | 40 |
 
-**Compound** archers shoot the same face but with a smaller "inner 10"
+**Compound** archers indoors shoot the same face but with a smaller "inner 10"
 (diameter $D/20$, i.e. 2 cm here): only arrows inside that smaller ring score
-10, and the area between the inner 10 and the 8 cm ring scores 9. This is what
-`resolve_target` selects in `h2h/models.py` for indoor compound archers.
-Outdoors, the code uses a single fixed target (WA720: 70 m, 122 cm face).
+10, and the area between the inner 10 and the 8 cm ring scores 9.
+
+Other faces work the same way, only with different ring diameters and points:
+the imperial 5-zone face (9, 7, 5, 3, 1), the 11-zone faces (with an 11 at the
+centre), triple-spot faces (only the inner rings), Worcester (5, 4, 3, 2, 1) and
+so on. Nothing below assumes a 10-zone face; it only uses each ring's diameter
+and its points. The highest score one arrow can earn is the top ring's value,
+so the maximum for a pass of $n$ arrows is $n$ times that (120 for 12 arrows on
+a 10-zone face, 108 on a 5-zone face).
+
+Which face, size and distance each archer shoots is chosen when the event is
+set up:
+
+* **Simple setup:** everyone shoots one standard round, shot at a single
+  distance on a single face (for example Portsmouth: 20 yards, 60 cm 10-zone
+  face). A Compound archer shoots the round's compound version when there is
+  one (Portsmouth Compound, WA 18m Compound, ...), which differs only in the
+  inner 10. Whether the round is indoor or outdoor is part of the round's
+  definition.
+* **Advanced setup:** each archer has their own distance, face size and face
+  type, used exactly as chosen. Distances of 25 m or less count as indoor.
 
 ### 4.2 Arrow thickness: the line-cutter rule
 
@@ -253,7 +271,9 @@ radius** $a$. The scheme's arrow diameters are:
 * indoor: 9.3 mm, so $a = 4.65$ mm
 * outdoor: 5.5 mm, so $a = 2.75$ mm
 
-(The old scheme used 7.14 mm for both.)
+(The old scheme used 7.14 mm for both.) Whether a target counts as indoor or
+outdoor comes from the round, or from the distance in advanced setup
+(section 4.1).
 
 So for a ring of diameter $\delta_k$, the **effective scoring radius** is
 
@@ -406,8 +426,8 @@ bell-curve approximation, **the result is exact** and costs essentially nothing
 for a dozen arrows.
 
 An exact answer matters because a pass distribution is **not** a symmetric bell
-curve for good archers: scores are capped at $10n$, so the distribution is
-squashed against that ceiling and skewed to the left. For handicap 30 over
+curve for good archers: scores are capped at $n$ times the top ring ($10n$ on
+a 10-zone face), so the distribution is squashed against that ceiling and skewed to the left. For handicap 30 over
 12 arrows the maximum possible 120 has a probability of only about 0.003%, yet
 the mean is 110.85.
 
@@ -488,16 +508,56 @@ built with the "circle method" in `h2h/rotation.py`; an odd number of archers
 gives one bye per rotation, in which the archer shoots alone with no
 comparison). The H2H result between two archers is simply the count of passes
 each won; if they share more than one pass and the counts are equal, it is a
-draw (`Event.pairwise_result`). Each archer's distribution depends only on
-their own handicap and target, so it is computed once at the start
-(`Event.__init__`).
+draw (`Event.pairwise_result`). Which archer meets whom in which pass is a
+random draw over the round-robin schedule, made before the event starts and
+redrawable until it does. The event leaderboard gives 1 point for each pass
+won and 0 for a pass lost; since every pass has a winner (section 7.4), no
+points are shared. Each archer's distribution depends only on their own
+handicap and target, never on the opponent, so with constant handicaps it is
+the same for every pass.
+
+### 7.6 Updating handicaps during an event (optional)
+
+In advanced setup the scorer can choose to **update each archer's handicap as
+the event goes on**, so that an archer shooting much better or worse than their
+stated handicap is judged against a more realistic distribution in later
+passes. Two whole-number settings control it:
+
+* $n_{\text{lookback}}$ (default 4): how many of the archer's most recent passes
+  are used;
+* the **start weight** $w$ (default: the number of passes each archer shoots, 5
+  for a 60-arrow event of 12-arrow passes): how many passes' worth the starting
+  handicap $H_0$ counts for.
+
+Before an archer's pass, let $j$ be the number of passes they have already shot
+and $m=\min(n_{\text{lookback}}, j)$. If $m=0$ the handicap is $H_0$. Otherwise
+let $H_{\text{recent}}$ be the handicap implied by the total of their last $m$
+pass scores, over those $m\,n$ arrows on their own target (the equivalent
+handicap of section 8; a total of 0 has none and counts as 150). The handicap
+used for the pass is the weighted average
+
+$$
+H \;=\; \frac{w\,H_0 + m\,H_{\text{recent}}}{w + m},
+$$
+
+kept within 0 to 150. This $H$ then replaces $h$ everywhere in sections 2 to 7
+for that pass: it sets the archer's distribution, and so their percentile and
+the winner. It uses only passes before the current one, so correcting the
+current pass's scores never changes it (`Event.handicap_for`).
+
+For example, with $H_0=40$, $w=5$, $n_{\text{lookback}}=4$, and four earlier
+passes whose combined score implies $H_{\text{recent}}=32$:
+$H=(5\times40+4\times32)/9=36.4$.
 
 ---
 
 ## 8. Going backwards: score to handicap
 
-The app also shows, beside each pass score, an **equivalent handicap**, and the
-standalone calculator turns a full-round score into a handicap. This reverses
+The app also shows, beside each pass score, an **equivalent handicap**; it
+shows each archer's **to-date handicap** (the equivalent handicap of their total
+over every arrow shot so far, called the end handicap once the event is
+complete); and the standalone calculator turns a full-round score into a
+handicap. This reverses
 section 5.2: expected score $\bar S(h)$ falls steadily as $h$ rises, so for a
 target score $S^*$ we look for the $h$ with $\bar S_{\text{round}}(h) = S^*$.
 
@@ -510,9 +570,13 @@ and round the expected score *up*; the code reproduces that convention with
 
 **Caveat.** For a single 12-arrow pass the resulting equivalent handicap is
 very noisy: the pass is one random draw (spread $\pm2.7$ points even at
-handicap 30), whereas handicap is defined from the average of whole rounds. It
-is displayed for interest only. It plays **no role** in deciding winners, which
-goes handicap to distribution to percentile and never the other way round.
+handicap 30), whereas handicap is defined from the average of whole rounds. With
+constant handicaps it is displayed for interest only and plays **no role** in
+deciding winners, which goes handicap to distribution to percentile and never
+the other way round. With handicap updating on (section 7.6), the equivalent
+handicap of several recent passes together feeds into the *next* pass's
+handicap, averaged with the starting handicap to damp the noise; it still never
+changes the result of the pass it came from.
 
 ---
 
@@ -531,17 +595,21 @@ Being explicit about these is part of using the system honestly.
 3. **Arrows are independent and identically distributed.** No warming up,
    fatigue, momentum, or "bad end" effects. This is what lets us convolve and
    use $\sqrt n$ scaling.
-4. **The handicap is treated as exactly known and constant.** The model has no
-   day-to-day variation in true ability and no uncertainty about the stated
-   handicap (a handicap from one lucky round is treated like one from fifty).
+4. **The handicap is treated as exactly known.** The model has no uncertainty
+   about the stated handicap (a handicap from one lucky round is treated like
+   one from fifty). By default it is also constant through the event; the
+   optional update of section 7.6 lets it follow an archer's form, but by a
+   simple weighted average, not a statistical model of changing ability, and
+   it is driven by short, noisy samples of arrows.
 5. **The constants (3.5%, 0.5 mrad, 0.00365, offset 6) are calibrated, not
    derived** (section 2.3).
 6. **Percentile comparison is approximately, not exactly, fair for discrete
    scores** (section 7.3), and perfect or near-ceiling passes tie, which is
    resolved by raw score and then by whose arrow was closest to the middle.
-7. **Scoring faces come from `archeryutils`.** Whole-number scores only; a
-   single "10" (no separate X), and a hard-coded maximum of 10 per arrow in
-   `h2h/models.py`.
+7. **Scoring faces come from `archeryutils`.** Whole-number ring scores only,
+   with no separate count of X's (inner tens). The most one arrow can score is
+   read from each archer's own face (section 4.1), and score entry is limited
+   to $n$ times that.
 
 ---
 
@@ -575,6 +643,10 @@ Being explicit about these is part of using the system honestly.
 | Per-arrow probabilities $P(\text{score}=s_k)$ | 5 | `per_arrow_pmf` in `h2h/stats.py` |
 | $n$-arrow convolution | 6 | `n_pass_score_distribution` in `h2h/stats.py` |
 | Percentile and winner | 7 | `percentile`, `decide_pass_winner` in `h2h/stats.py` |
-| Target face selection (compound inner-10, outdoor) | 4.1 | `resolve_target` in `h2h/models.py` |
-| Round-robin pairing | 7.5 | `h2h/rotation.py` |
+| Target selection (round or advanced setup, compound version) | 4.1 | `resolve_target`, `RoundSetup`, `TargetSetup` in `h2h/models.py` |
+| Highest score per arrow and per pass | 4.1 | `max_arrow_score`, `Event.max_score_for` in `h2h/models.py` |
+| Tie-break (score, then closest to the middle) | 7.4 | `decide_pass_winner` in `h2h/stats.py` |
+| Round-robin schedule and the pairing draw | 7.5 | `h2h/rotation.py`, `h2h/draw.py` |
+| Leaderboard and to-date handicap | 7.5, 8 | `h2h/outputs.py` |
+| Handicap updating during an event | 7.6 | `Event.handicap_for`, `Event.distribution_for` in `h2h/models.py` |
 | Score to handicap | 8 | `equivalent_handicap`, `handicap_for_round_score` in `h2h/stats.py` |
