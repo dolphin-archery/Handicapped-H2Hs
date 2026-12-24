@@ -5025,3 +5025,20 @@ Issues and notes
 
 Assumptions
 - A figure with a pair at 3 arrows each (a 6-arrow team pass, the app's default for pairs) was chosen over a larger team to keep the picture readable.
+
+## UI-48 (2026-12-24) - REVIEW
+
+Checks run on the final tree
+- `uv run python -m pytest`: 1222 passed. `npm run gate`: GATE PASSED (940 floats, largest relative difference 2.2e-16). `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npm test` (Vitest): 139 passed. `npm run build`: ok.
+- Playwright, chromium only (webkit and mobile are left to CI): `teams`, `single-match`, `maths`, `stage1`, `stage2`, `stage3`, `results`, `match`, `overview`, `exports`, `a11y` (every route including the 30-odd team routes: titles, axe with zero serious or critical violations, no sideways scroll at 1440, 1280, 768 and 390 px) and the team review screenshots: 233 passed, 0 failed.
+
+Screenshots (1440x900 and 390x844, light and dark; every team route: team-stage1, team-stage2, team-stage2-advanced, team-stage3, team-pass, team-match-new, team-match-saved, team-match-chart, team-results-leaderboard, -pairwise, -passes, -teams, tm-stage1, tm-stage2, tm-scoring, tm-shoot-off, tm-decided, tm-chart, tm-series, plus the maths page's teams figure and section, in UI-47) were read and are described in the entries of UI-43 to UI-47. Final look: team Stage 1 has the Competitors control, "Number of teams", "Team size (2 to 6)", "Total arrows (whole team)", the "Arrows per archer per pass" slider and the "6 team arrows per pass, 10 passes" line; Stage 2 has one bordered section per team (name above a member table) or one card per team on the phone; Stage 3 lists "Team members" with their starting handicaps under the pairings; the pass, match and results pages show "Team" headings and no handicap columns; the Teams tab lists members with starting handicaps; single match team pages show the members, team-total hints, the shoot-off alert, only "Rematch, same handicaps", and the series cards list members. Dark mode is legible throughout.
+
+Open points for the owner
+1. Engine wording: a team single match's tie message still says "Tick which competitor's arrow was closest to the middle" (the round robin's says team). The UI's own radio text says team; the engine message is left unchanged.
+2. On the phone, the "Not scored" badge of a bye card on the pass overview is clipped ("NOT SCO..."); this predates Feedback 11 (long team or archer names narrow the card title) and was not changed.
+3. Stage 3 and the Teams cards show members' starting handicaps in sentences (not columns), because the bridge supplies them for that purpose; say if you would rather hide them.
+4. The Stage 1 control for teams snaps a chosen value to the nearest valid one, the larger on a tie, in the UI (`teamsK`), matching the engine's default rule; the individual control still takes the smaller (unchanged).
+5. UISpec 7.3 says the "Update handicaps" control is hidden for teams: it is hidden in Stage 2 (advanced). `.gitignore` has an uncommitted `.claude/*` line that is not mine; it was left alone.
+
+UI-48 is left `completed: false` for the owner's review.
