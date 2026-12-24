@@ -3670,7 +3670,7 @@ Still to do (the owner's actions, then the remaining checks):
 3. Merge to `main`; check the site at the Pages URL loads under `/Handicapped-H2Hs/`, runs a full event,
    exports files and survives a reload; record first-load size and time here.
 
-## CI fix: the Playwright step timed out in GitHub Actions (2026-12-24) - IN PROGRESS, waiting for a CI run
+## CI fix: the Playwright step timed out in GitHub Actions (2026-12-24) - DONE
 
 Follows UI-21. State found:
 - **Pages deploys work.** The two failed `pages.yml` runs (2026-10-05 11:45 and 11:52) failed at
@@ -3750,3 +3750,24 @@ First CI run of `fix-ci` (run 51574845529): `checks` failed at pytest, 7 failed 
     the committed file is exactly `fixture_text` of its contents, so the file format cannot drift.
   - New test `test_compare_json_allows_float_noise_but_catches_real_differences`.
 - Local: pytest 1271 passed.
+
+Result (2026-12-24):
+- `fix-ci` CI run 51576376191 passed on all four jobs:
+
+  | Job | Whole job (min) | Playwright step (min) |
+  |---|---|---|
+  | checks | 1.4 | - |
+  | e2e (chromium) | 7.0 | 6.3 |
+  | e2e (webkit) | 7.3 | 6.4 |
+  | e2e (mobile) | 8.5 | 8.0 |
+
+  The pull request run (51578077276) also passed.
+- Merged to `main` as PR #3 (64d3ae8); the following Pages deploy (51579729518) succeeded.
+- The three browser projects take about 21 min in total on GitHub runners, so one job should have
+  fitted in 60 min. The old single job's overrun is therefore not fully explained by speed. It may have
+  been the WebKit slowdown when one browser runs many engine starts (UI-20 note), which separate jobs
+  avoid. The old logs held no per-test output, so this stays unconfirmed. The `list` reporter will show
+  it if it recurs.
+- UI-21 in `UI-prd.json` is left incomplete. Its CI item is now met, and Pages deploys from `main`.
+  Still to do: the owner checks that the deployed site runs a full event, exports files and survives a
+  reload, and the first-load size and time on the deployed site are recorded here.
