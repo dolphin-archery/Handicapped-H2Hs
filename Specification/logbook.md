@@ -5118,3 +5118,35 @@ Issues and notes
 Assumptions
 - Help text that depends on rules was checked against AISpec 5.1 to 5.3, 5.10 and 5.11 and the page's own behaviour: winner by percentile, then score, then closest to the middle; 2 set points for a set win and 1 each for a draw; shoot-off conditions; corrections limited to the latest set or end; rematch with updated handicaps for individuals only.
 - The maths page has a panel inside the demo (the only input on it), not at the top of the page.
+
+## UI-52 Feedback 12 review checks (2026-12-24) - REVIEW
+
+Checks run on the final tree
+- `uv run python -m pytest`: 1222 passed. `npm run gate`: GATE PASSED (940 floats, largest relative difference 2.2e-16). `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npm test` (Vitest): 139 passed. `npm run build`: ok.
+- Full Playwright suite on chromium (`npx playwright test --project=chromium`, 625 tests): first run 202 passed, 1 failed, 10 did not run (the rest of one serial file after the failure), 412 skipped (the screenshot tests, skipped without SCREENSHOT_DIR). The failure was `e2e/teams.spec.ts` "a chosen value is kept and snapped": the page is reloaded by the test's `open()` and the engine takes longer than the 5 s default `expect` timeout to answer, so the Stage 1 control still showed "...". Measured, not guessed: it failed 3 of 3 runs in isolation and the next two serial tests in the file failed the same way once the first was lengthened (Stage 1 of a single match had no form yet: "Arrows per set" not found). Cause: a wait too short for engine start, not a Help change (Stage 1 behaves the same with Help off). Fix in the test only: `open()` now waits (up to 240 s) for the form's "Loading the form" status to go and for the Continue or Start match button to stop loading, plus long timeouts on the two assertions that follow a Teams click. No assertion weakened or removed. `teams.spec.ts` then passed 12 of 12; with its 10 tests that had not run, the suite is 213 passed, 0 failed, 412 skipped by design. I did not rerun the whole suite a second time (about 13 min); the other spec files were unchanged between the two runs.
+- Webkit and mobile are left to CI after the owner pushes.
+
+Screenshots (1440x900 and 390x844, light and dark; 56 in `C:\Users\yy21473\AppData\Local\Temp\claude\s\763333866257\scratchpad\shots12b\`) - all looked at; see UI-50 for the page-by-page detail:
+- Help on, round robin: Stage 1 (blue panel with six steps, every input has a one-line description beneath it, the number inputs side by side stay level, slider note under the label), Stage 2 (panel with three steps and the three column meanings above the unchanged table), pass overview, match page (five-step panel, descriptions under both score boxes). Team Stage 1 and 2 (team steps; one panel above the team sections, cards on the phone).
+- Help on, single match: Stage 1 (scoring system note, set points description combined with the existing one), scoring page (five-step panel, set and shoot-off score descriptions), shoot-off page.
+- Calculator, maths demo and Home with Help on: panel above the form, descriptions under each field; Home panel above Events.
+- About: no Help chip, the "What you can do" list with the Help entry, button to the maths page.
+- Help off, Stage 1 at 390 px: identical to the page before this feature (no panel, no extra lines).
+- Dark mode: the panel is a dark navy box with white text, descriptions in the usual dimmed grey; both legible. At 390 px the panel is a narrow column and nothing scrolls sideways. One calculator phone capture caught the engine still starting and was retaken.
+
+Open questions for the owner (from the logbook entries UI-35 to UI-51, and this round)
+1. Wording of the Help panels and field descriptions (`web/src/help/content.ts`, the one place to edit): please review. The About page's mode list (UI-51) too.
+2. Single match scoring: the bridge prints an out-of-range score as "got 31.0" (engine float formatting) (UI-38). Left unchanged; say if the engine wording should change.
+3. Series fixture card showed "Ben -" as a final match handicap, from extreme fixture values (UI-40, UI-42); not traced. Probably a fixture artefact, worth a check with real play.
+4. On a phone, the single match and team match tables scroll inside their card and the last column is clipped until scrolled (UI-42, UI-46); the pass overview's "Not scored" badge on a bye card is clipped ("NOT SCO...") (UI-48). Both predate Feedback 11 or 12. New in this round: axe reports `scrollable-region-focusable` (serious) at 390 px for the Stage 3 pairings table and the series cards (a scrolling table with nothing focusable in it); the existing a11y spec only scans at desktop width. Want these fixed?
+5. Stage 3 and the Teams cards show members' starting handicaps in sentences (UI-45, UI-48); the bridge supplies them for that purpose. Hide them instead?
+6. Team arrows control snaps a chosen value to the nearest valid one, the larger on a tie, while the individual arrows-per-pass control still takes the smaller (UI-43, UI-48): deliberate inconsistency; make them the same?
+7. The Stage 2 and match page intro sentences for teams still say "Compound archers shoot ..." (prose, not a heading) (UI-45).
+8. "Update handicaps during matches" is hidden for teams in Stage 2 advanced, as UISpec 7.3 says (UI-48): confirm that matches what you want, and that a team single match has no updated-handicap rematch (the engine offers only "same").
+9. Series (rematch) pages show the Help chip because they take input (UI-49); results pages and About do not. Confirm.
+10. Stage 2's repeated fields (name, bowstyle, handicap, targets) are explained once in the panel, not under every row (UI-50); say if you want a description under each box instead.
+11. The "decided by" value "total score" (UI-35 decision 3) was accepted by you as is; recorded here as closed.
+12. Only the tie-break prompt was changed to say "team" (separate commit); the unreachable validation text "The competitor closest to the middle must be 0 or 1." still says competitor.
+13. `.gitignore` has an uncommitted `.claude/*` line that is not part of this work; I left it alone.
+
+UI-52 is left `completed: false` for the owner's review.

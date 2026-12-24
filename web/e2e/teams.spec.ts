@@ -39,6 +39,15 @@ async function open(docs: Record<string, unknown>[], hash: string) {
   await expect(page.getByRole("heading", { level: 1, name: /Stage/ })).toBeVisible({
     timeout: 240_000,
   });
+  // The page was just reloaded and the engine may still be starting (about 5 s or more): the
+  // form's Continue button shows "loading" until it answers, and the checks below need it.
+  await expect(page.getByRole("status", { name: "Loading the form" })).toHaveCount(0, {
+    timeout: 240_000,
+  });
+  const next = page.getByRole("button", { name: /^(Continue|Start match)$/ });
+  if ((await next.count()) > 0) {
+    await expect(next).not.toHaveAttribute("data-loading", /.*/, { timeout: 240_000 });
+  }
 }
 
 const nPass = () => page.getByTestId("n-pass-value");
@@ -81,7 +90,8 @@ test.describe("Stage 1 of a team round robin (UI-43)", () => {
   test("a chosen value is kept and snapped, and size times arrows always divides the total", async () => {
     await open([NEW_RR], "#/e/tr-new/setup/1");
     await page.getByText("Teams", { exact: true }).click();
-    await expect(nPass()).toHaveText("3");
+    // The page was just reloaded, so the engine may still be starting: wait for it, not 5 s.
+    await expect(nPass()).toHaveText("3", { timeout: 120_000 });
     // Pairs, 60 arrows: valid 1 2 3 5 6 10 15 30. One step right of 3 is 5.
     await slider().focus();
     await page.keyboard.press("ArrowRight");
@@ -103,7 +113,7 @@ test.describe("Stage 1 of a team round robin (UI-43)", () => {
     await open([NEW_RR], "#/e/tr-new/setup/1");
     await page.getByText("Teams", { exact: true }).click();
     await page.getByLabel("Number of teams").fill("3");
-    await expect(summary()).toBeVisible();
+    await expect(summary()).toBeVisible({ timeout: 120_000 });
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/setup\/2$/);
   });
