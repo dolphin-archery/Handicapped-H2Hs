@@ -218,8 +218,10 @@ event-wide settings (no archer identities yet):
     Face size dropdowns):
     - *Round* — every round `archeryutils` defines that is shot at a single distance on a
       single target face (Assumption 56), grouped by the `archeryutils` set it comes from
-      (AGB indoor, WA indoor, AGB outdoor metric, WA outdoor, WA experimental, IFAA, VI),
-      searchable, shown by its `archeryutils` name (e.g. "Portsmouth"). Default Portsmouth.
+      (AGB indoor, WA indoor, AGB outdoor metric, WA outdoor, Miscellaneous, WA experimental,
+      Archery Australia indoor and outdoor metric, IFAA, WA visually impaired; 86 rounds with
+      the pinned `archeryutils`), searchable, shown by its `archeryutils` name (e.g.
+      "Portsmouth"). Default Portsmouth.
       Compound versions of a round that differ only in scoring (e.g. "Portsmouth
       Compound") are not listed: Compound archers get them automatically (§5.2a,
       Assumption 57). Triple-face versions are listed as rounds of their own.
@@ -1162,8 +1164,11 @@ built by Feedback 5) exists.
     changes distance (York, WA 1440, most imperial outdoor rounds) would need each pass mapped
     to a distance. The list is built from `archeryutils`'s own round sets at run time (every
     round whose passes all share one distance, diameter and scoring system), so it follows
-    the installed `archeryutils` version. Field rounds (WA and IFAA field, AGB VI multi-distance)
-    are left out by that rule; the single-target IFAA Indoor rounds and WA VI rounds are kept.
+    the installed `archeryutils` version. Every round set is searched, including Archery
+    Australia's and the miscellaneous set (Frostbite, Lancaster, the 252s and the 2 and 3 dozen
+    practice rounds, which suit club head-to-heads); imperial outdoor, field and AGB VI rounds
+    all change distance or face, so that rule leaves them out. The single-target IFAA Indoor
+    and WA VI rounds are kept. Owner: the list can be trimmed to chosen sets if it is too long.
 57. **Compound twins (Feedback 8; the owner's choice).** `archeryutils` lists the compound and
     triple-face versions of many rounds as separate rounds. Asked, the owner chose to hide the
     compound versions and give Compound archers that round's compound scoring automatically, as

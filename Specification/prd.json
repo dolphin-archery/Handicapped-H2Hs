@@ -1028,7 +1028,7 @@
       "`options()` lists the rounds grouped and gives `round_arrows[\"portsmouth\"] == 60`; every value passes `json.dumps(allow_nan=False)`.",
       "pytest, the bridge fixtures test, the Pyodide gate, typecheck, lint, Vitest and build all pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 74,

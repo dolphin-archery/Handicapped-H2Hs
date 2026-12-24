@@ -10,6 +10,490 @@
    "result": {
     "ok": true,
     "data": {
+     "rounds": [
+      {
+       "group": "AGB indoor",
+       "items": [
+        {
+         "value": "bray_i",
+         "label": "Bray I"
+        },
+        {
+         "value": "bray_i_triple",
+         "label": "Bray I Triple"
+        },
+        {
+         "value": "bray_ii",
+         "label": "Bray II"
+        },
+        {
+         "value": "bray_ii_triple",
+         "label": "Bray II Triple"
+        },
+        {
+         "value": "stafford",
+         "label": "Stafford"
+        },
+        {
+         "value": "portsmouth",
+         "label": "Portsmouth"
+        },
+        {
+         "value": "portsmouth_triple",
+         "label": "Portsmouth Triple"
+        },
+        {
+         "value": "worcester",
+         "label": "Worcester"
+        },
+        {
+         "value": "worcester_5_centre",
+         "label": "Worcester 5-Spot"
+        },
+        {
+         "value": "vegas",
+         "label": "Vegas"
+        },
+        {
+         "value": "vegas_300",
+         "label": "Vegas 300"
+        },
+        {
+         "value": "vegas_300_triple",
+         "label": "Vegas 300 Triple"
+        }
+       ]
+      },
+      {
+       "group": "WA indoor",
+       "items": [
+        {
+         "value": "wa18",
+         "label": "WA 18m"
+        },
+        {
+         "value": "wa18_triple",
+         "label": "WA 18m Triple"
+        },
+        {
+         "value": "wa25",
+         "label": "WA 25m"
+        },
+        {
+         "value": "wa25_triple",
+         "label": "WA 25m Triple"
+        }
+       ]
+      },
+      {
+       "group": "AGB outdoor metric",
+       "items": [
+        {
+         "value": "metric_122_50",
+         "label": "Metric 122-50"
+        },
+        {
+         "value": "metric_122_40",
+         "label": "Metric 122-40"
+        },
+        {
+         "value": "metric_122_30",
+         "label": "Metric 122-30"
+        },
+        {
+         "value": "metric_80_50",
+         "label": "Metric 80-50"
+        },
+        {
+         "value": "metric_80_40",
+         "label": "Metric 80-40"
+        },
+        {
+         "value": "metric_80_30",
+         "label": "Metric 80-30"
+        }
+       ]
+      },
+      {
+       "group": "WA outdoor",
+       "items": [
+        {
+         "value": "wa720_70",
+         "label": "WA 70m"
+        },
+        {
+         "value": "wa720_60",
+         "label": "WA 60m"
+        },
+        {
+         "value": "wa720_40",
+         "label": "WA 40m"
+        },
+        {
+         "value": "wa720_50_c",
+         "label": "WA 50m Compound"
+        },
+        {
+         "value": "wa720_40_c",
+         "label": "WA 40m Compound"
+        },
+        {
+         "value": "wa720_50_b",
+         "label": "WA 50m Barebow"
+        },
+        {
+         "value": "wa720_30_b",
+         "label": "WA 30m Barebow"
+        }
+       ]
+      },
+      {
+       "group": "Miscellaneous",
+       "items": [
+        {
+         "value": "frostbite",
+         "label": "Frostbite"
+        },
+        {
+         "value": "lancaster",
+         "label": "Lancaster"
+        },
+        {
+         "value": "lancaster_triple",
+         "label": "Lancaster Triple"
+        },
+        {
+         "value": "misc_252_100",
+         "label": "252 100y"
+        },
+        {
+         "value": "misc_252_80",
+         "label": "252 80y"
+        },
+        {
+         "value": "misc_252_60",
+         "label": "252 60y"
+        },
+        {
+         "value": "misc_252_50",
+         "label": "252 50y"
+        },
+        {
+         "value": "misc_252_40",
+         "label": "252 40y"
+        },
+        {
+         "value": "misc_252_30",
+         "label": "252 30y"
+        },
+        {
+         "value": "misc_252_20",
+         "label": "252 20y"
+        },
+        {
+         "value": "misc_252_10",
+         "label": "252 10y"
+        },
+        {
+         "value": "misc_3_doz_90m_122cm",
+         "label": "3 Doz @ 90m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_70m_122cm",
+         "label": "3 Doz @ 70m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_60m_122cm",
+         "label": "3 Doz @ 60m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_50m_122cm",
+         "label": "3 Doz @ 50m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_40m_122cm",
+         "label": "3 Doz @ 40m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_30m_122cm",
+         "label": "3 Doz @ 30m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_20m_122cm",
+         "label": "3 Doz @ 20m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_15m_122cm",
+         "label": "3 Doz @ 15m (122cm)"
+        },
+        {
+         "value": "misc_3_doz_50m_80cm",
+         "label": "3 Doz @ 50m (80cm)"
+        },
+        {
+         "value": "misc_3_doz_40m_80cm",
+         "label": "3 Doz @ 40m (80cm)"
+        },
+        {
+         "value": "misc_3_doz_30m_80cm",
+         "label": "3 Doz @ 30m (80cm)"
+        },
+        {
+         "value": "misc_3_doz_20m_80cm",
+         "label": "3 Doz @ 20m (80cm)"
+        },
+        {
+         "value": "misc_3_doz_15m_80cm",
+         "label": "3 Doz @ 15m (80cm)"
+        },
+        {
+         "value": "misc_3_doz_10m_80cm",
+         "label": "3 Doz @ 10m (80cm)"
+        },
+        {
+         "value": "misc_2_doz_100y_122cm",
+         "label": "2 Doz @ 100y (122cm)"
+        },
+        {
+         "value": "misc_2_doz_80y_122cm",
+         "label": "2 Doz @ 80y (122cm)"
+        },
+        {
+         "value": "misc_2_doz_60y_122cm",
+         "label": "2 Doz @ 60y (122cm)"
+        },
+        {
+         "value": "misc_2_doz_50y_122cm",
+         "label": "2 Doz @ 50y (122cm)"
+        },
+        {
+         "value": "misc_2_doz_40y_122cm",
+         "label": "2 Doz @ 40y (122cm)"
+        },
+        {
+         "value": "misc_2_doz_30y_122cm",
+         "label": "2 Doz @ 30y (122cm)"
+        },
+        {
+         "value": "misc_2_doz_20y_122cm",
+         "label": "2 Doz @ 20y (122cm)"
+        }
+       ]
+      },
+      {
+       "group": "WA experimental",
+       "items": [
+        {
+         "value": "wa660_70",
+         "label": "WA 660 (70m)"
+        },
+        {
+         "value": "wa660_60",
+         "label": "WA 660 (60m)"
+        },
+        {
+         "value": "wa660_50_c",
+         "label": "WA 660 (50m) Compound"
+        },
+        {
+         "value": "wa660_50_c_small",
+         "label": "WA 660 (50m) Compound 6-zone"
+        },
+        {
+         "value": "wa660_50_b",
+         "label": "WA 660 (50m) Barebow"
+        }
+       ]
+      },
+      {
+       "group": "Archery Australia indoor",
+       "items": [
+        {
+         "value": "australian_indoor_1",
+         "label": "Australian Indoor 1"
+        },
+        {
+         "value": "australian_indoor_1_triple",
+         "label": "Australian Indoor 1 Triple"
+        },
+        {
+         "value": "australian_indoor_2",
+         "label": "Australian Indoor 2"
+        },
+        {
+         "value": "australian_indoor_2_triple",
+         "label": "Australian Indoor 2 Triple"
+        }
+       ]
+      },
+      {
+       "group": "Archery Australia outdoor metric",
+       "items": [
+        {
+         "value": "grange",
+         "label": "Grange"
+        },
+        {
+         "value": "melbourne",
+         "label": "Melbourne"
+        },
+        {
+         "value": "darwin",
+         "label": "Darwin"
+        },
+        {
+         "value": "geelong",
+         "label": "Geelong"
+        },
+        {
+         "value": "newcastle",
+         "label": "Newcastle"
+        },
+        {
+         "value": "holt",
+         "label": "Holt"
+        },
+        {
+         "value": "samford",
+         "label": "Samford"
+        },
+        {
+         "value": "drake",
+         "label": "Drake"
+        },
+        {
+         "value": "aa_50_720",
+         "label": "AA50/720"
+        },
+        {
+         "value": "aa_40_720",
+         "label": "AA40/720"
+        },
+        {
+         "value": "aa_30_720",
+         "label": "AA30/720"
+        },
+        {
+         "value": "aa_20_720",
+         "label": "AA20/720"
+        }
+       ]
+      },
+      {
+       "group": "IFAA",
+       "items": [
+        {
+         "value": "ifaa_indoor",
+         "label": "IFAA Indoor"
+        },
+        {
+         "value": "ifaa_indoor_unit",
+         "label": "IFAA Indoor Unit"
+        }
+       ]
+      },
+      {
+       "group": "WA visually impaired",
+       "items": [
+        {
+         "value": "30_vi",
+         "label": "WA 30m (VI)"
+        },
+        {
+         "value": "18_vi",
+         "label": "WA 18m (VI)"
+        }
+       ]
+      }
+     ],
+     "round_arrows": {
+      "bray_i": 30,
+      "bray_i_triple": 30,
+      "bray_ii": 30,
+      "bray_ii_triple": 30,
+      "stafford": 72,
+      "portsmouth": 60,
+      "portsmouth_triple": 60,
+      "worcester": 60,
+      "worcester_5_centre": 60,
+      "vegas": 60,
+      "vegas_300": 30,
+      "vegas_300_triple": 30,
+      "wa18": 60,
+      "wa18_triple": 60,
+      "wa25": 60,
+      "wa25_triple": 60,
+      "metric_122_50": 72,
+      "metric_122_40": 72,
+      "metric_122_30": 72,
+      "metric_80_50": 72,
+      "metric_80_40": 72,
+      "metric_80_30": 72,
+      "wa720_70": 72,
+      "wa720_60": 72,
+      "wa720_40": 72,
+      "wa720_50_c": 72,
+      "wa720_40_c": 72,
+      "wa720_50_b": 72,
+      "wa720_30_b": 72,
+      "frostbite": 36,
+      "lancaster": 60,
+      "lancaster_triple": 60,
+      "misc_252_100": 36,
+      "misc_252_80": 36,
+      "misc_252_60": 36,
+      "misc_252_50": 36,
+      "misc_252_40": 36,
+      "misc_252_30": 36,
+      "misc_252_20": 36,
+      "misc_252_10": 36,
+      "misc_3_doz_90m_122cm": 36,
+      "misc_3_doz_70m_122cm": 36,
+      "misc_3_doz_60m_122cm": 36,
+      "misc_3_doz_50m_122cm": 36,
+      "misc_3_doz_40m_122cm": 36,
+      "misc_3_doz_30m_122cm": 36,
+      "misc_3_doz_20m_122cm": 36,
+      "misc_3_doz_15m_122cm": 36,
+      "misc_3_doz_50m_80cm": 36,
+      "misc_3_doz_40m_80cm": 36,
+      "misc_3_doz_30m_80cm": 36,
+      "misc_3_doz_20m_80cm": 36,
+      "misc_3_doz_15m_80cm": 36,
+      "misc_3_doz_10m_80cm": 36,
+      "misc_2_doz_100y_122cm": 24,
+      "misc_2_doz_80y_122cm": 24,
+      "misc_2_doz_60y_122cm": 24,
+      "misc_2_doz_50y_122cm": 24,
+      "misc_2_doz_40y_122cm": 24,
+      "misc_2_doz_30y_122cm": 24,
+      "misc_2_doz_20y_122cm": 24,
+      "wa660_70": 60,
+      "wa660_60": 60,
+      "wa660_50_c": 60,
+      "wa660_50_c_small": 60,
+      "wa660_50_b": 60,
+      "australian_indoor_1": 30,
+      "australian_indoor_1_triple": 30,
+      "australian_indoor_2": 30,
+      "australian_indoor_2_triple": 30,
+      "grange": 90,
+      "melbourne": 90,
+      "darwin": 90,
+      "geelong": 90,
+      "newcastle": 90,
+      "holt": 90,
+      "samford": 90,
+      "drake": 90,
+      "aa_50_720": 72,
+      "aa_40_720": 72,
+      "aa_30_720": 72,
+      "aa_20_720": 72,
+      "ifaa_indoor": 60,
+      "ifaa_indoor_unit": 30,
+      "30_vi": 72,
+      "18_vi": 60
+     },
      "distance_groups": [
       {
        "group": "Metric",
@@ -182,6 +666,7 @@
       "n_pass": 12,
       "setup_mode": "simple",
       "shoot_byes": true,
+      "round": "portsmouth",
       "distance_key": "20yd",
       "face_cm": 60,
       "face_type": "10_zone",

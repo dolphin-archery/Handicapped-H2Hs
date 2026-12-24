@@ -1,4 +1,4 @@
-"""Tests for h2h.models.TargetSetup and resolve_target (setup x bowstyle -> Target)."""
+"""Tests for h2h.models.TargetSetup, RoundSetup and resolve_target (setup x bowstyle -> Target)."""
 
 import itertools
 import math
@@ -14,9 +14,12 @@ from h2h.models import (
     STANDARD_FACE_SIZES_CM,
     YARD,
     Bowstyle,
+    RoundSetup,
     TargetSetup,
     distance_option_groups,
     resolve_target,
+    simple_round_arrows,
+    simple_round_groups,
 )
 
 from .helpers import OUTDOOR_70M, PORTSMOUTH, WA18
@@ -310,3 +313,95 @@ def test_simple_parse_still_only_accepts_the_four_standard_face_sizes():
     with pytest.raises(ValueError):
         TargetSetup.parse("18m", "35")
     assert TargetSetup.parse("18m", "40").face_type is None
+
+
+# --- RoundSetup: simple setup by round (Feedback 8, AISpec 5.1 and 5.2a) --------
+
+
+def _offered():
+    """Codename -> round name of every round simple setup offers."""
+    return {code: name for items in simple_round_groups().values() for code, name in items}
+
+
+def _round(codename):
+    """The archeryutils round with this codename, from any round set."""
+    for round_set in (getattr(load_rounds, n) for n in dir(load_rounds) if not n.startswith("_")):
+        if isinstance(round_set, dict) and codename in round_set:
+            return round_set[codename]
+    raise KeyError(codename)
+
+
+def test_the_round_list_offers_single_target_rounds_without_compound_twins():
+    """Single-target rounds are offered, multi-distance rounds and compound twins are not (Assumptions 56, 57)."""
+    offered = _offered()
+    for code in ("portsmouth", "wa18_triple", "worcester", "stafford", "wa720_70", "wa720_50_c", "frostbite"):
+        assert code in offered
+    for code in ("portsmouth_compound", "wa18_compound_triple", "york", "wa1440_90", "national"):
+        assert code not in offered
+    assert offered["portsmouth"] == "Portsmouth"
+    assert all(items for items in simple_round_groups().values())  # no empty group
+    assert simple_round_arrows()["portsmouth"] == 60 and simple_round_arrows()["frostbite"] == 36
+
+
+def test_every_offered_round_is_shot_at_one_distance_on_one_face():
+    """Every pass of every offered round has the same target."""
+    for code in _offered():
+        passes = _round(code).passes
+        first = passes[0].target
+        assert all(
+            (p.target.distance, p.target.diameter, p.target.scoring_system, p.target.indoor)
+            == (first.distance, first.diameter, first.scoring_system, first.indoor)
+            for p in passes
+        ), code
+
+
+@pytest.mark.parametrize("bowstyle", list(Bowstyle))
+def test_every_offered_round_resolves_to_its_own_or_its_compound_twins_target(bowstyle):
+    """Non-Compound archers get the round's target exactly; Compound archers get the twin's where it exists."""
+    for code in _offered():
+        setup = RoundSetup(code)
+        expected = _round(code).passes[0].target
+        if bowstyle == Bowstyle.COMPOUND and setup.compound_round is not None:
+            expected = setup.compound_round.passes[0].target
+            assert expected.scoring_system != _round(code).passes[0].target.scoring_system
+        target = resolve_target(setup, bowstyle)
+        assert (target.distance, target.diameter, target.scoring_system, target.indoor) == (
+            expected.distance, expected.diameter, expected.scoring_system, expected.indoor
+        ), code
+
+
+@pytest.mark.parametrize(
+    ("code", "twin"),
+    [("portsmouth", "portsmouth_compound"), ("wa18_triple", "wa18_compound_triple"),
+     ("stafford", "stafford_compound"), ("worcester", None), ("wa720_70", None), ("wa720_40", None)],
+)
+def test_compound_twins_need_the_same_distance_and_face(code, twin):
+    """WA 40m Compound is a different face from WA 40m, so it is listed, not a twin (Assumption 57)."""
+    found = RoundSetup(code).compound_round
+    assert (None if found is None else found.codename) == twin
+    assert "wa720_40_c" in _offered()
+
+
+def test_a_round_setup_describes_its_round():
+    """The display values come from the round: native distance, face size, own indoor flag."""
+    stafford = RoundSetup("stafford")
+    assert (stafford.distance_label, stafford.face_cm, stafford.indoor) == ("30 m", 80, True)
+    portsmouth = RoundSetup("portsmouth")
+    assert (portsmouth.distance_label, portsmouth.face_cm, portsmouth.indoor) == ("20 yd", 60, True)
+
+
+@pytest.mark.parametrize("code", ["york", "portsmouth_compound", "", "abc"])
+def test_a_round_setup_refuses_rounds_that_are_not_offered(code):
+    """Unknown, multi-distance and hidden twin rounds are refused."""
+    with pytest.raises(ValueError, match="is not one of the rounds simple setup offers"):
+        RoundSetup(code)
+
+
+def test_a_portsmouth_round_matches_the_legacy_20yd_60cm_setup():
+    """Same targets and distributions as the Feedback 4 setup for every bowstyle (no results change)."""
+    for bowstyle in Bowstyle:
+        by_round = resolve_target(RoundSetup("portsmouth"), bowstyle)
+        legacy = resolve_target(PORTSMOUTH, bowstyle)
+        assert by_round.scoring_system == legacy.scoring_system and by_round.indoor == legacy.indoor
+        pmf_round, pmf_legacy = stats.per_arrow_pmf(40.0, by_round), stats.per_arrow_pmf(40.0, legacy)
+        assert stats.n_pass_score_distribution(pmf_round, 12) == stats.n_pass_score_distribution(pmf_legacy, 12)

@@ -3921,3 +3921,74 @@ Spec discrepancies:
     reinstalled.
   - `Specification/deploymentConstrains.md` section 2 still lists pandas and scipy among the packages tested
     in Pyodide on 2026-10-03. That is a record of a test, so it is left unchanged.
+
+## Feedback 8: spec and tasks (2026-12-24) - DONE
+
+- The owner asked to continue with Feedback 8. Three choices about "simple mode select round" were asked
+  first, and the owner took the recommended option each time:
+  - only rounds shot at one distance on one face (Assumption 56);
+  - choosing a round prefills Total arrows, which stays editable (Assumption 59);
+  - compound versions of rounds are hidden and given to Compound archers automatically (Assumption 57).
+- `AISpec.md`: intro, 5.1 (simple setup by round), 5.2 (distinguishable names), 5.2a (round targets,
+  compound twins, legacy targets), 5.4a (end handicap), 5.6 (shared passes in the results pair chart), and
+  Assumptions 56 to 63. Assumptions 22, 23 and 31 carry notes on what supersedes them.
+- `UISpec.md`: header toggle, 7.2 and 7.3 for every Feedback 8 item, schema version 2 in 5.2, and a Phase 8
+  plan (UI-23 to UI-30). The "no name uniqueness rules" line in section 12 now points to AISpec 5.2.
+- `prd.json`: tasks 73 to 76 (engine). `UI-prd.json`: UI-23 to UI-30 (UI, with UI-30 a review stop).
+
+## 73 and UI-27: simple setup by round (2026-12-24) - DONE
+
+Done together in one commit: the engine change breaks the old Stage 1 form, so splitting them would leave a
+commit whose Stage 1 cannot submit.
+
+- `h2h/models.py`:
+  - `simple_round_groups()` and `simple_round_arrows()`: the rounds simple setup offers, built from every
+    `archeryutils` round set at import time. A round is offered if all its passes share one distance,
+    diameter, scoring system and indoor flag; its compound twin (codename with `_compound` inserted and the
+    same distance and diameter) is hidden. 86 rounds in 10 groups with the pinned archeryutils.
+  - `RoundSetup(codename)`: refuses a round that is not offered, and gives the round, its compound twin,
+    target, indoor flag, face size and distance label. `resolve_target` gives Compound archers the twin's
+    target and everyone else the round's own, both exactly as archeryutils defines them.
+- `h2h/bridge.py`:
+  - Schema version 2: a simple target is `{"round": codename}`. A version 1 document is accepted and
+    returned as version 2 with nothing else changed; its legacy `{"distance_key", "face_cm"}` target
+    stays valid and computes as before (`shared_target`). A version 1 document holding a round is refused.
+  - `options()` adds `rounds`, `round_arrows` and `defaults.round`. `new_document` defaults to Portsmouth.
+  - `apply_stage1` reads `round` ("Choose a round." when empty). It also sets the schema version to 2,
+    because stored events are not validated on load, so a version 1 event re-set up could otherwise hold
+    a round under version 1.
+  - `stage2_info` adds `round_name` and `compound_round_name` (both null for a legacy target).
+- Web:
+  - `types.ts` follows the payloads.
+  - Stage 1: a grouped, searchable Round select replaces Distance and Face size. Choosing a round sets
+    Total arrows from `round_arrows`, and the arrows-per-pass control snaps as for any change of the total.
+    A started legacy event shows "Target: 20 yd on a 60 cm face (set up before rounds could be chosen)."
+    An unstarted one starts with an empty select and a note naming the old target. A draft saved before
+    this change, which has no round, is filled in from the document.
+  - Stage 2's description names the round and, where there is one, the compound version.
+- Tests:
+  - `test_target_resolution.py` (new section):
+    - the round list includes and excludes the rounds the task names;
+    - every offered round is single-target;
+    - every offered round resolves to its own or its twin's archeryutils target, for every bowstyle;
+    - WA 40m Compound is listed, not a twin;
+    - Portsmouth by round gives the same distribution as the legacy 20 yd / 60 cm setup.
+  - `test_bridge.py`:
+    - fixtures moved to schema 2;
+    - new tests: schema 1 migration (same replayed event); Portsmouth round vs legacy results identical;
+      `apply_stage1` on a version 1 document; invalid, hidden and blank rounds.
+  - `test_bridge_ported.py`: the simple-target tests now use rounds. The compound test covers Portsmouth,
+    WA 18, Bray II, Stafford (indoor at 30 m), WA 18m Triple, Worcester (no twin), Metric 80-50 and WA 70m.
+  - Bridge fixtures regenerated. Apart from the schema version, the stored target, the Stage 1 form and
+    the new `options`/`stage2_info` keys, no value changed.
+  - `e2e/stage1.spec.ts`: covers the round select and its grouping, the Total arrows prefill (Bray I gives
+    30, and the total stays editable), the round in the draft, the stored target and Stage 2's text, and
+    the read-only legacy target.
+- Verification:
+  - `uv run pytest`: 1006 passed. The Pyodide gate passed.
+  - `web/`: typecheck, lint and Vitest (110 passed) clean.
+  - Playwright chromium, `stage1.spec.ts` and `stage2.spec.ts`: 18 passed.
+  - Screenshots are taken together with the other Feedback 8 views in UI-30.
+- Spec discrepancies: none. The AISpec group list was corrected after implementation to include the
+  Miscellaneous and Archery Australia sets, which the "single-target only" rule also admits. Flagged to the
+  owner in Assumption 56 in case the list should be trimmed.

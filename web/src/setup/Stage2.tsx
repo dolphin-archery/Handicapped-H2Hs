@@ -323,6 +323,15 @@ function Stage2Form({
                 anything further as outdoor. The face type is used exactly as chosen, so a Compound
                 archer who should score only the inner ring as 10 needs a compound face type.
               </>
+            ) : info.target.round_name !== null ? (
+              <>
+                Enter each of the {info.n_archers} archers. Everyone shoots the{" "}
+                {info.target.round_name} round ({info.target.distance_label}, {info.target.face_cm}{" "}
+                cm face, {info.target.indoor ? "indoor" : "outdoor"})
+                {info.target.compound_round_name !== null &&
+                  `; Compound archers shoot ${info.target.compound_round_name}, where only the inner ring scores 10`}
+                .
+              </>
             ) : (
               <>
                 Enter each of the {info.n_archers} archers. Everyone shoots{" "}

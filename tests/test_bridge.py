@@ -17,7 +17,7 @@ import pytest
 
 from h2h import bridge, chart_data, exports, models, outputs, rotation, stats
 from h2h.draw import draw_assignment, pairings_signature
-from h2h.models import Archer, Bowstyle, TargetSetup
+from h2h.models import Archer, Bowstyle, RoundSetup, TargetSetup
 from h2h.stats import TieBreakRequired
 
 TIMESTAMP = "2026-10-04T15:30:12.345Z"
@@ -29,7 +29,7 @@ SIMPLE_SETUP = {
     "n_pass": 12,
     "setup_mode": "simple",
     "shoot_byes": True,
-    "target": {"distance_key": "20yd", "face_cm": 60},
+    "target": {"round": "portsmouth"},
     "update_handicaps": False,
     "n_lookback": None,
     "start_weight": None,
@@ -102,10 +102,16 @@ def _reference(setup, archers, seed=4):
     advanced = setup["setup_mode"] == "advanced"
     updating = setup["update_handicaps"] and advanced
     target = setup["target"]
+    if advanced:
+        shared = None
+    elif "round" in target:
+        shared = RoundSetup(target["round"])
+    else:  # a legacy (schema 1) distance and face size
+        shared = TargetSetup.parse(target["distance_key"], target["face_cm"])
     event = models.Event(
         [entered[i] for i in assignment],
         setup["n_pass"],
-        None if advanced else TargetSetup.parse(target["distance_key"], target["face_cm"]),
+        shared,
         schedule,
         update_handicaps=updating,
         n_lookback=setup["n_lookback"] if updating else None,
@@ -132,7 +138,7 @@ def _document(setup, archers, assignment):
         A new document; its parts are deep copies.
     """
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "id": "event-1",
         "name": "Club night",
         "created_at": TIMESTAMP,
@@ -386,7 +392,7 @@ def test_rebuild_event_refuses_a_document_without_the_stage_3_draw():
 
 
 def _fresh_document():
-    """A schema-version-1 document as a new event starts: Stage 1 not yet submitted."""
+    """A document as a new event starts: Stage 1 not yet submitted."""
     doc = _document({**SIMPLE_SETUP, "stage": 0}, [], [])
     doc.update(status="setup", assignment=None, revision=0)
     return doc
@@ -412,6 +418,53 @@ def test_validate_document_accepts_valid_documents_unchanged(make):
     assert result == {"ok": True, "data": doc}
     assert doc == before
     json.dumps(result, allow_nan=False)
+
+
+# An event set up before Feedback 8 (schema version 1): the simple target is a distance and face.
+LEGACY_SETUP = {**SIMPLE_SETUP, "target": {"distance_key": "20yd", "face_cm": 60}}
+
+
+def _legacy_complete_document():
+    """A fully scored schema-version-1 simple event (20 yd, 60 cm) and its reference event."""
+    state = _reference(LEGACY_SETUP, SIMPLE_ARCHERS)
+    doc = _document(LEGACY_SETUP, SIMPLE_ARCHERS, state.assignment)
+    doc["schema_version"] = 1
+    _play(state.event, doc, SIMPLE_SCORES)
+    return state, doc
+
+
+def test_validate_document_migrates_a_schema_1_document_changing_only_its_version():
+    """A version 1 document comes back as version 2 with its legacy target and everything else
+    unchanged, and replays to the same event (AISpec Assumption 60)."""
+    state, doc = _legacy_complete_document()
+    result = bridge.validate_document(doc)
+    assert result == {"ok": True, "data": {**doc, "schema_version": 2}}
+    assert doc["schema_version"] == 1  # the input is not mutated
+    _assert_same_event(_replayed(result["data"]), state.event)
+    assert bridge.stage2_info(result["data"])["data"]["target"] == {
+        "round_name": None, "compound_round_name": None, "distance_label": "20 yd", "face_cm": 60, "indoor": True,
+    }
+
+
+def test_a_portsmouth_round_event_computes_as_the_legacy_20yd_60cm_event():
+    """Portsmouth by round and the legacy 20 yd / 60 cm target give the same results for Recurve,
+    Compound and Barebow archers (AISpec 5.2a)."""
+    legacy_state, legacy_doc = _legacy_complete_document()
+    state, doc = _full_simple_event()
+    assert doc["setup"]["target"] == {"round": "portsmouth"}
+    _assert_same_event(_replayed(doc), legacy_state.event)
+    for path in (("results",), ("archer_results",)):
+        assert getattr(bridge, path[0])(doc) == getattr(bridge, path[0])(legacy_doc)
+
+
+def test_apply_stage1_on_a_schema_1_document_stores_a_round_as_version_2():
+    """Stored events are not migrated on load, so re-submitting Stage 1 of a version 1 event must
+    give a version 2 document, which alone may hold a round."""
+    doc = {**_fresh_document(), "schema_version": 1}
+    doc["setup"]["target"] = {"distance_key": "20yd", "face_cm": 60}
+    new = _data(bridge.apply_stage1(doc, SIMPLE_FORM))["document"]
+    assert (new["schema_version"], new["setup"]["target"]) == (2, {"round": "portsmouth"})
+    assert bridge.validate_document(new)["ok"]
 
 
 def test_validate_document_cleans_what_it_returns():
@@ -458,7 +511,7 @@ def _first_match_scores(doc, value):
 
 
 INVALID_RUNNING = [
-    ("schema-2", _set(("schema_version",), 2), "schema version 2 is not supported"),
+    ("schema-3", _set(("schema_version",), 3), "schema version 3 is not supported"),
     ("schema-bool", _set(("schema_version",), True), "schema version True is not supported"),
     ("missing-scores", _drop("scores"), "is missing scores"),
     ("blank-id", _set(("id",), ""), "id must be non-empty text"),
@@ -469,7 +522,10 @@ INVALID_RUNNING = [
     ("not-dividing", _set(("setup", "n_pass"), 7), "must evenly divide"),
     ("text-count", _set(("setup", "n_archers"), "4"), "setup.n_archers must be a whole number"),
     ("text-flag", _set(("setup", "shoot_byes"), "yes"), "setup.shoot_byes must be true or false"),
-    ("bad-distance", _set(("setup", "target", "distance_key"), "21yd"), "not one of the standard distances"),
+    ("bad-round", _set(("setup", "target", "round"), "york"), "'york' is not one of the rounds simple setup offers"),
+    ("twin-round", _set(("setup", "target", "round"), "portsmouth_compound"), "is not one of the rounds"),
+    ("blank-round", _set(("setup", "target", "round"), ""), "setup.target.round must be non-empty text"),
+    ("schema-1-round", _set(("schema_version",), 1), "setup.target.round needs schema version 2"),
     ("simple-updating", _set(("setup", "update_handicaps"), True), "can only be true in advanced setup"),
     ("short-archers", lambda d: d["archers"].pop(), "archers must have 4 entries, got 3"),
     ("high-handicap", _set(("archers", 0, "handicap"), 151), "handicap must be a number between 0 and 150"),
@@ -541,7 +597,7 @@ def test_validate_document_rejects_other_malformed_documents(make, mutate, messa
 
 NOW = "2026-10-04T15:30:12"
 SIMPLE_FORM = {"n_archers": 4, "total_arrows": 60, "n_pass": 12, "setup_mode": "simple",
-               "distance": "20yd", "face_cm": "60", "shoot_byes": True}
+               "round": "portsmouth", "shoot_byes": True}
 SIMPLE_ROWS = [{"name": a["name"], "bowstyle": a["bowstyle"], "handicap": a["handicap"]} for a in SIMPLE_ARCHERS]
 ADVANCED_ROWS = [
     {"name": a["name"], "bowstyle": a["bowstyle"], "handicap": a["handicap"], "distance": a["target"]["distance_key"],
@@ -644,12 +700,19 @@ def test_options_lists_what_the_forms_offer():
     assert [g["group"] for g in data["distance_groups"]] == ["Metric", "Imperial"]
     assert {"value": "20yd", "label": "20 yd"} in data["distance_groups"][1]["items"]
     assert data["face_sizes"] == [40, 60, 80, 122]
+    groups = [g["group"] for g in data["rounds"]]
+    assert groups[:2] == ["AGB indoor", "WA indoor"] and "AGB outdoor imperial" not in groups
+    assert {"value": "portsmouth", "label": "Portsmouth"} in data["rounds"][0]["items"]
+    offered = [item["value"] for g in data["rounds"] for item in g["items"]]
+    assert offered == list(data["round_arrows"]) and "portsmouth_compound" not in offered
+    assert data["round_arrows"]["portsmouth"] == 60 and data["round_arrows"]["bray_i"] == 30
     assert data["advanced_face_sizes"] == [20, 35, 40, 50, 60, 65, 80, 122]
     assert [t["value"] for t in data["face_types"]] == list(models.FACE_TYPES)
     assert data["bowstyles"] == ["Recurve", "Compound", "Barebow", "Longbow"]
     assert (data["min_handicap"], data["max_handicap"]) == (0, 150)
     assert data["defaults"] == {"n_archers": 4, "total_arrows": 60, "n_pass": 12, "setup_mode": "simple",
-                                "shoot_byes": True, "distance_key": "20yd", "face_cm": 60, "face_type": "10_zone",
+                                "shoot_byes": True, "round": "portsmouth", "distance_key": "20yd", "face_cm": 60,
+                                "face_type": "10_zone",
                                 "n_lookback": 4}
     indoor = data["calculator"]["rounds"]["indoor"]
     assert [r["value"] for r in indoor] == list(models.calculator_rounds("indoor"))
@@ -685,11 +748,11 @@ def test_apply_stage1_again_clears_the_later_stages():
 
 
 def test_apply_stage1_in_advanced_setup_keeps_the_last_simple_target():
-    """Advanced setup ignores the shared target fields and keeps the previous choice."""
-    doc = _at_stage1({**SIMPLE_FORM, "distance": "18m", "face_cm": "40"})
-    doc = _data(bridge.apply_stage1(doc, {**SIMPLE_FORM, "setup_mode": "advanced", "distance": "bad"}))["document"]
+    """Advanced setup ignores the round and keeps the previous choice."""
+    doc = _at_stage1({**SIMPLE_FORM, "round": "wa18_triple"})
+    doc = _data(bridge.apply_stage1(doc, {**SIMPLE_FORM, "setup_mode": "advanced", "round": "bad"}))["document"]
     assert doc["setup"]["setup_mode"] == "advanced"
-    assert doc["setup"]["target"] == {"distance_key": "18m", "face_cm": 40}
+    assert doc["setup"]["target"] == {"round": "wa18_triple"}
 
 
 @pytest.mark.parametrize(
@@ -699,8 +762,10 @@ def test_apply_stage1_in_advanced_setup_keeps_the_last_simple_target():
         ({"n_pass": 0}, "Arrows per pass (0) must evenly divide total arrows (60)."),
         ({"n_archers": 1}, "Need at least 2 archers, got 1."),
         ({"setup_mode": "expert"}, "Setup mode must be Simple or Advanced, got 'expert'."),
-        ({"distance": "20m"}, "'20m' is not one of the standard distances."),
-        ({"face_cm": "50"}, "'50' is not one of the standard face sizes."),
+        ({"round": "york"}, "'york' is not one of the rounds simple setup offers."),
+        ({"round": "portsmouth_compound"}, "'portsmouth_compound' is not one of the rounds simple setup offers."),
+        ({"round": ""}, "Choose a round."),
+        ({"round": None}, "Choose a round."),
         ({"n_archers": "abc"}, "invalid literal for int() with base 10: 'abc'"),
         ({"total_arrows": ""}, "invalid literal for int() with base 10: ''"),
     ],
@@ -717,12 +782,16 @@ def test_stage2_info_gives_the_flask_page_values():
     assert info == {
         "n_archers": 4,
         "setup_mode": "simple",
-        "target": {"distance_label": "20 yd", "face_cm": 60, "indoor": True},
+        "target": {"round_name": "Portsmouth", "compound_round_name": "Portsmouth Compound",
+                   "distance_label": "20 yd", "face_cm": 60, "indoor": True},
         "default_start_weight": 5,  # 60 arrows // 12 per pass
         "default_n_lookback": models.DEFAULT_N_LOOKBACK,
     }
-    outdoor = _data(bridge.stage2_info(_at_stage1({**SIMPLE_FORM, "distance": "50m", "face_cm": "122"})))
-    assert outdoor["target"] == {"distance_label": "50 m", "face_cm": 122, "indoor": False}
+    outdoor = _data(bridge.stage2_info(_at_stage1({**SIMPLE_FORM, "round": "wa720_70"})))
+    assert outdoor["target"] == {"round_name": "WA 70m", "compound_round_name": None,
+                                 "distance_label": "70 m", "face_cm": 122, "indoor": False}
+    stafford = _data(bridge.stage2_info(_at_stage1({**SIMPLE_FORM, "round": "stafford"})))
+    assert stafford["target"]["indoor"] is True  # the round's own flag, not the 25 m rule
 
 
 def test_stage2_info_needs_stage1_and_still_answers_after_the_start():

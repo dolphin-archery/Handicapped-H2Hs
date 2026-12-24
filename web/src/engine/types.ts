@@ -26,12 +26,20 @@ export type Envelope<T> = { ok: true; data: T } | { ok: false; error: BridgeErro
 export type EventStatus = "setup" | "running" | "complete";
 export type SetupMode = "simple" | "advanced";
 
-export interface SharedTarget {
+/** A distance and face size: an advanced archer's target, or a simple target saved before Feedback 8. */
+export interface LegacyTarget {
   distance_key: string;
   face_cm: number;
 }
 
-export interface ArcherTarget extends SharedTarget {
+/** Simple setup's target since Feedback 8 (schema 2): an archeryutils round codename. */
+export interface RoundTarget {
+  round: string;
+}
+
+export type SharedTarget = RoundTarget | LegacyTarget;
+
+export interface ArcherTarget extends LegacyTarget {
   face_type: string;
 }
 
@@ -64,7 +72,8 @@ export interface StoredMatch {
 }
 
 export interface EventDocument {
-  schema_version: 1;
+  /** 2 since Feedback 8; a stored version 1 event is migrated by `validate_document`. */
+  schema_version: 1 | 2;
   id: string;
   name: string;
   created_at: string;
@@ -90,10 +99,8 @@ export interface Stage1Form {
   total_arrows: FormValue;
   n_pass: FormValue;
   setup_mode: SetupMode;
-  /** Simple setup only, e.g. "20yd". */
-  distance?: string;
-  /** Simple setup only. */
-  face_cm?: FormValue;
+  /** Simple setup only: an archeryutils round codename, e.g. "portsmouth". */
+  round?: string;
   shoot_byes?: boolean;
 }
 
@@ -134,6 +141,10 @@ export interface Option {
 }
 
 export interface Options {
+  /** Simple setup's rounds, grouped by archeryutils round set. */
+  rounds: { group: string; items: Option[] }[];
+  /** Round codename -> arrows in the round (what choosing it puts in Total arrows). */
+  round_arrows: Record<string, number>;
   distance_groups: { group: "Metric" | "Imperial"; items: Option[] }[];
   face_sizes: number[];
   advanced_face_sizes: number[];
@@ -147,6 +158,7 @@ export interface Options {
     n_pass: number;
     setup_mode: SetupMode;
     shoot_byes: boolean;
+    round: string;
     distance_key: string;
     face_cm: number;
     face_type: string;
@@ -173,8 +185,17 @@ export interface Stage1Result extends DocumentResult {
 export interface Stage2Info {
   n_archers: number;
   setup_mode: SetupMode;
-  /** The shared target (simple setup). */
-  target: { distance_label: string; face_cm: number; indoor: boolean };
+  /**
+   * The shared target (simple setup). `round_name` is null for a target saved before Feedback 8;
+   * `compound_round_name` is the compound version Compound archers shoot, if the round has one.
+   */
+  target: {
+    round_name: string | null;
+    compound_round_name: string | null;
+    distance_label: string;
+    face_cm: number;
+    indoor: boolean;
+  };
   /** Passes per archer: the start weight's default. */
   default_start_weight: number;
   default_n_lookback: number;
