@@ -4538,3 +4538,27 @@ Spec discrepancies and assumptions:
   can build team events (task 86) and were run there.
 - Assumptions: the team results CSV does not list the members (the spec asks for "Team" headers and no handicap
   columns; the members are in the PDF and the bridge view). `opponent` for a bye pass is still "bye".
+## Task 85: Team single match (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed: `h2h/single_match.py`: `SingleMatch` and `Series` accept two `Team`s (`is_team`; archers and teams
+  mixed, or teams of different sizes, are refused). For teams `arrows_per_end` is per member, `distribution(c, n)`
+  is `stats.team_score_distribution` of `n` arrows per member (so a set or end, a cumulative total and the
+  shoot-off, `n = 1`, are the team distributions), the maxima come from the new `max_total(c, n)`
+  (`max_arrow` and `max_end_score` now call it; unchanged for archers), `handicaps` holds each team's member
+  handicaps as a tuple, `match_handicap` is None and `updated_handicaps` / `Series.rematch("updated")` raise
+  `ValueError` ("Updated handicaps are not available for teams: choose the same handicaps."); `same` works.
+  Constants `TEAM_DEFAULT_ARROWS_PER_END` 2, `TEAM_DEFAULT_SET_POINTS_TO_WIN` 5, `TEAM_DEFAULT_N_ENDS` 4.
+  `h2h/match_outputs.py`: a team results CSV drops the `Handicap used` column and the `Match handicap` rows; the
+  PDF heading has no handicaps, lists each team's members with starting handicaps, and has no match handicap line.
+  `h2h/chart_data.py`: the match chart's maximum uses `max_total` and a team's legend is "Reds (handicaps 30, 40)".
+  The set, cumulative and shoot-off decision rules are unchanged (`h2h/match_play.py` is untouched).
+- Tests (`tests/test_team_match.py`, 7): the team defaults; end distributions and maxima; four drawn sets in a first
+  to 5 match give 4-4 and a shoot-off on the one-arrow-per-member team distribution (limit 20, tie needs closest);
+  a cumulative team match; `updated` refused and `same` kept; mixed or uneven competitors refused; the CSV, PDF and
+  chart legend of a team match.
+- Verification: `uv run python -m pytest`: 1150 passed. The Pyodide gate and Vitest run with task 86 (the bridge
+  cannot build team matches yet).
+- Assumptions: the shoot-off of a drawn-level team set match happens at one set point short of the target on both
+  sides (4-4 for first to 5), exactly as for archers (5-5 for first to 6), the existing `match_play` rule.
+  The `ValueError` for `updated` is a `validation` error in the bridge, not `state`: it is a choice never offered
+  to teams, not a state the match is in.

@@ -17,9 +17,12 @@ from . import match_play, stats
 from .models import (
     MAX_HANDICAP,
     MIN_HANDICAP,
+    MAX_TEAM_SIZE,
+    MIN_TEAM_SIZE,
     Archer,
     RoundSetup,
     TargetSetup,
+    Team,
     max_arrow_score,
     resolve_target,
 )
@@ -34,6 +37,10 @@ MAX_MATCH_LENGTH = 30
 DEFAULT_ARROWS_PER_END = 3
 DEFAULT_SET_POINTS_TO_WIN = 6
 DEFAULT_N_ENDS = 5
+# The World Archery team defaults: arrows are per archer (AISpec.md 5.10 and 5.11, Assumption 74).
+TEAM_DEFAULT_ARROWS_PER_END = 2
+TEAM_DEFAULT_SET_POINTS_TO_WIN = 5
+TEAM_DEFAULT_N_ENDS = 4
 
 # How a rematch's handicaps are chosen (`Series.rematch`), and the first match's.
 START = "start"
@@ -132,7 +139,7 @@ class MatchSettings:
     system : str
         `SETS` or `CUMULATIVE`.
     arrows_per_end : int
-        Arrows per set or end (per archer), 1 to 30.
+        Arrows per set or end (per archer, for teams), 1 to 30.
     set_points_to_win : int | None, default=None
         Set system only: the set points that win the match, 1 to 30.
     n_ends : int | None, default=None
@@ -195,23 +202,35 @@ def _target_for(archer: Archer, target_setup: TargetSetup | RoundSetup | None):
     return resolve_target(setup, archer.bowstyle)
 
 
+def _entered_handicaps(competitor: Archer | Team) -> float | tuple[float, ...]:
+    """The handicap an archer entered, or a team's members' handicaps in member order."""
+    if isinstance(competitor, Team):
+        return tuple(float(m.handicap) for m in competitor.members)
+    return competitor.handicap
+
+
 class SingleMatch:
     """One match between two competitors (AISpec.md 5.10).
 
-    Competitor 0 and 1 are the two archers in order ("a" and "b" in `h2h.match_play`). Each
-    competitor's distributions are built once from their handicap for this match and their own
-    target; the handicap is constant within the match (Assumption 73).
+    Competitor 0 and 1 are the two archers in order ("a" and "b" in `h2h.match_play`), or two
+    teams (AISpec.md 5.11): then "arrows" below are per team member, a set, end or shoot-off
+    score is the team's total, the distributions are `h2h.stats.team_score_distribution` and
+    there are no match handicaps (Assumption 77). Each competitor's distributions are built once
+    from their handicap for this match and their own target; the handicap is constant within the
+    match (Assumption 73).
 
     Parameters
     ----------
     settings : MatchSettings
         How the match is shot.
-    archers : Sequence[h2h.models.Archer]
-        Exactly two archers (names, bowstyle, own target setup in advanced setup).
+    archers : Sequence[h2h.models.Archer] | Sequence[h2h.models.Team]
+        Exactly two archers (names, bowstyle, own target setup in advanced setup), or two teams
+        of the same size.
     target_setup : h2h.models.TargetSetup | h2h.models.RoundSetup | None
-        The shared target (simple setup); may be None only if both archers have their own.
-    handicaps : Sequence[float] | None, default=None
-        The handicaps used for this match, each 0 to 150; defaults to the archers' own.
+        The shared target (simple setup); may be None only if every archer has their own.
+    handicaps : Sequence[float] | Sequence[Sequence[float]] | None, default=None
+        The handicaps used for this match, each 0 to 150; defaults to the archers' own. For
+        teams, one sequence of member handicaps per team.
 
     Attributes
     ----------
@@ -223,8 +242,8 @@ class SingleMatch:
     Raises
     ------
     ValueError
-        If there are not exactly two archers, a handicap is outside 0 to 150, or an archer has
-        no target.
+        If there are not exactly two competitors, archers and teams are mixed, teams differ in
+        size or are not 2 to 6 members, a handicap is outside 0 to 150, or an archer has no target.
     """
 
     def __init__(
@@ -237,29 +256,57 @@ class SingleMatch:
         if len(archers) != 2:
             msg = f"A single match needs exactly two competitors, got {len(archers)}."
             raise ValueError(msg)
-        used = [a.handicap for a in archers] if handicaps is None else list(handicaps)
-        for value in used:
-            if not MIN_HANDICAP <= value <= MAX_HANDICAP:  # also rejects nan
-                msg = f"Handicap must be between {MIN_HANDICAP} and {MAX_HANDICAP}, got {value}."
+        is_team = [isinstance(a, Team) for a in archers]
+        if any(is_team) and not all(is_team):
+            msg = "A single match is between two archers or two teams, not one of each."
+            raise ValueError(msg)
+        self.is_team = all(is_team)
+        if self.is_team:
+            sizes = {len(a.members) for a in archers}
+            if len(sizes) != 1 or not MIN_TEAM_SIZE <= sizes.copy().pop() <= MAX_TEAM_SIZE:
+                msg = f"Teams must have the same number of members, {MIN_TEAM_SIZE} to {MAX_TEAM_SIZE}."
                 raise ValueError(msg)
+        used = [_entered_handicaps(a) for a in archers] if handicaps is None else list(handicaps)
+        for value in used:
+            for single in value if self.is_team else (value,):
+                if not MIN_HANDICAP <= single <= MAX_HANDICAP:  # also rejects nan
+                    msg = f"Handicap must be between {MIN_HANDICAP} and {MAX_HANDICAP}, got {single}."
+                    raise ValueError(msg)
         self.settings = settings
         self.archers = list(archers)
-        self.handicaps = tuple(float(h) for h in used)
-        self._targets = [_target_for(a, target_setup) for a in archers]
+        self.handicaps = tuple(tuple(float(h) for h in v) if self.is_team else float(v) for v in used)
+        self._targets = [
+            [_target_for(m, target_setup) for m in a.members] if self.is_team else _target_for(a, target_setup)
+            for a in archers
+        ]
         self.ends: list[tuple[int, int]] = []
         self.shoot_off: ShootOff | None = None
-        self._pmfs = [stats.per_arrow_pmf(h, t) for h, t in zip(self.handicaps, self._targets, strict=True)]
+        self._pmfs = (
+            None
+            if self.is_team
+            else [stats.per_arrow_pmf(h, t) for h, t in zip(self.handicaps, self._targets, strict=True)]
+        )
         self._distributions: dict[tuple[int, int], dict[float, float]] = {}
 
     # --- distributions and percentiles ---------------------------------------------------
 
+    def _members(self, competitor: int) -> list[tuple[float, object]]:
+        """list[tuple[float, Target]]: a team's members as (handicap, target) pairs, for `h2h.stats`."""
+        return list(zip(self.handicaps[competitor], self._targets[competitor], strict=True))
+
+    def max_total(self, competitor: int, n_arrows: int) -> int:
+        """int: the most a competitor can score with `n_arrows` arrows (per member, for a team)."""
+        if self.is_team:
+            return int(stats.team_max_score(self._members(competitor), n_arrows))
+        return n_arrows * max_arrow_score(self._targets[competitor])
+
     def max_arrow(self, competitor: int) -> int:
-        """int: the most one arrow can score on a competitor's own target."""
-        return max_arrow_score(self._targets[competitor])
+        """int: the most one arrow can score on a competitor's own target (a team: one arrow per member)."""
+        return self.max_total(competitor, 1)
 
     def max_end_score(self, competitor: int) -> int:
         """int: the highest set or end score possible for a competitor."""
-        return self.settings.arrows_per_end * self.max_arrow(competitor)
+        return self.max_total(competitor, self.settings.arrows_per_end)
 
     def distribution(self, competitor: int, n_arrows: int) -> dict[float, float]:
         """A competitor's distribution of the total of `n_arrows` arrows in this match.
@@ -269,8 +316,8 @@ class SingleMatch:
         competitor : int
             0 or 1.
         n_arrows : int
-            Arrows summed: `arrows_per_end` for a set or end, `n_ends * arrows_per_end` for a
-            cumulative match total, 1 for a shoot-off.
+            Arrows summed (per team member, for a team): `arrows_per_end` for a set or end,
+            `n_ends * arrows_per_end` for a cumulative match total, 1 for a shoot-off.
 
         Returns
         -------
@@ -279,7 +326,10 @@ class SingleMatch:
         """
         key = (competitor, n_arrows)
         if key not in self._distributions:
-            self._distributions[key] = stats.n_pass_score_distribution(self._pmfs[competitor], n_arrows)
+            if self.is_team:
+                self._distributions[key] = stats.team_score_distribution(self._members(competitor), n_arrows)
+            else:
+                self._distributions[key] = stats.n_pass_score_distribution(self._pmfs[competitor], n_arrows)
         return self._distributions[key]
 
     def running_totals(self, end_index: int) -> tuple[int, int]:
@@ -381,9 +431,10 @@ class SingleMatch:
         Returns
         -------
         float | None
-            The implied handicap, or None if nothing has been entered or the total is 0.
+            The implied handicap, or None if nothing has been entered or the total is 0, and
+            always None for a team (Assumption 77).
         """
-        if not self.ends:
+        if self.is_team or not self.ends:
             return None
         total = sum(e[competitor] for e in self.ends)
         n_arrows = len(self.ends) * self.settings.arrows_per_end
@@ -397,7 +448,15 @@ class SingleMatch:
         tuple[float, float]
             Each competitor's match handicap rounded to one decimal place and kept within 0 to
             150; 150 for a total of 0.
+
+        Raises
+        ------
+        ValueError
+            For teams, which have no match handicaps (Assumption 77).
         """
+        if self.is_team:
+            msg = "Updated handicaps are not available for teams: choose the same handicaps."
+            raise ValueError(msg)
         result = []
         for i in (0, 1):
             handicap = self.match_handicap(i)
@@ -546,8 +605,8 @@ class Series:
     ----------
     settings : MatchSettings
         Shared by every match (Assumption 72).
-    archers : Sequence[h2h.models.Archer]
-        The two competitors, with their starting handicaps.
+    archers : Sequence[h2h.models.Archer] | Sequence[h2h.models.Team]
+        The two competitors (archers or teams), with their starting handicaps.
     target_setup : h2h.models.TargetSetup | h2h.models.RoundSetup | None
         The shared target, or None in advanced setup.
 
@@ -584,7 +643,7 @@ class Series:
         mode : str
             `SAME`: each archer keeps the handicap used in the match just finished.
             `UPDATED`: each archer's handicap is their previous match handicap
-            (`SingleMatch.updated_handicaps`).
+            (`SingleMatch.updated_handicaps`); not available for teams.
 
         Returns
         -------
@@ -594,12 +653,15 @@ class Series:
         Raises
         ------
         ValueError
-            If `mode` is not "same" or "updated".
+            If `mode` is not "same" or "updated", or is "updated" for teams.
         MatchStateError
             If the latest match is not decided.
         """
         if mode not in REMATCH_MODES:
             msg = "Choose the same handicaps or updated handicaps for the rematch."
+            raise ValueError(msg)
+        if mode == UPDATED and self.current.is_team:
+            msg = "Updated handicaps are not available for teams: choose the same handicaps."
             raise ValueError(msg)
         if not self.current.is_decided:
             msg = "The match is not decided yet, so a rematch cannot start."

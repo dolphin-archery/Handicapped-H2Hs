@@ -1174,7 +1174,7 @@
       "Rematch `updated` is refused for teams; `same` works.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 86,

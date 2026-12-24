@@ -239,7 +239,7 @@ def build_match_chart_data(match: SingleMatch) -> dict:
     dict
         `system`, `arrows` (arrows in the plotted distributions), for each competitor
         (`competitor_a`, `competitor_b`) a `name`, a `legend` ("Name (handicap H)", H as
-        `{:g}`) and `markers` (`{"label", "score"}`), their (score, probability) curve points
+        `{:g}`; a team's "Name (handicaps H1, H2)") and `markers` (`{"label", "score"}`), their (score, probability) curve points
         (`distribution_a`, `distribution_b`), and `x_min`, `x_max` and `y_max` as in
         `build_pair_chart_data`.
     """
@@ -253,7 +253,7 @@ def build_match_chart_data(match: SingleMatch) -> dict:
         markers = [[{"label": "T", "score": totals[i]}] if totals else [] for i in (0, 1)]
     dist_a = match.distribution(0, n_arrows)
     dist_b = match.distribution(1, n_arrows)
-    max_possible = n_arrows * max(match.max_arrow(0), match.max_arrow(1))
+    max_possible = max(match.max_total(0, n_arrows), match.max_total(1, n_arrows))
 
     x_min, x_max = _display_range(dist_a, dist_b, max_possible)
     shot = [m["score"] for competitor in markers for m in competitor]
@@ -266,7 +266,11 @@ def build_match_chart_data(match: SingleMatch) -> dict:
 
     def competitor(i: int) -> dict:
         name = match.archers[i].name
-        return {"name": name, "legend": f"{name} (handicap {match.handicaps[i]:g})", "markers": markers[i]}
+        if match.is_team:  # "Archers A (handicaps 30, 45)" (AISpec.md 5.11)
+            legend = f"{name} (handicaps {', '.join(f'{h:g}' for h in match.handicaps[i])})"
+        else:
+            legend = f"{name} (handicap {match.handicaps[i]:g})"
+        return {"name": name, "legend": legend, "markers": markers[i]}
 
     return {
         "system": settings.system,

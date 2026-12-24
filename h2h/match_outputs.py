@@ -26,6 +26,8 @@ MATCH_RESULTS_HEADER = [
     "Set points/Running total",
     "Exported",
 ]
+# A team match has no handicap columns or rows (AISpec.md 5.11, Assumption 77).
+TEAM_MATCH_RESULTS_HEADER = [name for name in MATCH_RESULTS_HEADER if name != "Handicap used"]
 SHOOT_OFF = "Shoot-off"
 MATCH_HANDICAP = "Match handicap"
 
@@ -232,7 +234,8 @@ def match_results_csv(series: Series, now: datetime | None = None) -> str:
     table, a plain number such as 59.8; the last column is the running set points or running
     total), then one `Shoot-off` row per competitor if there was a shoot-off (score and one-arrow
     percentile), then one `Match handicap` row per competitor (the value in `Score`, empty for a
-    total of 0). Match handicap rows are for individuals, all that exist so far.
+    total of 0). Match handicap rows are for individuals. A team series has no
+    `Handicap used` column and no `Match handicap` rows (AISpec.md 5.11).
 
     Parameters
     ----------
@@ -247,31 +250,28 @@ def match_results_csv(series: Series, now: datetime | None = None) -> str:
         CSV text; just the header if no match has a score yet.
     """
     stamp = timestamp_text(now or datetime.now())
+    teams = series.current.is_team
     rows = []
+
+    def add(number: int, match: SingleMatch, i: int, *cells: object) -> None:
+        """Append a row: match number, the handicap used (individuals only), the competitor, then `cells`."""
+        used = [] if teams else [handicap_used_text(match.handicaps[i])]
+        rows.append([number, *used, match.archers[i].name, *cells])
+
     for number, match in enumerate(series.matches, start=1):
         displayed = match_rows(match)
-        used = [handicap_used_text(h) for h in match.handicaps]
         for k, row in enumerate(displayed):
             percentiles = match.end_percentiles(k)
             for i in (0, 1):
-                rows.append(
-                    [number, used[i], match.archers[i].name, row.number, row.scores[i],
-                     _percent(percentiles[i]), row.running[i], stamp]
-                )
+                add(number, match, i, row.number, row.scores[i], _percent(percentiles[i]), row.running[i], stamp)
         if match.shoot_off is not None:
             percentiles = match.shoot_off_percentiles(match.shoot_off.scores)
             for i in (0, 1):
-                rows.append(
-                    [number, used[i], match.archers[i].name, SHOOT_OFF, match.shoot_off.scores[i],
-                     _percent(percentiles[i]), "", stamp]
-                )
-        if match.ends:
+                add(number, match, i, SHOOT_OFF, match.shoot_off.scores[i], _percent(percentiles[i]), "", stamp)
+        if match.ends and not teams:
             for i in (0, 1):
-                rows.append(
-                    [number, used[i], match.archers[i].name, MATCH_HANDICAP,
-                     _csv_to_date(match.match_handicap(i)), "", "", stamp]
-                )
-    return _csv_text(MATCH_RESULTS_HEADER, rows)
+                add(number, match, i, MATCH_HANDICAP, _csv_to_date(match.match_handicap(i)), "", "", stamp)
+    return _csv_text(TEAM_MATCH_RESULTS_HEADER if teams else MATCH_RESULTS_HEADER, rows)
 
 
 def match_report_pdf(series: Series, now: datetime | None = None) -> bytes:
@@ -288,7 +288,8 @@ def match_report_pdf(series: Series, now: datetime | None = None) -> bytes:
     -------
     bytes
         The PDF file. Each match has its handicaps used, the result line (or "Not decided
-        yet."), a table of its sets or ends, any shoot-off, and the match handicaps.
+        yet."), a table of its sets or ends, any shoot-off, and the match handicaps. For teams,
+        in place of the handicaps, each team's members with their starting handicaps are listed.
 
     Notes
     -----
@@ -322,14 +323,20 @@ def match_report_pdf(series: Series, now: datetime | None = None) -> bytes:
         if pdf.get_y() > pdf.h - 60:
             pdf.add_page()  # keep a heading together with the start of its table
         names = [a.name for a in match.archers]
-        used = [handicap_used_text(h) for h in match.handicaps]
         pdf.ln(3)
         pdf.set_font("Helvetica", "B", 12)
-        pdf.cell(
-            0, 8,
-            _latin1(f"Match {number}: {names[0]} (handicap {used[0]}) v {names[1]} (handicap {used[1]})"),
-            new_x="LMARGIN", new_y="NEXT",
-        )
+        if match.is_team:
+            heading = f"Match {number}: {names[0]} v {names[1]}"
+        else:
+            used = [handicap_used_text(h) for h in match.handicaps]
+            heading = f"Match {number}: {names[0]} (handicap {used[0]}) v {names[1]} (handicap {used[1]})"
+        pdf.cell(0, 8, _latin1(heading), new_x="LMARGIN", new_y="NEXT")
+        if match.is_team:
+            pdf.set_font("Helvetica", "", 10)
+            for team in match.archers:
+                members = ", ".join(f"{m.name} (handicap {m.handicap:g})" for m in team.members)
+                pdf.multi_cell(0, 5, _latin1(f"{team.name}: {members}"), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Helvetica", "B", 12)
         pdf.set_font("Helvetica", "", 10)
         pdf.cell(0, 6, _latin1(result_line(match) or "Not decided yet."), new_x="LMARGIN", new_y="NEXT")
         displayed = match_rows(match)
@@ -362,7 +369,7 @@ def match_report_pdf(series: Series, now: datetime | None = None) -> bytes:
                 ),
                 new_x="LMARGIN", new_y="NEXT",
             )
-        if displayed:
+        if displayed and not match.is_team:
             handicaps = match_handicap_texts(match)
             pdf.cell(
                 0, 6,
