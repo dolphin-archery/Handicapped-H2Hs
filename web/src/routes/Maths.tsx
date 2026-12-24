@@ -1,7 +1,7 @@
 import { Button, Collapse, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
+import { FullExplanation } from "../maths/FullExplanation";
 import { SimpleExplanation } from "../maths/SimpleExplanation";
-import { Tex } from "../maths/Tex";
 import { usePageTitle } from "../components/usePageTitle";
 
 /**
@@ -36,7 +36,7 @@ export function Maths() {
       <Collapse expanded={full} id="full-explanation">
         <Stack gap="md">
           <Title order={2}>The full explanation</Title>
-          <Tex block>{String.raw`\text{percentile}(x) = P(T \le x)`}</Tex>
+          <FullExplanation />
         </Stack>
       </Collapse>
     </Stack>

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /** UI-31 onwards: the How it works page (`#/maths`). */
@@ -52,6 +53,47 @@ test("the simple explanation has no equations and no code names", async ({ page 
   await expect(simple.getByRole("heading", { name: "The percentile method" })).toBeVisible();
   await expect(simple.locator(".katex")).toHaveCount(0);
 });
+
+test("the open page names no code, has the references and a symbol table", async ({ page }) => {
+  await page.goto("./#/maths");
+  await page.getByRole("button", { name: "Show the full explanation" }).click();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "12. References" })).toBeVisible();
+  await expect(main.getByTestId("symbol-table").locator(".katex").first()).toBeVisible();
+  const text = (await main.innerText()).replace(/References[\s\S]*$/, "");
+  for (const name of ["per_arrow_pmf", "handicap_scheme", "stats.py", "h2h", "archeryutils"]) {
+    expect(text).not.toContain(name);
+  }
+  // Headings never skip a level.
+  const levels = await main
+    .locator("h1, h2, h3, h4")
+    .evaluateAll((nodes) => nodes.map((node) => Number(node.tagName.slice(1))));
+  levels.forEach((level, i) => {
+    if (i > 0) expect(level - levels[i - 1]).toBeLessThanOrEqual(1);
+  });
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the open page fits a phone and has no serious accessibility violations (${scheme})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("./#/maths");
+    await page.getByRole("button", { name: "Show the full explanation" }).click();
+    await expect(page.locator(".katex").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const serious = violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 100)}`);
+    expect(serious).toEqual([]);
+  });
+}
 
 test("the page makes no request outside the site apart from Pyodide and PyPI", async ({
   page,

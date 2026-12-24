@@ -4359,3 +4359,55 @@ Spec discrepancies and notes:
   gives 110.847, which one decimal place shows as 110.8. The page quotes the engine's text (110.8).
 - The caption text of the first figure says "about two thirds of arrows" land within sigma_r (the
   Rayleigh tail 1 - e^-1 = 63%).
+
+## UI-33: Maths page, full explanation (2026-12-24) - DONE
+
+What changed:
+- `web/src/maths/FullExplanation.tsx`: the derivation, built from `mathsExplained.md` and typeset with
+  KaTeX, in twelve numbered sections: the big picture; handicap to group size (with a worked example);
+  where one arrow lands (bell curve, Rayleigh distance, and an optional derivation with the ring-area
+  argument); rings, arrow thickness and the line-cutter rule; the one-arrow distribution (worked table for
+  handicap 30, the mean shortcut); the pass by convolution (the two-arrow table, mean and spread);
+  percentiles, why they are fair, ties (percentile, then score, then closest to the middle) and the
+  round robin; the moving-average handicap update (with the 36.4 example); score to handicap (the
+  equivalent handicap and its caveat); the table of symbols; Limitations; a numbered References list.
+- `web/src/maths/symbols.ts`: the symbol table's data (43 rows).
+- `Tex.tsx`: display equations scroll sideways inside their own box (focusable only when they overflow);
+  tables are labelled, focusable scroll regions. The page's `Maths.tsx` now holds `FullExplanation` in the
+  `Collapse`.
+- Symbols renamed against `mathsExplained.md` to avoid clashes: the per-direction spread is tau, the tail
+  probability is q_k, the pass total is T_n. Single matches and teams are not covered yet (UI-41, UI-47).
+- No code names: neither app functions or files, nor archeryutils outside the reference list.
+
+Verification:
+- pytest 1014 passed; typecheck, lint, format check clean; Vitest 117 passed (new
+  `tests/maths-full.test.tsx`: every symbol in the page's equations, read from KaTeX's TeX annotation, is
+  defined in the symbol table; no code names in the rendered simple and full text; "archeryutils" appears
+  only in the reference list). The symbol check treats the subscript as significant only for sigma, mu and
+  H (so sigma_r, sigma_n and H_0, H_r stay distinct) and otherwise matches by letter, so one row covers an
+  index family such as q_k and q_{k-1}.
+- Playwright chromium `maths.spec.ts`: 7 passed (new: the open page has no code names, the symbol table and
+  References heading, headings never skip a level; at 390 px the open page does not scroll sideways and
+  axe finds no serious or critical violations, light and dark). The axe test found two real problems that
+  are fixed: wide scrollable equations and table containers were not keyboard reachable
+  (`scrollable-region-focusable`).
+- A first phone screenshot was 713 px wide: the long sigma_theta equation widened the page. Fixed by the
+  scrolling box and by splitting that worked equation over two lines; the final phone screenshot is 390
+  px wide.
+- Screenshots (open state, 1440x900 and 390x844, light and dark; I looked at desktop-light sections 1 to 3
+  and phone-dark sections 10 to 12): equations are crisp and centred, boxed results are outlined, tables
+  are bordered with captions beneath, the symbol table reads cleanly on the phone, the numbered Limitations
+  and References are legible.
+- References checked on 2026-12-24 (HTTP): Lane 2013 PDF (jackatkinson.net) 200, application/pdf; Archery
+  Geekery "Handicap System Maths" 200 and the page title matches; archeryutils GitHub repository 200;
+  Park 2014 DOI 10.1177/1754337114539308 redirects to SAGE (403 to a script, as SAGE blocks bots) and
+  Crossref confirms the title, author (Park), 2014 and the journal (Proc IMechE Part P). The page links the
+  DOI form `https://doi.org/10.1177/1754337114539308`, not the `%2F` form in `mathsExplained.md`.
+
+Spec discrepancies and notes:
+- `mathsExplained.md` 7.1 says A wins "about 99.9%" on raw scores; the engine gives 99.84% (and 0.08%
+  ties). The page says "more than 99.8%". `mathsExplained.md` 6.2 and 7.2 say 110.85 / 110.9 for the mean of
+  a handicap 30 pass; it is 110.8497, written 110.85 in the full explanation and 110.8 in the simple one
+  (computed with one decimal place by the engine's rounding). I suggest correcting 7.1 in the markdown.
+- The page cites "Archery Geekery" for the equations (reference 2) but the simple explanation does not link
+  it, per the spec that the page be complete without any link.
