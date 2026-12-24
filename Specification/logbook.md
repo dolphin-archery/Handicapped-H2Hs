@@ -4048,3 +4048,13 @@ commit whose Stage 1 cannot submit.
     cell's red-dominant.
 - Verification: Vitest passed; lint clean; Playwright chromium `match.spec.ts` 14 passed. Screenshots
   are in UI-30.
+
+## UI-24: Stage 3 Sitting out column only when needed (2026-12-24) - DONE
+
+- `Stage3.tsx`: the Sitting out header and cells are rendered only when some pass has an archer sitting
+  out (odd archers with byes sat out). Even events and odd events with byes shot show Pass and Matches.
+- `e2e/stage3.spec.ts`:
+  - the byes-shot case now expects no Sitting out column and 2 cells per row; the byes-sat-out case
+    expects the column (it used to expect a "-" cell when byes were shot);
+  - new test: a 4-archer event's headers are exactly Pass and Matches.
+- Verification: lint and typecheck clean; Playwright chromium `stage3.spec.ts` 6 passed. Screenshots in UI-30.

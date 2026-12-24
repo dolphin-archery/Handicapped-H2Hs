@@ -57,17 +57,27 @@ test("the displayed draw is identical after a reload", async () => {
 });
 
 test("byes (shoots alone) and sitting-out archers are shown for an odd number of archers", async () => {
+  const sittingOutHeader = () => table().getByRole("columnheader", { name: "Sitting out" });
   await openStage3(BYES_SHOT);
   const rows = table().locator("tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("Ben vs Eve");
   await expect(rows.nth(0)).toContainText("Ann (bye - shoots alone)");
-  await expect(rows.nth(0).locator("td").nth(2)).toHaveText("-");
+  // Feedback 8: nobody sits out when byes are shot, so there is no Sitting out column.
+  await expect(sittingOutHeader()).toHaveCount(0);
+  await expect(rows.nth(0).locator("td")).toHaveCount(2);
 
   await openStage3(BYES_SAT);
+  await expect(sittingOutHeader()).toBeVisible();
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(2).locator("td").nth(1)).toHaveText("Ann vs Cat");
   await expect(rows.nth(2).locator("td").nth(2)).toHaveText("Ben, Dan, Eve");
+});
+
+test("an even event has no Sitting out column (Feedback 8)", async () => {
+  await openStage3(SIMPLE);
+  await expect(table().getByRole("columnheader")).toHaveText(["Pass", "Matches"]);
+  await expect(table().locator("tbody tr").first().locator("td")).toHaveCount(2);
 });
 
 test("Back to Stage 2 is available before confirmation", async () => {
