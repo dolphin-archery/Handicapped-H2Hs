@@ -3992,3 +3992,18 @@ commit whose Stage 1 cannot submit.
 - Spec discrepancies: none. The AISpec group list was corrected after implementation to include the
   Miscellaneous and Archery Australia sets, which the "single-target only" rule also admits. Flagged to the
   owner in Assumption 56 in case the list should be trimmed.
+
+## 74: Stage 2 rejects names that cannot be told apart (2026-12-24) - DONE
+
+- `apply_stage2`: after every row's own checks pass, `_repeated_name_error` compares the stripped names
+  with `casefold()`. The first repeat found is refused as "Rows 1 and 3 have the same name ('ann'). Use
+  names that tell the archers apart, e.g. 'Alex W' and 'Alex T'.", reported with the later row and field
+  `name`, so the Stage 2 page's existing row highlight applies. Names are stored as typed (trimmed).
+- `validate_document` does not check names: a stored or imported event with repeated names still loads.
+- Tests:
+  - `test_bridge.py`, 3 new tests: a repeat in rows 1 and 3 ("Ann" and "ann ") is refused, naming both
+    rows, with row 2 (0-based), field `name` and the document unchanged; "Alex W" and "Alex T" are
+    accepted; a later missing handicap is reported before the repeat.
+  - `e2e/stage2.spec.ts`: the message, the highlighted 4th row, its `aria-invalid` name, and the typed
+    values kept.
+- Verification: `uv run pytest` 1009 passed; lint clean; the new Playwright test passed on chromium.

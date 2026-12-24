@@ -853,6 +853,35 @@ def test_apply_stage2_refuses_a_bad_row_with_its_row_and_field(rows, row, field,
     assert (result["error"]["row"], result["error"]["field"]) == (row, field)
 
 
+def test_apply_stage2_refuses_names_that_cannot_be_told_apart():
+    """Names equal ignoring case and outer spaces are refused naming both rows; the later row is
+    reported and nothing is stored (Feedback 8, Assumption 61)."""
+    doc = _at_stage1()
+    before = copy.deepcopy(doc)
+    rows = _rows_with(2, name="ann ")
+    result = bridge.apply_stage2(doc, rows, NO_UPDATING, 4)
+    _refused(result, "validation", "Rows 1 and 3 have the same name ('ann'). Use names that tell the "
+             "archers apart, e.g. 'Alex W' and 'Alex T'.")
+    assert (result["error"]["row"], result["error"]["field"]) == (2, "name")
+    assert doc == before
+
+
+def test_apply_stage2_accepts_names_that_differ_only_after_a_shared_start():
+    """'Alex W' and 'Alex T' are different archers."""
+    rows = _rows_with(0, name="Alex W")
+    rows[1]["name"] = "Alex T"
+    stored = _data(bridge.apply_stage2(_at_stage1(), rows, NO_UPDATING, 4))["document"]["archers"]
+    assert [a["name"] for a in stored[:2]] == ["Alex W", "Alex T"]
+
+
+def test_apply_stage2_reports_a_bad_row_before_a_repeated_name():
+    """Every row's own checks come first: a later missing handicap is reported, not the repeat."""
+    rows = _rows_with(1, name="Ann")
+    rows[3]["handicap"] = ""
+    result = bridge.apply_stage2(_at_stage1(), rows, NO_UPDATING, 4)
+    assert (result["error"]["row"], result["error"]["field"]) == (3, "handicap")
+
+
 @pytest.mark.parametrize(
     ("changes", "field", "message"),
     [

@@ -1184,7 +1184,9 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     """Submit Stage 2: validate and store the archers, then draw their first assignment.
 
     Reads each row as the Flask route `stage2_submit` did, with the same row-numbered
-    messages; the first problem found is reported, with its row and field. Handicap updating
+    messages; the first problem found is reported, with its row and field. Once every row is
+    valid, two names that are equal ignoring case and outer spaces are refused, naming both rows
+    and reporting the later one (Feedback 8, AISpec.md Assumption 61). Handicap updating
     applies only in advanced setup. The draw is `h2h.draw.draw_assignment` with
     `random.Random(seed)`.
 
@@ -1255,6 +1257,9 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
             {"name": values["name"], "bowstyle": values["bowstyle"], "handicap": handicap, "target": target}
         )
 
+    if (refusal := _repeated_name_error(entries)) is not None:
+        return refusal
+
     updating = updating if isinstance(updating, dict) else {}
     update = advanced and updating.get("update_handicaps") in (True, "yes")
     n_lookback = start_weight = None
@@ -1274,6 +1279,36 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     new["assignment"] = draw_assignment(schedule_for(setup), len(entries), random.Random(seed))
     new.update(scores={}, current_pass=0)
     return _ok({"document": new})
+
+
+def _repeated_name_error(entries: list[dict]) -> dict | None:
+    """The Stage 2 error for the first name that repeats an earlier row's, if any.
+
+    Parameters
+    ----------
+    entries : list[dict]
+        The checked archers in row order, each with a stripped `name`.
+
+    Returns
+    -------
+    dict | None
+        A `validation` error naming both rows (1-based) and asking for names that tell the
+        archers apart, with the later row (0-based) and field "name"; or None if every name
+        differs once case is ignored.
+    """
+    first_row: dict[str, int] = {}
+    for i, entry in enumerate(entries):
+        key = entry["name"].casefold()
+        if key in first_row:
+            j = first_row[key]
+            return _row_error(
+                i,
+                "name",
+                f"Rows {j + 1} and {i + 1} have the same name ('{entry['name']}'). Use names that "
+                "tell the archers apart, e.g. 'Alex W' and 'Alex T'.",
+            )
+        first_row[key] = i
+    return None
 
 
 def redraw(doc: dict, seed: int) -> dict:

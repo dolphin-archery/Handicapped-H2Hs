@@ -1040,7 +1040,7 @@
       "A row with a missing handicap before a duplicate name reports the missing handicap first (row checks run first).",
       "A Playwright test of Stage 2 shows the message and highlights the later row, and keeps every typed value."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 75,

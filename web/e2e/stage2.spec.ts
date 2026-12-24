@@ -86,6 +86,21 @@ test("a rejected submit keeps every typed value and highlights the row the bridg
   await expect(input("Handicap", 3)).toHaveAttribute("aria-invalid", "true");
 });
 
+test("two archers with the same name are refused, the later row highlighted (Feedback 8)", async () => {
+  await openStage2(SIMPLE);
+  await typeArchers([ARCHERS[0], ARCHERS[1], ARCHERS[2], { ...ARCHERS[3], name: "ann" }]);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("stage2-error")).toContainText(
+    "Rows 1 and 4 have the same name ('ann'). Use names that tell the archers apart, e.g. 'Alex W' and 'Alex T'.",
+  );
+  await expect(page).toHaveURL(/setup\/2$/);
+  const rows = page.getByTestId("archer-table").locator("tbody tr");
+  await expect(rows.nth(3)).toHaveAttribute("data-invalid", "true");
+  await expect(input("Name", 4)).toHaveAttribute("aria-invalid", "true");
+  await expect(input("Name", 4)).toHaveValue("ann");
+  await expect(input("Handicap", 4)).toHaveValue(ARCHERS[3].handicap);
+});
+
 test("Enter in a name moves to the next row's name", async () => {
   await openStage2(SIMPLE);
   await input("Name", 1).fill("Ann");
