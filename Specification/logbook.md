@@ -5042,3 +5042,39 @@ Open points for the owner
 5. UISpec 7.3 says the "Update handicaps" control is hidden for teams: it is hidden in Stage 2 (advanced). `.gitignore` has an uncommitted `.claude/*` line that is not mine; it was left alone.
 
 UI-48 is left `completed: false` for the owner's review.
+## UI-49 Help toggle (2026-12-24) - DONE
+
+What changed
+- `web/src/storage/autosave.ts`: new device setting `help: boolean` (default false, ill-typed values fall back to the default), beside `graph_view`. No schema or migration change (settings are a free-form record).
+- `web/src/components/Header.tsx`: `HelpSwitch`, an outlined `Chip` "Help" like Graph view, placed before it. Shown on pages that take input only.
+- `web/src/help/useHelp.ts` (new): `isInputPage(pathname)` (Home, calculator, maths, setup stages, pass overview, match pages, single match, series; not About or results) and `useHelp()` returning the boolean. UI-50 reads `useHelp()` to show its panels and field descriptions; no help content or panel yet.
+- Tests: `web/tests/storage-autosave.test.ts` updated for the new field; `web/e2e/help-about.spec.ts` (new): default off, toggles on, setting polled in IndexedDB then reload keeps it; chip present on Home, calculator, maths and setup stage 2, absent on About.
+
+Verification
+- `uv run python -m pytest`: 1221 passed. `typecheck`, `lint`, `format:check` clean; `npm test`: 136 passed; `npm run build` OK.
+- Playwright chromium: `help-about`, `shell`, `chart`, `a11y`, `single-match` all passed (a11y axe and 390 px target checks included).
+- Screenshots (1440x900 and 390x844, light and dark) in C:\Users\yy21473\AppData\Local\Temp\claude\s\763333866257\scratchpad\shots12\, named `ui49-*`: Home and pass overview with Help on. The Help chip, outlined and ticked when on, sits left of the Graph view chip and the colour scheme button. At 390 px the burger, event menu, Help, Graph view and colour scheme button all fit on one row without clipping (the app title is already hidden there inside an event). Home has Help alone (no Graph view, no event running). Dark mode: outline and tick keep clear contrast.
+
+Issues and notes
+- UI-49 lists UI-48 in `depends_on`; ignored as instructed (built in parallel).
+- The Help chip is hidden on the results pages and About (no input). The Home chip also covers the New event dialog, which opens over Home.
+- The About test in `help-about.spec.ts` belongs to UI-51 and is committed with it.
+
+Assumptions
+- Series (rematch) pages count as input pages.
+
+## UI-51 About page (2026-12-24) - DONE
+
+What changed
+- `web/src/routes/About.tsx`: the opening paragraph is followed by a prominent filled button "How it works: the maths explained" (to `#/maths`), then a new "What you can do" list above the existing data, backup and licence text: round robin; single match (sets or cumulative, rematch with the same or updated handicaps); individuals or teams of 2 to 6 archers; simple or advanced setup; handicap updating (advanced setup); Graph view; Help. Plain wording, no code names. The previous in-sentence "How it works" link was replaced by the button.
+- `web/e2e/help-about.spec.ts`: the About page names every mode and the button opens `#/maths`.
+
+Verification
+- Same full set as UI-49 (pytest 1221 passed, typecheck, lint, format, Vitest 136 passed, build; Playwright chromium `help-about`, `a11y` including the About page axe check). 
+- Screenshots in C:\Users\yy21473\AppData\Local\Temp\claude\s\763333866257\scratchpad\shots12\, `ui49-51-about-*` at both sizes, light and dark: desktop shows the title, intro, a blue button, then seven bold-led bullets in a 760 px column; phone (390 px) wraps cleanly, the button fits on one line, no sideways scroll. Dark mode is readable.
+
+Issues and notes
+- The Help bullet says the toggle "adds short instructions and field descriptions"; this describes UI-50 and is accurate only once it lands.
+
+Assumptions
+- The mode list is described by what the owner sees in the app (Simple picks one standard round for everyone; Advanced gives per-archer targets and the handicap-updating options), checked against Stage 1 and Stage 2.

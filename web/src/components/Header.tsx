@@ -1,9 +1,10 @@
 import { Anchor, Burger, Button, Chip, Group, Menu, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useCurrentEvent } from "../app/currentEvent";
 import { useServices } from "../app/services";
 import { useSettings } from "../app/settings";
+import { isInputPage } from "../help/useHelp";
 import { ColorSchemeMenu } from "./ColorSchemeMenu";
 import { confirmDelete, downloadBackup, openRenameModal } from "./eventActions";
 import { DotsIcon } from "./icons";
@@ -87,8 +88,32 @@ function GraphViewSwitch() {
 }
 
 /**
- * The slim header: menu button (phones), app title, event menu, save indicator, Graph view toggle
- * and colour scheme (UISpec.md 7.1).
+ * The Help toggle (decision D21: a device setting, off by default), shown beside Graph view on
+ * pages that take input. Styled like Graph view; pages read it through `useHelp`.
+ *
+ * @returns The toggle, or nothing on pages without input.
+ */
+function HelpSwitch() {
+  const { pathname } = useLocation();
+  const { settings, update } = useSettings();
+  if (!isInputPage(pathname)) return null;
+  return (
+    <Chip
+      checked={settings.help}
+      onChange={(checked) => update({ help: checked })}
+      size="sm"
+      variant="outline"
+      styles={{ label: { whiteSpace: "nowrap" } }}
+      data-testid="help-toggle"
+    >
+      Help
+    </Chip>
+  );
+}
+
+/**
+ * The slim header: menu button (phones), app title, event menu, save indicator, Help and Graph view
+ * toggles and colour scheme (UISpec.md 7.1).
  *
  * @param props.navOpened - Whether the phone navigation drawer is open.
  * @param props.onToggleNav - Opens or closes it.
@@ -126,6 +151,7 @@ export function Header({
       </Group>
       <Group gap="sm" wrap="nowrap">
         <SaveIndicator />
+        <HelpSwitch />
         <GraphViewSwitch />
         <ColorSchemeMenu />
       </Group>
