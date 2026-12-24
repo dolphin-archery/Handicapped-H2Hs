@@ -204,6 +204,48 @@ test("a bowstyle can be chosen by typing its first letter and Enter (Feedback 8)
   await page.setViewportSize({ width: 1440, height: 900 });
 });
 
+test("leaving a bowstyle field chooses the best match for what was typed (Feedback 8)", async () => {
+  await openStage2(SIMPLE);
+  const bowstyle = (row: number) => page.getByRole("combobox", { name: `Bowstyle, archer ${row}` });
+  // Tab straight after typing, with no pause: the choice does not depend on the dropdown.
+  await bowstyle(1).click();
+  await bowstyle(1).pressSequentially("L");
+  await page.keyboard.press("Tab");
+  await expect(bowstyle(1)).toHaveValue("Longbow");
+  await expect(input("Handicap", 1)).toBeFocused();
+  // Clicking elsewhere also chooses; a name's start is preferred, then any part of it.
+  await bowstyle(2).click();
+  await bowstyle(2).pressSequentially("comp");
+  await input("Name", 1).click();
+  await expect(bowstyle(2)).toHaveValue("Compound");
+  await bowstyle(3).click();
+  await bowstyle(3).pressSequentially("bow");
+  await page.keyboard.press("Tab");
+  await expect(bowstyle(3)).toHaveValue("Barebow");
+  // Text that matches nothing keeps the bowstyle already chosen.
+  await bowstyle(2).click();
+  await bowstyle(2).fill("xyz");
+  await page.keyboard.press("Tab");
+  await expect(bowstyle(2)).toHaveValue("Compound");
+  await expect
+    .poll(async () => (await readStored(page, "draft:ev-simple")) as unknown, { timeout: 5000 })
+    .toMatchObject({
+      stage2: {
+        rows: [{ bowstyle: "Longbow" }, { bowstyle: "Compound" }, { bowstyle: "Barebow" }, {}],
+      },
+    });
+
+  // The phone layout works the same way.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = page.getByTestId("archer-cards").locator(".mantine-Card-root").nth(3);
+  const field = card.getByRole("combobox", { name: "Bowstyle" });
+  await field.click();
+  await field.pressSequentially("r");
+  await page.keyboard.press("Tab");
+  await expect(field).toHaveValue("Recurve");
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
 test("tabbing through a chosen bowstyle keeps it (Feedback 8)", async () => {
   await openStage2(SIMPLE);
   const field = page.getByRole("combobox", { name: "Bowstyle, archer 1" });

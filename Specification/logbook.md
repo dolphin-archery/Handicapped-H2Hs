@@ -4167,3 +4167,22 @@ commit whose Stage 1 cannot submit.
   - On the phone the header is tighter: the event name truncates ("Finish...") beside the chip, as it did
     with the old switch.
   - UI-30 stays `completed: false` until the owner has reviewed it.
+
+## UI-26 amendment: leaving the bowstyle field chooses the best match (2026-12-24) - DONE
+
+- Owner request after reviewing Feedback 8: Tab (or any way of leaving the field) should choose the
+  bowstyle, not only Enter.
+- `Stage2.tsx`: the bowstyle `Select` has an `onBlur` handler. It reads the text still in the box and
+  `bestBowstyle(typed, bowstyles)` picks the first bowstyle starting with it, else the first containing
+  it, ignoring case. Blank text, or text matching nothing, keeps the current value; locked setups are
+  not changed. Enter still chooses the highlighted match as before.
+- Why not Mantine's `autoSelectOnBlur`: it clicks Mantine's highlighted option index, which its 0 ms
+  timers can leave stale, so it cleared or changed just-chosen bowstyles (UI-26 entry). The new handler
+  uses only the typed text, so it has no timing dependence: the Tab test types and tabs with no pause.
+- Spec: UISpec 7.2, 7.3 and the UI-26 plan line, and the UI-26 task in `UI-prd.json`, describe the blur
+  behaviour (marked as the owner's amendment).
+- Tests (`e2e/stage2.spec.ts`), new: "L" then Tab gives Longbow (focus moves on to Handicap); "comp"
+  then a click elsewhere gives Compound; "bow" then Tab gives Barebow (substring); "xyz" then Tab keeps
+  Compound; the draft stores them; "r" then Tab in a phone card gives Recurve.
+- Verification: `stage2.spec.ts` on chromium, webkit and mobile, twice each: 72 passed. Vitest,
+  typecheck, lint and Prettier clean.

@@ -484,10 +484,11 @@
     "id": "UI-26",
     "name": "Bowstyle by typing",
     "phase": "Phase 8 - Feedback 8",
-    "description": "UISpec 7.3 (Stage 2; Feedback 8): make the bowstyle `Select` searchable with a filter that matches options by their start, and select the first match on Enter (Mantine `selectFirstOptionOnChange` or equivalent; check with the Mantine MCP server).",
+    "description": "UISpec 7.3 (Stage 2; Feedback 8): make the bowstyle `Select` searchable with a filter that matches options by their start, and select the first match on Enter (Mantine `selectFirstOptionOnChange` or equivalent; check with the Mantine MCP server). Amended by the owner after Feedback 8: leaving the field (Tab or a click elsewhere) also chooses the best match for the typed text (first starting with it, else first containing it; no match keeps the value).",
     "depends_on": ["UI-22"],
     "tests": [
       "Playwright: in a bowstyle field, typing 'R' then Enter chooses Recurve; 'c', 'B' and 'L' choose Compound, Barebow and Longbow; in the desktop table and in the phone cards.",
+      "Playwright: typing 'L' then Tab chooses Longbow, 'comp' then a click elsewhere chooses Compound, 'bow' then Tab chooses Barebow, and 'xyz' then Tab keeps the current bowstyle; in the table and the phone cards.",
       "Choosing with the mouse still works and the value survives a reload (draft).",
       "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
     ],
