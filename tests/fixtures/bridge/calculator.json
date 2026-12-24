@@ -676,6 +676,22 @@
       "round_robin",
       "single_match"
      ],
+     "competitors": [
+      "individual",
+      "team"
+     ],
+     "teams": {
+      "min_size": 2,
+      "max_size": 6,
+      "default_size": 2,
+      "default_arrows": {
+       "2": 3,
+       "3": 2,
+       "4": 2,
+       "5": 2,
+       "6": 2
+      }
+     },
      "match": {
       "systems": [
        "sets",
@@ -687,6 +703,11 @@
        "arrows_per_end": 3,
        "set_points_to_win": 6,
        "n_ends": 5
+      },
+      "team_defaults": {
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": 4
       }
      },
      "calculator": {

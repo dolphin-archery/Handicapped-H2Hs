@@ -4392,6 +4392,1174 @@
     }
    },
    "tie_break_message": "Percentile and score are tied: say which archer's arrow was closest to the middle."
+  },
+  "team": {
+   "schedule": [
+    {
+     "pairs": [
+      [
+       1,
+       2
+      ]
+     ],
+     "bye": 0,
+     "sitting_out": []
+    },
+    {
+     "pairs": [
+      [
+       0,
+       2
+      ]
+     ],
+     "bye": 1,
+     "sitting_out": []
+    },
+    {
+     "pairs": [
+      [
+       0,
+       1
+      ]
+     ],
+     "bye": 2,
+     "sitting_out": []
+    }
+   ],
+   "tie_break_message": "Percentile and score are tied: say which archer's arrow was closest to the middle.",
+   "advance_message": "This is the final pass; there is no next pass to advance to.",
+   "invalid_score_message": "Score must be between 0 and 60 for a 6-arrow pass, got 10000.",
+   "passes": [
+    {
+     "pass_index": 0,
+     "handicaps": [
+      [
+       30.0,
+       45.0
+      ],
+      [
+       30.0,
+       45.0
+      ],
+      [
+       60.0,
+       70.0
+      ]
+     ],
+     "max_scores": [
+      60,
+      60,
+      60
+     ],
+     "tables": [
+      [
+       {
+        "archer": "Bowmen B",
+        "score": "45",
+        "percentile": "0.0%",
+        "winner": "No"
+       },
+       {
+        "archer": "Cadets C",
+        "score": "30",
+        "percentile": "0.3%",
+        "winner": "Yes"
+       }
+      ],
+      [
+       {
+        "archer": "Archers A",
+        "score": "52",
+        "percentile": "5.3%",
+        "winner": "-"
+       }
+      ]
+     ]
+    },
+    {
+     "pass_index": 1,
+     "handicaps": [
+      [
+       30.0,
+       45.0
+      ],
+      [
+       30.0,
+       45.0
+      ],
+      [
+       60.0,
+       70.0
+      ]
+     ],
+     "max_scores": [
+      60,
+      60,
+      60
+     ],
+     "tables": [
+      [
+       {
+        "archer": "Archers A",
+        "score": "50",
+        "percentile": "0.4%",
+        "winner": "Yes"
+       },
+       {
+        "archer": "Cadets C",
+        "score": "28",
+        "percentile": "0.1%",
+        "winner": "No"
+       }
+      ],
+      [
+       {
+        "archer": "Bowmen B",
+        "score": "40",
+        "percentile": "0.0%",
+        "winner": "-"
+       }
+      ]
+     ]
+    },
+    {
+     "pass_index": 2,
+     "handicaps": [
+      [
+       30.0,
+       45.0
+      ],
+      [
+       30.0,
+       45.0
+      ],
+      [
+       60.0,
+       70.0
+      ]
+     ],
+     "max_scores": [
+      60,
+      60,
+      60
+     ],
+     "tables": [
+      [
+       {
+        "archer": "Archers A",
+        "score": "47",
+        "percentile": "0.00%",
+        "winner": "No"
+       },
+       {
+        "archer": "Bowmen B",
+        "score": "48",
+        "percentile": "0.02%",
+        "winner": "Yes"
+       }
+      ],
+      [
+       {
+        "archer": "Cadets C",
+        "score": "32",
+        "percentile": "0.9%",
+        "winner": "-"
+       }
+      ]
+     ]
+    }
+   ],
+   "is_complete": true,
+   "completed_passes": [
+    0,
+    1,
+    2
+   ],
+   "results": [
+    {
+     "rotation_index": 0,
+     "archer_index": 1,
+     "score": 45,
+     "percentile": 6.095916955277849e-07,
+     "handicap": null,
+     "opponent_index": 2,
+     "won": false,
+     "decided_by": "percentile"
+    },
+    {
+     "rotation_index": 0,
+     "archer_index": 2,
+     "score": 30,
+     "percentile": 0.00287832042858466,
+     "handicap": null,
+     "opponent_index": 1,
+     "won": true,
+     "decided_by": "percentile"
+    },
+    {
+     "rotation_index": 0,
+     "archer_index": 0,
+     "score": 52,
+     "percentile": 0.052526856122709194,
+     "handicap": null,
+     "opponent_index": null,
+     "won": null,
+     "decided_by": null
+    },
+    {
+     "rotation_index": 1,
+     "archer_index": 0,
+     "score": 50,
+     "percentile": 0.0044160728288596155,
+     "handicap": null,
+     "opponent_index": 2,
+     "won": true,
+     "decided_by": "percentile"
+    },
+    {
+     "rotation_index": 1,
+     "archer_index": 2,
+     "score": 28,
+     "percentile": 0.0008163039822398483,
+     "handicap": null,
+     "opponent_index": 0,
+     "won": false,
+     "decided_by": "percentile"
+    },
+    {
+     "rotation_index": 1,
+     "archer_index": 1,
+     "score": 40,
+     "percentile": 2.223073360098929e-12,
+     "handicap": null,
+     "opponent_index": null,
+     "won": null,
+     "decided_by": null
+    },
+    {
+     "rotation_index": 2,
+     "archer_index": 0,
+     "score": 47,
+     "percentile": 3.3195434813829666e-05,
+     "handicap": null,
+     "opponent_index": 1,
+     "won": false,
+     "decided_by": "percentile"
+    },
+    {
+     "rotation_index": 2,
+     "archer_index": 1,
+     "score": 48,
+     "percentile": 0.00019682590341715334,
+     "handicap": null,
+     "opponent_index": 0,
+     "won": true,
+     "decided_by": "percentile"
+    },
+    {
+     "rotation_index": 2,
+     "archer_index": 2,
+     "score": 32,
+     "percentile": 0.008897306408721157,
+     "handicap": null,
+     "opponent_index": null,
+     "won": null,
+     "decided_by": null
+    }
+   ],
+   "pairwise": [
+    {
+     "archer_a": 0,
+     "archer_b": 1,
+     "wins_a": 0,
+     "wins_b": 1,
+     "outcome": 1
+    },
+    {
+     "archer_a": 0,
+     "archer_b": 2,
+     "wins_a": 1,
+     "wins_b": 0,
+     "outcome": 0
+    },
+    {
+     "archer_a": 1,
+     "archer_b": 2,
+     "wins_a": 0,
+     "wins_b": 1,
+     "outcome": 2
+    }
+   ],
+   "leaderboard": [
+    {
+     "rank": 1,
+     "archer_index": 0,
+     "name": "Archers A",
+     "points": 1,
+     "passes_decided": 2
+    },
+    {
+     "rank": 1,
+     "archer_index": 1,
+     "name": "Bowmen B",
+     "points": 1,
+     "passes_decided": 2
+    },
+    {
+     "rank": 1,
+     "archer_index": 2,
+     "name": "Cadets C",
+     "points": 1,
+     "passes_decided": 2
+    }
+   ],
+   "archer_results": [
+    {
+     "archer_index": 0,
+     "name": "Archers A",
+     "members": [
+      [
+       "Ann",
+       30.0
+      ],
+      [
+       "Abe",
+       45.0
+      ]
+     ],
+     "arrows_shot": 18,
+     "total_score": 149,
+     "rows": [
+      {
+       "pass_number": 1,
+       "opponent": "bye",
+       "score": 52,
+       "percentile": 0.052526856122709194
+      },
+      {
+       "pass_number": 2,
+       "opponent": "Cadets C",
+       "score": 50,
+       "percentile": 0.0044160728288596155
+      },
+      {
+       "pass_number": 3,
+       "opponent": "Bowmen B",
+       "score": 47,
+       "percentile": 3.3195434813829666e-05
+      }
+     ],
+     "averages": {
+      "score": 49.666666666666664,
+      "percentile": 0.018992041462127546
+     }
+    },
+    {
+     "archer_index": 1,
+     "name": "Bowmen B",
+     "members": [
+      [
+       "Bea",
+       30.0
+      ],
+      [
+       "Bob",
+       45.0
+      ]
+     ],
+     "arrows_shot": 18,
+     "total_score": 133,
+     "rows": [
+      {
+       "pass_number": 1,
+       "opponent": "Cadets C",
+       "score": 45,
+       "percentile": 6.095916955277849e-07
+      },
+      {
+       "pass_number": 2,
+       "opponent": "bye",
+       "score": 40,
+       "percentile": 2.223073360098929e-12
+      },
+      {
+       "pass_number": 3,
+       "opponent": "Archers A",
+       "score": 48,
+       "percentile": 0.00019682590341715334
+      }
+     ],
+     "averages": {
+      "score": 44.333333333333336,
+      "percentile": 6.58118324452515e-05
+     }
+    },
+    {
+     "archer_index": 2,
+     "name": "Cadets C",
+     "members": [
+      [
+       "Cal",
+       60.0
+      ],
+      [
+       "Cy",
+       70.0
+      ]
+     ],
+     "arrows_shot": 18,
+     "total_score": 90,
+     "rows": [
+      {
+       "pass_number": 1,
+       "opponent": "Bowmen B",
+       "score": 30,
+       "percentile": 0.00287832042858466
+      },
+      {
+       "pass_number": 2,
+       "opponent": "Archers A",
+       "score": 28,
+       "percentile": 0.0008163039822398483
+      },
+      {
+       "pass_number": 3,
+       "opponent": "bye",
+       "score": 32,
+       "percentile": 0.008897306408721157
+      }
+     ],
+     "averages": {
+      "score": 30.0,
+      "percentile": 0.004197310273181889
+     }
+    }
+   ],
+   "leaderboard_csv": "Rank,Team,Points,Passes decided,Exported\r\n1,Archers A,1,2,2026-10-04 15:30:12\r\n1,Bowmen B,1,2,2026-10-04 15:30:12\r\n1,Cadets C,1,2,2026-10-04 15:30:12\r\n",
+   "archer_results_csv": "Team,Pass,Opponent,Score,Percentile (%),Exported\r\nArchers A,1,bye,52,5.3,2026-10-04 15:30:12\r\nArchers A,2,Cadets C,50,0.4,2026-10-04 15:30:12\r\nArchers A,3,Bowmen B,47,0.0,2026-10-04 15:30:12\r\nBowmen B,1,Cadets C,45,0.0,2026-10-04 15:30:12\r\nBowmen B,2,bye,40,0.0,2026-10-04 15:30:12\r\nBowmen B,3,Archers A,48,0.0,2026-10-04 15:30:12\r\nCadets C,1,Bowmen B,30,0.3,2026-10-04 15:30:12\r\nCadets C,2,Archers A,28,0.1,2026-10-04 15:30:12\r\nCadets C,3,bye,32,0.9,2026-10-04 15:30:12\r\n",
+   "pdf": {
+    "header": "%PDF-1.3",
+    "pages": 1,
+    "content_sha256": "dae84ba910ce1dc13198f61f26a8fbfce002b0a97b2bedfed2bade051b720a69"
+   },
+   "pair_chart": {
+    "archer_a": {
+     "name": "Archers A",
+     "legend": "Archers A (handicaps 30, 45)",
+     "passes": [
+      {
+       "index": 0,
+       "score": 52
+      },
+      {
+       "index": 1,
+       "score": 50
+      },
+      {
+       "index": 2,
+       "score": 47
+      }
+     ]
+    },
+    "archer_b": {
+     "name": "Bowmen B",
+     "legend": "Bowmen B (handicaps 30, 45)",
+     "passes": [
+      {
+       "index": 0,
+       "score": 45
+      },
+      {
+       "index": 1,
+       "score": 40
+      },
+      {
+       "index": 2,
+       "score": 48
+      }
+     ]
+    },
+    "distribution_a": [
+     {
+      "x": 39,
+      "y": 1.1261488126697494e-13
+     },
+     {
+      "x": 40,
+      "y": 2.1050240749055857e-12
+     },
+     {
+      "x": 41,
+      "y": 3.405351999170414e-11
+     },
+     {
+      "x": 42,
+      "y": 4.764668378488822e-10
+     },
+     {
+      "x": 43,
+      "y": 5.762423843771322e-09
+     },
+     {
+      "x": 44,
+      "y": 6.02055582590145e-08
+     },
+     {
+      "x": 45,
+      "y": 5.431109699937984e-07
+     },
+     {
+      "x": 46,
+      "y": 4.227323236670167e-06
+     },
+     {
+      "x": 47,
+      "y": 2.8358519881631717e-05
+     },
+     {
+      "x": 48,
+      "y": 0.00016363046860332368
+     },
+     {
+      "x": 49,
+      "y": 0.0008092152585845727
+     },
+     {
+      "x": 50,
+      "y": 0.0034100316668578892
+     },
+     {
+      "x": 51,
+      "y": 0.012134964450776935
+     },
+     {
+      "x": 52,
+      "y": 0.035975818843072646
+     },
+     {
+      "x": 53,
+      "y": 0.08706808325806599
+     },
+     {
+      "x": 54,
+      "y": 0.16683925269098376
+     },
+     {
+      "x": 55,
+      "y": 0.24129202369791392
+     },
+     {
+      "x": 56,
+      "y": 0.24392138347519793
+     },
+     {
+      "x": 57,
+      "y": 0.15227376466757037
+     },
+     {
+      "x": 58,
+      "y": 0.04841529010416826
+     },
+     {
+      "x": 59,
+      "y": 0.00725373180427785
+     },
+     {
+      "x": 60,
+      "y": 0.0004096141791128329
+     }
+    ],
+    "distribution_b": [
+     {
+      "x": 39,
+      "y": 1.1261488126697494e-13
+     },
+     {
+      "x": 40,
+      "y": 2.1050240749055857e-12
+     },
+     {
+      "x": 41,
+      "y": 3.405351999170414e-11
+     },
+     {
+      "x": 42,
+      "y": 4.764668378488822e-10
+     },
+     {
+      "x": 43,
+      "y": 5.762423843771322e-09
+     },
+     {
+      "x": 44,
+      "y": 6.02055582590145e-08
+     },
+     {
+      "x": 45,
+      "y": 5.431109699937984e-07
+     },
+     {
+      "x": 46,
+      "y": 4.227323236670167e-06
+     },
+     {
+      "x": 47,
+      "y": 2.8358519881631717e-05
+     },
+     {
+      "x": 48,
+      "y": 0.00016363046860332368
+     },
+     {
+      "x": 49,
+      "y": 0.0008092152585845727
+     },
+     {
+      "x": 50,
+      "y": 0.0034100316668578892
+     },
+     {
+      "x": 51,
+      "y": 0.012134964450776935
+     },
+     {
+      "x": 52,
+      "y": 0.035975818843072646
+     },
+     {
+      "x": 53,
+      "y": 0.08706808325806599
+     },
+     {
+      "x": 54,
+      "y": 0.16683925269098376
+     },
+     {
+      "x": 55,
+      "y": 0.24129202369791392
+     },
+     {
+      "x": 56,
+      "y": 0.24392138347519793
+     },
+     {
+      "x": 57,
+      "y": 0.15227376466757037
+     },
+     {
+      "x": 58,
+      "y": 0.04841529010416826
+     },
+     {
+      "x": 59,
+      "y": 0.00725373180427785
+     },
+     {
+      "x": 60,
+      "y": 0.0004096141791128329
+     }
+    ],
+    "x_min": 39,
+    "x_max": 60,
+    "y_max": 0.2805095909964776,
+    "current_pass": 2,
+    "shared_passes": [
+     2
+    ]
+   }
+  },
+  "team_match": {
+   "series": {
+    "tally": "Reds 0 - 1 Blues",
+    "matches": [
+     {
+      "handicaps": [
+       [
+        30.0,
+        40.0
+       ],
+       [
+        30.0,
+        40.0
+       ]
+      ],
+      "state": {
+       "points": [
+        4,
+        4
+       ],
+       "winner": 1,
+       "decided_by": "shoot-off",
+       "shoot_off_due": true,
+       "ends_complete": true
+      },
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "1",
+         "1"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 2,
+        "label": "Set 2",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "2",
+         "2"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 3,
+        "label": "Set 3",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "3",
+         "3"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 4,
+        "label": "Set 4",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "4",
+         "4"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       }
+      ],
+      "shoot_off": {
+       "scores": [
+        "15",
+        "15"
+       ],
+       "percentiles": [
+        "0.1%",
+        "0.1%"
+       ],
+       "winner": 1,
+       "decided_by": "closest",
+       "closest": 1
+      },
+      "result_line": "Blues won the shoot-off (closest to the middle) after 4-4 on set points.",
+      "match_handicaps": [
+       "-",
+       "-"
+      ],
+      "updated_handicaps": null,
+      "chart": {
+       "system": "sets",
+       "arrows": 2,
+       "competitor_a": {
+        "name": "Reds",
+        "legend": "Reds (handicaps 30, 40)",
+        "markers": [
+         {
+          "label": "S1",
+          "score": 30
+         },
+         {
+          "label": "S2",
+          "score": 30
+         },
+         {
+          "label": "S3",
+          "score": 30
+         },
+         {
+          "label": "S4",
+          "score": 30
+         }
+        ]
+       },
+       "competitor_b": {
+        "name": "Blues",
+        "legend": "Blues (handicaps 30, 40)",
+        "markers": [
+         {
+          "label": "S1",
+          "score": 30
+         },
+         {
+          "label": "S2",
+          "score": 30
+         },
+         {
+          "label": "S3",
+          "score": 30
+         },
+         {
+          "label": "S4",
+          "score": 30
+         }
+        ]
+       },
+       "distribution_a": [
+        {
+         "x": 29,
+         "y": 9.496209670581459e-08
+        },
+        {
+         "x": 30,
+         "y": 1.7103158266729342e-06
+        },
+        {
+         "x": 31,
+         "y": 2.3257376360467545e-05
+        },
+        {
+         "x": 32,
+         "y": 0.00023745637730796155
+        },
+        {
+         "x": 33,
+         "y": 0.0018060445546149151
+        },
+        {
+         "x": 34,
+         "y": 0.010120580509918278
+        },
+        {
+         "x": 35,
+         "y": 0.0411407443863514
+        },
+        {
+         "x": 36,
+         "y": 0.11862198364815557
+        },
+        {
+         "x": 37,
+         "y": 0.23438575546437085
+        },
+        {
+         "x": 38,
+         "y": 0.2996452426001335
+        },
+        {
+         "x": 39,
+         "y": 0.22198355798082964
+        },
+        {
+         "x": 40,
+         "y": 0.07203356769627679
+        }
+       ],
+       "distribution_b": [
+        {
+         "x": 29,
+         "y": 9.496209670581459e-08
+        },
+        {
+         "x": 30,
+         "y": 1.7103158266729342e-06
+        },
+        {
+         "x": 31,
+         "y": 2.3257376360467545e-05
+        },
+        {
+         "x": 32,
+         "y": 0.00023745637730796155
+        },
+        {
+         "x": 33,
+         "y": 0.0018060445546149151
+        },
+        {
+         "x": 34,
+         "y": 0.010120580509918278
+        },
+        {
+         "x": 35,
+         "y": 0.0411407443863514
+        },
+        {
+         "x": 36,
+         "y": 0.11862198364815557
+        },
+        {
+         "x": 37,
+         "y": 0.23438575546437085
+        },
+        {
+         "x": 38,
+         "y": 0.2996452426001335
+        },
+        {
+         "x": 39,
+         "y": 0.22198355798082964
+        },
+        {
+         "x": 40,
+         "y": 0.07203356769627679
+        }
+       ],
+       "x_min": 29,
+       "x_max": 40,
+       "y_max": 0.34459202899015345
+      }
+     },
+     {
+      "handicaps": [
+       [
+        30.0,
+        40.0
+       ],
+       [
+        30.0,
+        40.0
+       ]
+      ],
+      "state": {
+       "points": [
+        2,
+        0
+       ],
+       "winner": null,
+       "decided_by": null,
+       "shoot_off_due": false,
+       "ends_complete": false
+      },
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "32",
+         "28"
+        ],
+        "percentiles": [
+         "0.03%",
+         "0.00%"
+        ],
+        "running": [
+         "2",
+         "0"
+        ],
+        "points": [
+         "2",
+         "0"
+        ],
+        "winner": 0,
+        "decided_by": "percentile"
+       }
+      ],
+      "shoot_off": null,
+      "result_line": null,
+      "match_handicaps": [
+       "-",
+       "-"
+      ],
+      "updated_handicaps": null,
+      "chart": {
+       "system": "sets",
+       "arrows": 2,
+       "competitor_a": {
+        "name": "Reds",
+        "legend": "Reds (handicaps 30, 40)",
+        "markers": [
+         {
+          "label": "S1",
+          "score": 32
+         }
+        ]
+       },
+       "competitor_b": {
+        "name": "Blues",
+        "legend": "Blues (handicaps 30, 40)",
+        "markers": [
+         {
+          "label": "S1",
+          "score": 28
+         }
+        ]
+       },
+       "distribution_a": [
+        {
+         "x": 27,
+         "y": 1.278794772474619e-10
+        },
+        {
+         "x": 28,
+         "y": 3.9967011935985196e-09
+        },
+        {
+         "x": 29,
+         "y": 9.496209670581459e-08
+        },
+        {
+         "x": 30,
+         "y": 1.7103158266729342e-06
+        },
+        {
+         "x": 31,
+         "y": 2.3257376360467545e-05
+        },
+        {
+         "x": 32,
+         "y": 0.00023745637730796155
+        },
+        {
+         "x": 33,
+         "y": 0.0018060445546149151
+        },
+        {
+         "x": 34,
+         "y": 0.010120580509918278
+        },
+        {
+         "x": 35,
+         "y": 0.0411407443863514
+        },
+        {
+         "x": 36,
+         "y": 0.11862198364815557
+        },
+        {
+         "x": 37,
+         "y": 0.23438575546437085
+        },
+        {
+         "x": 38,
+         "y": 0.2996452426001335
+        },
+        {
+         "x": 39,
+         "y": 0.22198355798082964
+        },
+        {
+         "x": 40,
+         "y": 0.07203356769627679
+        }
+       ],
+       "distribution_b": [
+        {
+         "x": 27,
+         "y": 1.278794772474619e-10
+        },
+        {
+         "x": 28,
+         "y": 3.9967011935985196e-09
+        },
+        {
+         "x": 29,
+         "y": 9.496209670581459e-08
+        },
+        {
+         "x": 30,
+         "y": 1.7103158266729342e-06
+        },
+        {
+         "x": 31,
+         "y": 2.3257376360467545e-05
+        },
+        {
+         "x": 32,
+         "y": 0.00023745637730796155
+        },
+        {
+         "x": 33,
+         "y": 0.0018060445546149151
+        },
+        {
+         "x": 34,
+         "y": 0.010120580509918278
+        },
+        {
+         "x": 35,
+         "y": 0.0411407443863514
+        },
+        {
+         "x": 36,
+         "y": 0.11862198364815557
+        },
+        {
+         "x": 37,
+         "y": 0.23438575546437085
+        },
+        {
+         "x": 38,
+         "y": 0.2996452426001335
+        },
+        {
+         "x": 39,
+         "y": 0.22198355798082964
+        },
+        {
+         "x": 40,
+         "y": 0.07203356769627679
+        }
+       ],
+       "x_min": 27,
+       "x_max": 40,
+       "y_max": 0.34459202899015345
+      }
+     }
+    ],
+    "csv": "Match,Competitor,Set/End,Score,Percentile (%),Set points/Running total,Exported\r\n1,Reds,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Blues,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Reds,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Blues,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Reds,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Blues,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Reds,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Blues,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Reds,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n1,Blues,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n2,Reds,1,32,0.0,2,2026-10-04 15:30:12\r\n2,Blues,1,28,0.0,0,2026-10-04 15:30:12\r\n",
+    "pdf": {
+     "header": "%PDF-1.3",
+     "pages": 1,
+     "content_sha256": "e3a3545dcf3d0fdd8571d2b17395698d63cdc1a473e099670ba5ede34768459b"
+    }
+   },
+   "tie_break_message": "Percentile and score are tied: say which archer's arrow was closest to the middle.",
+   "updated_message": "Updated handicaps are not available for teams: choose the same handicaps."
   }
  }
 }

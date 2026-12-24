@@ -84,8 +84,11 @@ def model_series(ends_per_match, shoot_offs=(), modes=("same",)):
 def test_new_document_takes_a_format_and_defaults_to_a_round_robin():
     """Each format gives its own valid fresh document; an unknown one is refused."""
     single = data(bridge.new_document("e1", NOW, "single_match"))
-    assert (single["schema_version"], single["format"], single["status"]) == (3, "single_match", "setup")
-    assert single["setup"] == {"stage": 0, "setup_mode": "simple", "target": {"round": "portsmouth"}, "match": None}
+    assert (single["schema_version"], single["format"], single["status"]) == (4, "single_match", "setup")
+    assert single["setup"] == {
+        "stage": 0, "competitors": "individual", "team_size": None, "setup_mode": "simple",
+        "target": {"round": "portsmouth"}, "match": None,
+    }
     assert (single["archers"], single["series"]) == ([], [])
     assert bridge.validate_document(single) == {"ok": True, "data": single}
     robin = data(bridge.new_document("e2", NOW, "round_robin"))
@@ -100,6 +103,12 @@ def test_options_lists_the_formats_and_the_match_length_defaults():
     assert options["match"] == {
         "systems": ["sets", "cumulative"], "min_length": 1, "max_length": 30,
         "defaults": {"arrows_per_end": 3, "set_points_to_win": 6, "n_ends": 5},
+        "team_defaults": {"arrows_per_end": 2, "set_points_to_win": 5, "n_ends": 4},
+    }
+    assert options["competitors"] == ["individual", "team"]
+    assert options["teams"] == {
+        "min_size": 2, "max_size": 6, "default_size": 2,
+        "default_arrows": {"2": 3, "3": 2, "4": 2, "5": 2, "6": 2},
     }
 
 
@@ -219,7 +228,9 @@ def test_a_scripted_set_match_replayed_from_the_document_equals_the_model():
     }
     assert result["tally"] == {"wins": [1, 0], "text": "Ann 1 - 0 Ben"}
     assert result["rematch"]["available"] and result["rematch"]["modes"] == ["same", "updated"]
-    assert bridge.single_match(doc) == {"ok": True, "data": {k: result[k] for k in ("match", "tally", "rematch")}}
+    assert bridge.single_match(doc) == {
+        "ok": True, "data": {k: result[k] for k in ("competitors", "match", "tally", "rematch")},
+    }
 
 
 def test_record_end_validation_state_and_correction():

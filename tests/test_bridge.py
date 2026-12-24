@@ -24,6 +24,8 @@ TIMESTAMP = "2026-10-04T15:30:12.345Z"
 
 SIMPLE_SETUP = {
     "stage": 3,
+    "competitors": "individual",
+    "team_size": None,
     "n_archers": 4,
     "total_arrows": 60,
     "n_pass": 12,
@@ -138,7 +140,7 @@ def _document(setup, archers, assignment):
         A new document; its parts are deep copies.
     """
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "format": "round_robin",
         "id": "event-1",
         "name": "Club night",
@@ -435,13 +437,22 @@ def _legacy_complete_document():
     return state, doc
 
 
+def _without_competitors(doc):
+    """A copy of a document as a version 1 to 3 one has it: no `competitors` or `team_size` in the setup."""
+    old = copy.deepcopy(doc)
+    for key in ("competitors", "team_size"):
+        del old["setup"][key]
+    return old
+
+
 def test_validate_document_migrates_a_schema_1_document_to_a_round_robin():
-    """A version 1 document comes back as version 3 with its legacy target and format
-    "round_robin" and everything else unchanged, and replays to the same event (AISpec
-    Assumption 60)."""
-    state, doc = _legacy_complete_document()
+    """A version 1 document comes back as version 4 with its legacy target, format
+    "round_robin", competitors "individual" and everything else unchanged, and replays to the
+    same event (AISpec Assumption 60)."""
+    state, current = _legacy_complete_document()
+    doc = _without_competitors(current)
     result = bridge.validate_document(doc)
-    assert result == {"ok": True, "data": {**doc, "schema_version": 3, "format": "round_robin"}}
+    assert result == {"ok": True, "data": {**current, "schema_version": 4, "format": "round_robin"}}
     assert doc["schema_version"] == 1  # the input is not mutated
     _assert_same_event(_replayed(result["data"]), state.event)
     assert bridge.stage2_info(result["data"])["data"]["target"] == {
@@ -452,12 +463,27 @@ def test_validate_document_migrates_a_schema_1_document_to_a_round_robin():
 def test_validate_document_migrates_a_schema_2_document_to_a_round_robin():
     """A version 2 document (no format) is read as a round robin and replays unchanged (task 81)."""
     state, doc = _full_simple_event()
-    old = copy.deepcopy(doc)
+    old = _without_competitors(doc)
     old["schema_version"] = 2
     del old["format"]
     result = bridge.validate_document(old)
     assert result == {"ok": True, "data": doc}
     assert old["schema_version"] == 2 and "format" not in old  # the input is not mutated
+    _assert_same_event(_replayed(result["data"]), state.event)
+    for command in ("results", "archer_results", "overview"):
+        assert getattr(bridge, command)(result["data"]) == getattr(bridge, command)(doc)
+
+
+def test_validate_document_migrates_a_schema_3_document_to_individuals():
+    """A version 3 document (a format, no competitors) is read as version 4 with individuals and replays
+    unchanged (task 86)."""
+    state, doc = _full_simple_event()
+    old = _without_competitors(doc)
+    old["schema_version"] = 3
+    result = bridge.validate_document(old)
+    assert result == {"ok": True, "data": doc}
+    assert result["data"]["setup"]["competitors"] == "individual" and result["data"]["setup"]["team_size"] is None
+    assert old["schema_version"] == 3 and "competitors" not in old["setup"]  # the input is not mutated
     _assert_same_event(_replayed(result["data"]), state.event)
     for command in ("results", "archer_results", "overview"):
         assert getattr(bridge, command)(result["data"]) == getattr(bridge, command)(doc)
@@ -488,7 +514,7 @@ def test_apply_stage1_on_a_schema_1_document_stores_a_round_as_the_current_versi
     doc = {**_fresh_document(), "schema_version": 1}
     doc["setup"]["target"] = {"distance_key": "20yd", "face_cm": 60}
     new = _data(bridge.apply_stage1(doc, SIMPLE_FORM))["document"]
-    assert (new["schema_version"], new["setup"]["target"]) == (3, {"round": "portsmouth"})
+    assert (new["schema_version"], new["setup"]["target"]) == (4, {"round": "portsmouth"})
     assert bridge.validate_document(new)["ok"]
 
 
@@ -536,7 +562,7 @@ def _first_match_scores(doc, value):
 
 
 INVALID_RUNNING = [
-    ("schema-4", _set(("schema_version",), 4), "schema version 4 is not supported"),
+    ("schema-5", _set(("schema_version",), 5), "schema version 5 is not supported"),
     ("schema-bool", _set(("schema_version",), True), "schema version True is not supported"),
     ("missing-scores", _drop("scores"), "is missing scores"),
     ("blank-id", _set(("id",), ""), "id must be non-empty text"),
@@ -805,6 +831,8 @@ def test_stage2_info_gives_the_flask_page_values():
     """Stage 2's target sentence and default start weight, as the Flask route passed them."""
     info = _data(bridge.stage2_info(_at_stage1()))
     assert info == {
+        "competitors": "individual",
+        "team_size": None,
         "n_archers": 4,
         "setup_mode": "simple",
         "target": {"round_name": "Portsmouth", "compound_round_name": "Portsmouth Compound",
@@ -1358,6 +1386,7 @@ def test_every_command_round_trips_through_call_as_json():
     for kind in ("leaderboard_csv", "archer_results_csv", "results_pdf"):
         call("export", doc=doc, kind=kind, now_iso=NOW)
     call("calculator", kind="indoor", round_codename="portsmouth", compound=False, score=500)
+    call("team_arrows", total_arrows=60, team_size=4)
     match_doc = call("new_document", event_id="e2", now_iso=NOW, format="single_match")["data"]
     match_doc = call("apply_match_setup", doc=match_doc, form={
         "system": "sets", "arrows_per_end": 3, "set_points_to_win": 6, "setup_mode": "simple", "round": "portsmouth",
@@ -1379,6 +1408,7 @@ def test_every_command_round_trips_through_call_as_json():
         "series_results", "match_chart",
     }  # every command of UISpec.md 5.4
     spec_commands.add("stage2_info")  # added at the owner's request after the UI-9 review
+    spec_commands.add("team_arrows")  # Feedback 11: the valid arrows per archer for a team event
     assert called == set(bridge._COMMANDS) == spec_commands
 
 

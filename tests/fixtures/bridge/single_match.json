@@ -14,7 +14,7 @@
    "result": {
     "ok": true,
     "data": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -24,6 +24,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -707,6 +709,22 @@
       "round_robin",
       "single_match"
      ],
+     "competitors": [
+      "individual",
+      "team"
+     ],
+     "teams": {
+      "min_size": 2,
+      "max_size": 6,
+      "default_size": 2,
+      "default_arrows": {
+       "2": 3,
+       "3": 2,
+       "4": 2,
+       "5": 2,
+       "6": 2
+      }
+     },
      "match": {
       "systems": [
        "sets",
@@ -718,6 +736,11 @@
        "arrows_per_end": 3,
        "set_points_to_win": 6,
        "n_ends": 5
+      },
+      "team_defaults": {
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": 4
       }
      },
      "calculator": {
@@ -1126,7 +1149,7 @@
    "command": "single_match",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1136,6 +1159,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1158,7 +1183,7 @@
    "command": "apply_stage1",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1168,6 +1193,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1198,7 +1225,7 @@
    "command": "apply_match_setup",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1208,6 +1235,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1237,7 +1266,7 @@
    "command": "apply_match_setup",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1247,6 +1276,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1276,7 +1307,7 @@
    "command": "apply_match_setup",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1286,6 +1317,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1306,8 +1339,9 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -1317,6 +1351,8 @@
       "status": "setup",
       "setup": {
        "stage": 1,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -1338,7 +1374,7 @@
    "command": "apply_stage2",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1348,6 +1384,8 @@
      "status": "setup",
      "setup": {
       "stage": 1,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1393,7 +1431,7 @@
    "command": "apply_stage2",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1403,6 +1441,8 @@
      "status": "setup",
      "setup": {
       "stage": 1,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1438,7 +1478,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -1448,6 +1488,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -1488,7 +1530,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1498,6 +1540,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1549,7 +1593,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1559,6 +1603,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1610,7 +1656,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1620,6 +1666,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1663,7 +1711,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -1673,6 +1721,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -1711,6 +1761,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -1804,7 +1855,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -1814,6 +1865,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -1862,7 +1915,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -1872,6 +1925,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -1914,6 +1969,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -2029,7 +2085,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -2039,6 +2095,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -2091,7 +2149,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -2101,6 +2159,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -2147,6 +2207,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -2284,7 +2345,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -2294,6 +2355,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -2350,7 +2413,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -2360,6 +2423,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -2410,6 +2475,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -2569,7 +2635,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -2579,6 +2645,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -2639,7 +2707,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -2649,6 +2717,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -2703,6 +2773,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -2881,7 +2952,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -2891,6 +2962,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -2955,7 +3028,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -2965,6 +3038,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -3019,6 +3094,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -3197,7 +3273,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -3207,6 +3283,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -3279,7 +3357,7 @@
    "command": "rematch",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -3289,6 +3367,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -3357,7 +3437,7 @@
    "command": "record_shoot_off",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -3367,6 +3447,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -3439,7 +3521,7 @@
    "command": "record_shoot_off",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -3449,6 +3531,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -3521,7 +3605,7 @@
    "command": "record_shoot_off",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -3531,6 +3615,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -3595,7 +3681,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -3605,6 +3691,8 @@
       "status": "complete",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -3665,6 +3753,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -3867,7 +3956,7 @@
    "command": "record_shoot_off",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -3877,6 +3966,8 @@
      "status": "complete",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -3947,7 +4038,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -3957,6 +4048,8 @@
       "status": "complete",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -4017,6 +4110,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 0,
       "match_number": 1,
@@ -4219,7 +4313,7 @@
    "command": "rematch",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -4229,6 +4323,8 @@
      "status": "complete",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -4303,7 +4399,7 @@
    "command": "rematch",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -4313,6 +4409,8 @@
      "status": "complete",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -4379,7 +4477,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -4389,6 +4487,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -4454,6 +4554,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 1,
       "match_number": 2,
@@ -4524,7 +4625,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -4534,6 +4635,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -4609,7 +4712,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -4619,6 +4722,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -4689,6 +4794,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 1,
       "match_number": 2,
@@ -4782,7 +4888,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -4792,6 +4898,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -4872,7 +4980,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -4882,6 +4990,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -4956,6 +5066,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 1,
       "match_number": 2,
@@ -5071,7 +5182,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -5081,6 +5192,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -5165,7 +5278,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -5175,6 +5288,8 @@
       "status": "complete",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -5253,6 +5368,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 1,
       "match_number": 2,
@@ -5399,7 +5515,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -5409,6 +5525,8 @@
      "status": "complete",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -5505,7 +5623,7 @@
    "command": "rematch",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -5515,6 +5633,8 @@
      "status": "complete",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -5599,7 +5719,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -5609,6 +5729,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -5692,6 +5814,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 2,
       "match_number": 3,
@@ -5762,7 +5885,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -5772,6 +5895,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -5865,7 +5990,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -5875,6 +6000,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -5963,6 +6090,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 2,
       "match_number": 3,
@@ -6056,7 +6184,7 @@
    "command": "record_end",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -6066,6 +6194,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -6164,7 +6294,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "format": "single_match",
       "id": "fixture-single_match",
       "name": "New event",
@@ -6174,6 +6304,8 @@
       "status": "running",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "setup_mode": "simple",
        "target": {
         "round": "portsmouth"
@@ -6262,6 +6394,7 @@
        }
       ]
      },
+     "competitors": "individual",
      "match": {
       "match_index": 2,
       "match_number": 3,
@@ -6355,7 +6488,7 @@
    "command": "single_match",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -6365,6 +6498,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -6457,6 +6592,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "match": {
       "match_index": 2,
       "match_number": 3,
@@ -6550,7 +6686,7 @@
    "command": "series_results",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -6560,6 +6696,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -6652,6 +6790,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "tally": {
       "wins": [
        2,
@@ -7028,7 +7167,7 @@
    "command": "match_chart",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -7038,6 +7177,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -7295,7 +7436,7 @@
    "command": "match_chart",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -7305,6 +7446,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -7698,7 +7841,7 @@
    "command": "match_chart",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -7708,6 +7851,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -8085,7 +8230,7 @@
    "command": "match_chart",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -8095,6 +8240,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -8197,7 +8344,7 @@
    "command": "validate_document",
    "payload": {
     "raw": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -8207,6 +8354,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -8299,7 +8448,7 @@
    "result": {
     "ok": true,
     "data": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -8309,6 +8458,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -8403,7 +8554,7 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -8413,6 +8564,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"
@@ -8518,7 +8671,7 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 3,
+     "schema_version": 4,
      "format": "single_match",
      "id": "fixture-single_match",
      "name": "New event",
@@ -8528,6 +8681,8 @@
      "status": "running",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "setup_mode": "simple",
       "target": {
        "round": "portsmouth"

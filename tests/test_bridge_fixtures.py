@@ -11,7 +11,7 @@ from h2h import bridge
 from .bridge_fixtures import FIXTURE_DIR, SCENARIOS, compare_json, fixture_text, generate, pdf_summary
 
 
-MATCH_SCENARIOS = ("single_match", "single_match_cumulative")  # the single match events (Feedback 10)
+MATCH_SCENARIOS = ("single_match", "single_match_cumulative", "team_single_match")  # the single match events (Feedback 10)
 
 
 def _committed(name):

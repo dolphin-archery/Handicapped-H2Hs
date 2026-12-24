@@ -14,11 +14,12 @@ their form fields, as text or numbers, so every error message is the existing on
 display (scores, percentiles, handicaps, winners) are returned as the text the Flask templates
 showed, so the UI never formats a number itself.
 
-The event document, schema version 3 (JSON, snake_case keys), here a round robin::
+The event document, schema version 4 (JSON, snake_case keys), here a round robin of archers::
 
-    {"schema_version": 3, "format": "round_robin", "id": str, "name": str, "created_at": ISO-8601, "updated_at": ISO-8601,
+    {"schema_version": 4, "format": "round_robin", "id": str, "name": str, "created_at": ISO-8601, "updated_at": ISO-8601,
      "revision": int, "status": "setup" | "running" | "complete",
-     "setup": {"stage": 0 to 3 (furthest stage completed), "n_archers": int,
+     "setup": {"stage": 0 to 3 (furthest stage completed), "competitors": "individual" | "team",
+               "team_size": int | None, "n_archers": int,
                "total_arrows": int, "n_pass": int, "setup_mode": "simple" | "advanced",
                "shoot_byes": bool, "target": {"round": str} | {"distance_key": str, "face_cm": int},
                "update_handicaps": bool, "n_lookback": int | None, "start_weight": int | None},
@@ -40,9 +41,10 @@ before Feedback 8 computes exactly as it did (AISpec.md Assumption 60).
 Schema version 3 (Feedback 10) adds `format`, "round_robin" or "single_match" (AISpec.md 5.9); a
 version 1 or 2 document is read as a round robin. A single match document is::
 
-    {"schema_version": 3, "format": "single_match", "id": str, "name": str, "created_at": ISO-8601,
+    {"schema_version": 4, "format": "single_match", "id": str, "name": str, "created_at": ISO-8601,
      "updated_at": ISO-8601, "revision": int, "status": "setup" | "running" | "complete",
-     "setup": {"stage": 0 to 2, "setup_mode": "simple" | "advanced", "target": as above,
+     "setup": {"stage": 0 to 2, "competitors": "individual" | "team", "team_size": int | None,
+               "setup_mode": "simple" | "advanced", "target": as above,
                "match": None (before Stage 1) | {"system": "sets" | "cumulative",
                "arrows_per_end": int, "set_points_to_win": int | None, "n_ends": int | None}},
      "archers": [the two competitors, as above] (empty before Stage 2),
@@ -54,6 +56,21 @@ version 1 or 2 document is read as a round robin. A single match document is::
 starts the first match, so `status` is "setup" below stage 2, "complete" while the latest match is
 decided and "running" otherwise (a rematch makes it running again). Only inputs are stored: a
 rematch's handicaps are derived on replay (`rebuild_series`) from the previous match.
+
+Schema version 4 (Feedback 11, teams; AISpec.md 5.11) adds `setup.competitors` ("individual" or
+"team") and `setup.team_size` (2 to 6 for teams, else None) to both formats; a version 1, 2 or 3
+document is read as version 4 with `individual` and nothing else changed. A team document has
+`teams` in place of `archers`::
+
+    "teams": [{"name": str, "members": [an archer entry as above, `team_size` of them]}]
+
+The competitors at "positions", in the draw, in `assignment`, in the scores, in `closest` and in
+the views are then teams, and every view command reports `competitors` ("individual" or "team")
+beside its data. In a team round robin `setup.n_archers` is the number of teams and `setup.n_pass`
+is the arrows per archer per pass `k`: a team's pass is `team_size * k` arrows and `total_arrows`
+counts the whole team's arrows, so `team_size * k` must divide it. A team has no handicap per pass,
+to date, per end or per match, and no handicap updating (Assumption 77), so team views and
+exports leave those fields out.
 """
 
 from __future__ import annotations
@@ -75,10 +92,13 @@ from .models import (
     DEFAULT_N_LOOKBACK,
     DEFAULT_SIMPLE_ROUND,
     DEFAULT_TARGET_SETUP,
+    DEFAULT_TEAM_SIZE,
     FACE_TYPES,
     INDOOR,
     MAX_HANDICAP,
+    MAX_TEAM_SIZE,
     MIN_HANDICAP,
+    MIN_TEAM_SIZE,
     OUTDOOR,
     STANDARD_FACE_SIZES_CM,
     Archer,
@@ -86,11 +106,15 @@ from .models import (
     Event,
     RoundSetup,
     TargetSetup,
+    Team,
     calculator_round,
     calculator_rounds,
+    default_team_arrows,
     distance_option_groups,
+    nearest_team_arrows,
     simple_round_arrows,
     simple_round_groups,
+    team_arrow_options,
 )
 from .rotation import Rotation, build_schedule, build_sit_out_schedule
 from .single_match import (
@@ -101,17 +125,26 @@ from .single_match import (
     MAX_MATCH_LENGTH,
     MIN_MATCH_LENGTH,
     REMATCH_MODES,
+    SAME,
     SETS,
     SHOOT_OFF_TIE_MESSAGE,
     START,
+    TEAM_DEFAULT_ARROWS_PER_END,
+    TEAM_DEFAULT_N_ENDS,
+    TEAM_DEFAULT_SET_POINTS_TO_WIN,
     MatchSettings,
     MatchStateError,
     Series,
 )
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 # The versions `validate_document` reads (and migrates to `SCHEMA_VERSION`).
-READABLE_SCHEMA_VERSIONS = (1, 2, 3)
+READABLE_SCHEMA_VERSIONS = (1, 2, 3, 4)
+
+# Who competes (AISpec.md 5.11). A document before version 4 has no such setting and is individual.
+INDIVIDUAL = "individual"
+TEAM = "team"
+COMPETITOR_KINDS = (INDIVIDUAL, TEAM)
 
 # Event formats (AISpec.md 5.9). A version 1 or 2 document has none and is a round robin.
 ROUND_ROBIN = "round_robin"
@@ -156,6 +189,10 @@ TIEBREAK_MESSAGE = (
     "Percentile and score are tied. Tick which archer's arrow was closest "
     "to the middle, then save again."
 )
+TEAM_TIEBREAK_MESSAGE = (
+    "Percentile and score are tied. Tick which team's arrow was closest "
+    "to the middle, then save again."
+)
 
 _SETUP_KEYS = (
     "stage",
@@ -169,7 +206,9 @@ _SETUP_KEYS = (
     "n_lookback",
     "start_weight",
 )
+_COMPETITOR_KEYS = ("competitors", "team_size")  # the setup keys added in version 4
 _MATCH_SETUP_KEYS = ("stage", "setup_mode", "target", "match")
+# The document keys other than the competitors' list, which is "archers" or "teams" (`_entry_key`).
 _MATCH_DOCUMENT_KEYS = (
     "schema_version",
     "format",
@@ -180,7 +219,6 @@ _MATCH_DOCUMENT_KEYS = (
     "revision",
     "status",
     "setup",
-    "archers",
     "series",
 )
 _DOCUMENT_KEYS = (
@@ -192,7 +230,6 @@ _DOCUMENT_KEYS = (
     "revision",
     "status",
     "setup",
-    "archers",
     "assignment",
     "scores",
     "current_pass",
@@ -243,15 +280,18 @@ def schedule_for(setup: dict) -> list[Rotation]:
     Parameters
     ----------
     setup : dict
-        A valid document `setup` (uses `n_archers`, `total_arrows`, `n_pass`, `shoot_byes`).
+        A valid document `setup` (uses `n_archers`, `total_arrows`, `n_pass`, `shoot_byes` and,
+        for teams, `team_size`).
 
     Returns
     -------
     list[h2h.rotation.Rotation]
-        `build_sit_out_schedule` for an odd number of archers who do not shoot byes,
-        otherwise `build_schedule`, over `total_arrows // n_pass` passes per archer.
+        `build_sit_out_schedule` for an odd number of archers (teams) who do not shoot byes,
+        otherwise `build_schedule`, over `total_arrows // pass_arrows` passes per archer (team),
+        a pass being `n_pass` arrows, or `team_size * n_pass` for a team.
     """
-    passes_per_archer = setup["total_arrows"] // setup["n_pass"]
+    pass_arrows = setup["n_pass"] * (setup["team_size"] if setup.get("competitors") == TEAM else 1)
+    passes_per_archer = setup["total_arrows"] // pass_arrows
     if setup["n_archers"] % 2 == 1 and not setup["shoot_byes"]:
         return build_sit_out_schedule(setup["n_archers"], passes_per_archer)
     return build_schedule(setup["n_archers"], passes_per_archer)
@@ -310,6 +350,52 @@ def _archer(entry: dict) -> Archer:
     )
 
 
+def _team(entry: dict) -> Team:
+    """Build a `Team` from a document `teams` entry.
+
+    Parameters
+    ----------
+    entry : dict
+        `{"name", "members": [an `archers` entry, ...]}`.
+
+    Returns
+    -------
+    h2h.models.Team
+        The team.
+    """
+    return Team(entry["name"], [_archer(member) for member in entry["members"]])
+
+
+def _entry_key(setup: dict) -> str:
+    """str: the document key that holds the competitors: "teams" for teams, else "archers"."""
+    return "teams" if setup.get("competitors") == TEAM else "archers"
+
+
+def _entered(doc: dict) -> list[Archer] | list[Team]:
+    """The competitors of a document, in entry order, as model objects (archers or teams)."""
+    build = _team if _kind(doc) == TEAM else _archer
+    return [build(entry) for entry in doc[_entry_key(doc["setup"])]]
+
+
+def _with_entries(doc: dict, entries: list) -> dict:
+    """A copy of a document whose `archers`/`teams` key (named by its setup) holds `entries`, in the
+    same position in the document (a document keeps its key order when the competitors change)."""
+    key = _entry_key(doc["setup"])
+    renamed = {key if name in ("archers", "teams") else name: value for name, value in doc.items()}
+    renamed[key] = entries
+    return renamed
+
+
+def _kind(doc: dict) -> str:
+    """str: "individual" or "team", what a document's competitors are (reported by every view)."""
+    return doc["setup"].get("competitors", INDIVIDUAL)
+
+
+def _with_kind(doc: dict, data: dict) -> dict:
+    """A command's data with `competitors` (see `_kind`) added first, as every view command reports it."""
+    return {"competitors": _kind(doc), **data}
+
+
 def rebuild_event(doc: dict) -> Event:
     """Build the `Event` a document describes by replaying its stored scores (UISpec.md 5.3).
 
@@ -321,7 +407,8 @@ def rebuild_event(doc: dict) -> Event:
     Parameters
     ----------
     doc : dict
-        A valid event document (see the module docstring) whose Stage 2 is complete.
+        A valid event document (see the module docstring) whose Stage 2 is complete. In a team
+        event the `Event` holds teams and `n_pass` is the arrows per archer.
 
     Returns
     -------
@@ -339,7 +426,7 @@ def rebuild_event(doc: dict) -> Event:
         msg = "Stage 2 must be completed before the event can be built."
         raise ValueError(msg)
     setup = doc["setup"]
-    entered = [_archer(entry) for entry in doc["archers"]]
+    entered = _entered(doc)
     shared_setup = None if setup["setup_mode"] == ADVANCED else shared_target(setup["target"])
     event = Event(
         [entered[i] for i in doc["assignment"]],
@@ -389,7 +476,7 @@ def rebuild_series(doc: dict) -> Series:
     if setup["stage"] < 2:
         msg = "Stage 2 must be completed before the match can be built."
         raise ValueError(msg)
-    entered = [_archer(entry) for entry in doc["archers"]]
+    entered = _entered(doc)
     shared_setup = None if setup["setup_mode"] == ADVANCED else shared_target(setup["target"])
     series = Series(MatchSettings(**setup["match"]), entered, shared_setup)
     for k, stored in enumerate(doc["series"]):
@@ -607,13 +694,56 @@ def _checked_target(raw: object) -> dict:
     return target
 
 
-def _checked_setup(raw: object) -> dict:
+def _checked_competitors(raw: dict, version: int, where: str = "setup") -> tuple[str, int | None]:
+    """Validate who competes (`competitors` and `team_size`) and return them.
+
+    Parameters
+    ----------
+    raw : dict
+        The untrusted setup object.
+    version : int
+        The document's schema version; before 4 the keys do not exist and the setup is individual.
+    where : str, default="setup"
+        Its name for messages.
+
+    Returns
+    -------
+    tuple[str, int | None]
+        `("individual", None)` or `("team", size)`.
+
+    Raises
+    ------
+    DocumentError
+        If `competitors` is not "individual" or "team", a team size is not a whole number from 2 to
+        6, or an individual setup has a team size.
+    """
+    if version < 4:
+        return INDIVIDUAL, None
+    found = _fields(raw, where, _COMPETITOR_KEYS)
+    if found["competitors"] not in COMPETITOR_KINDS:
+        msg = f"{where}.competitors must be 'individual' or 'team'."
+        raise DocumentError(msg)
+    if found["competitors"] == INDIVIDUAL:
+        if found["team_size"] is not None:
+            msg = f"{where}.team_size must be null for individuals."
+            raise DocumentError(msg)
+        return INDIVIDUAL, None
+    size = _whole(found["team_size"], f"{where}.team_size", MIN_TEAM_SIZE)
+    if size > MAX_TEAM_SIZE:
+        msg = f"{where}.team_size must be from {MIN_TEAM_SIZE} to {MAX_TEAM_SIZE}."
+        raise DocumentError(msg)
+    return TEAM, size
+
+
+def _checked_setup(raw: object, version: int = SCHEMA_VERSION) -> dict:
     """Validate a document's `setup` and return a clean copy.
 
     Parameters
     ----------
     raw : object
         The untrusted `setup` value.
+    version : int, default=4
+        The document's schema version (before 4 there is no `competitors`: individual).
 
     Returns
     -------
@@ -624,7 +754,8 @@ def _checked_setup(raw: object) -> dict:
     ------
     DocumentError
         If any field is missing, of the wrong type, or inconsistent (for example arrows per
-        pass not dividing total arrows, or handicap updating outside advanced setup).
+        pass not dividing total arrows, a team pass not dividing it, or handicap updating
+        outside advanced setup or for teams).
     ValueError
         If the shared target is not one of the offered rounds or standard options (the core's
         message).
@@ -634,10 +765,17 @@ def _checked_setup(raw: object) -> dict:
     if stage > 3:
         msg = "setup.stage must be 0, 1, 2 or 3."
         raise DocumentError(msg)
+    competitors, team_size = _checked_competitors(raw, version)
     n_pass = _whole(setup["n_pass"], "setup.n_pass", 1)
     total_arrows = _whole(setup["total_arrows"], "setup.total_arrows", 1)
     if total_arrows % n_pass != 0:
         msg = f"setup.n_pass ({n_pass}) must evenly divide setup.total_arrows ({total_arrows})."
+        raise DocumentError(msg)
+    if competitors == TEAM and total_arrows % (team_size * n_pass) != 0:
+        msg = (
+            f"setup.team_size * setup.n_pass ({team_size} * {n_pass}) must evenly divide "
+            f"setup.total_arrows ({total_arrows})."
+        )
         raise DocumentError(msg)
     if setup["setup_mode"] not in (SIMPLE, ADVANCED):
         msg = "setup.setup_mode must be 'simple' or 'advanced'."
@@ -647,6 +785,9 @@ def _checked_setup(raw: object) -> dict:
     if updating and (setup["setup_mode"] != ADVANCED or stage < 2):
         msg = "setup.update_handicaps can only be true in advanced setup once Stage 2 is complete."
         raise DocumentError(msg)
+    if updating and competitors == TEAM:
+        msg = "setup.update_handicaps must be false for teams."
+        raise DocumentError(msg)
     for key in ("n_lookback", "start_weight"):
         if updating:
             _whole(setup[key], f"setup.{key}", 1)
@@ -655,6 +796,8 @@ def _checked_setup(raw: object) -> dict:
             raise DocumentError(msg)
     return {
         "stage": stage,
+        "competitors": competitors,
+        "team_size": team_size,
         "n_archers": _whole(setup["n_archers"], "setup.n_archers", 2),
         "total_arrows": total_arrows,
         "n_pass": n_pass,
@@ -721,6 +864,78 @@ def _checked_archer(raw: object, where: str, advanced: bool) -> dict:
         "handicap": float(handicap),
         "target": target,
     }
+
+
+def _checked_team(raw: object, where: str, advanced: bool, team_size: int) -> dict:
+    """Validate one document `teams` entry and return a clean copy.
+
+    Parameters
+    ----------
+    raw : object
+        The untrusted entry.
+    where : str
+        Its name for messages, e.g. "teams[1]".
+    advanced : bool
+        Whether the event uses advanced setup (each member then needs their own target).
+    team_size : int
+        The members every team must have.
+
+    Returns
+    -------
+    dict
+        `{"name", "members": [archer entries as `_checked_archer` returns them]}`.
+
+    Raises
+    ------
+    DocumentError
+        If a field is missing or invalid, or the team does not have `team_size` members.
+    """
+    entry = _fields(raw, where, ("name", "members"))
+    members = entry["members"]
+    if not isinstance(members, list) or len(members) != team_size:
+        msg = f"{where}.members must have {team_size} entries."
+        raise DocumentError(msg)
+    return {
+        "name": _text(entry["name"], f"{where}.name"),
+        "members": [_checked_archer(m, f"{where}.members[{j}]", advanced) for j, m in enumerate(members)],
+    }
+
+
+def _checked_competitors_list(doc: dict, setup: dict, expected: int, advanced: bool) -> list[dict]:
+    """Validate a document's `archers` or `teams` list once Stage 2 is complete.
+
+    Parameters
+    ----------
+    doc : dict
+        The untrusted document (it must have the list `_entry_key(setup)` names).
+    setup : dict
+        The document's clean setup.
+    expected : int
+        How many competitors it must have.
+    advanced : bool
+        Whether the event uses advanced setup.
+
+    Returns
+    -------
+    list[dict]
+        Clean `archers` or `teams` entries.
+
+    Raises
+    ------
+    DocumentError
+        If the list is missing, of the wrong length or malformed.
+    """
+    key = _entry_key(setup)
+    found = _fields(doc, "The document", (key,))[key]
+    if not isinstance(found, list):
+        msg = f"{key} must be a list."
+        raise DocumentError(msg)
+    if len(found) != expected:
+        msg = f"{key} must have {expected} entries, got {len(found)}."
+        raise DocumentError(msg)
+    if setup["competitors"] == TEAM:
+        return [_checked_team(t, f"teams[{i}]", advanced, setup["team_size"]) for i, t in enumerate(found)]
+    return [_checked_archer(a, f"archers[{i}]", advanced) for i, a in enumerate(found)]
 
 
 def _checked_scores(raw: object, schedule: list[Rotation], current_pass: int) -> dict:
@@ -810,9 +1025,9 @@ def _checked_document(raw: object) -> dict:
     Raises
     ------
     DocumentError
-        If the document is not a schema version 1, 2 or 3 document or its parts are inconsistent.
-        A version 1 or 2 document is returned as version 3 with `format` "round_robin" (nothing
-        else changes).
+        If the document is not a schema version 1 to 4 document or its parts are inconsistent.
+        A version 1 or 2 document is returned as version 4 with `format` "round_robin", and a
+        version 1 to 3 document with `competitors` "individual" (nothing else changes).
     ValueError
         If a target is not one of the offered options (the core's message).
     """
@@ -829,7 +1044,7 @@ def _checked_document(raw: object) -> dict:
         if document_format == SINGLE_MATCH:
             return _checked_match_document(doc)
     _fields(doc, "The document", _DOCUMENT_KEYS)
-    setup = _checked_setup(doc["setup"])
+    setup = _checked_setup(doc["setup"], version)
     if version == 1 and "round" in setup["target"]:
         msg = "setup.target.round needs schema version 2."
         raise DocumentError(msg)
@@ -843,21 +1058,18 @@ def _checked_document(raw: object) -> dict:
         msg = "status must be 'setup' before Stage 3 is confirmed, and not after."
         raise DocumentError(msg)
 
-    archers = doc["archers"]
+    key = _entry_key(setup)
+    archers = _fields(doc, "The document", (key,))[key]
     assignment = doc["assignment"]
     if not isinstance(archers, list):
-        msg = "archers must be a list."
+        msg = f"{key} must be a list."
         raise DocumentError(msg)
     if stage < 2:
         if archers or assignment is not None:
-            msg = "archers must be empty and assignment null before Stage 2 is complete."
+            msg = f"{key} must be empty and assignment null before Stage 2 is complete."
             raise DocumentError(msg)
     else:
-        if len(archers) != setup["n_archers"]:
-            msg = f"archers must have {setup['n_archers']} entries, got {len(archers)}."
-            raise DocumentError(msg)
-        advanced = setup["setup_mode"] == ADVANCED
-        archers = [_checked_archer(a, f"archers[{i}]", advanced) for i, a in enumerate(archers)]
+        archers = _checked_competitors_list(doc, setup, setup["n_archers"], setup["setup_mode"] == ADVANCED)
         if (
             not isinstance(assignment, list)
             or any(type(i) is not int for i in assignment)
@@ -890,7 +1102,7 @@ def _checked_document(raw: object) -> dict:
         "revision": _whole(doc["revision"], "revision", 0),
         "status": status,
         "setup": setup,
-        "archers": archers,
+        key: archers,
         "assignment": assignment,
         "scores": scores,
         "current_pass": current_pass,
@@ -995,6 +1207,7 @@ def _checked_match_document(doc: dict) -> dict:
     """
     _fields(doc, "The document", _MATCH_DOCUMENT_KEYS)
     found = _fields(doc["setup"], "setup", _MATCH_SETUP_KEYS)
+    competitors, team_size = _checked_competitors(found, doc["schema_version"])
     stage = _whole(found["stage"], "setup.stage", 0)
     if stage > 2:
         msg = "setup.stage must be 0, 1 or 2 for a single match."
@@ -1013,26 +1226,25 @@ def _checked_match_document(doc: dict) -> dict:
         match = MatchSettings(*(values[key] for key in keys)).as_dict()
     setup = {
         "stage": stage,
+        "competitors": competitors,
+        "team_size": team_size,
         "setup_mode": found["setup_mode"],
         "target": _checked_target(found["target"]),
         "match": match,
     }
 
-    archers = doc["archers"]
+    key = _entry_key(setup)
+    archers = _fields(doc, "The document", (key,))[key]
     if not isinstance(archers, list):
-        msg = "archers must be a list."
+        msg = f"{key} must be a list."
         raise DocumentError(msg)
     if stage < 2:
         if archers or doc["series"] != []:
-            msg = "archers and series must be empty before Stage 2 is complete."
+            msg = f"{key} and series must be empty before Stage 2 is complete."
             raise DocumentError(msg)
         series = []
     else:
-        if len(archers) != 2:
-            msg = f"archers must have 2 entries, got {len(archers)}."
-            raise DocumentError(msg)
-        advanced = setup["setup_mode"] == ADVANCED
-        archers = [_checked_archer(a, f"archers[{i}]", advanced) for i, a in enumerate(archers)]
+        archers = _checked_competitors_list(doc, setup, 2, setup["setup_mode"] == ADVANCED)
         series = _checked_series(doc["series"])
 
     status = doc["status"]
@@ -1052,7 +1264,7 @@ def _checked_match_document(doc: dict) -> dict:
         "revision": _whole(doc["revision"], "revision", 0),
         "status": status,
         "setup": setup,
-        "archers": archers,
+        key: archers,
         "series": series,
     }
 
@@ -1066,8 +1278,9 @@ def validate_document(raw: object) -> dict:
     message, and `status` must say "complete" exactly when the event is complete (decision
     D11; for a single match, when the latest match is decided). Schema migrations live here
     (UISpec.md section 6, rule 9): a version 1 document is returned as version 2 with nothing else
-    changed (version 2 added round targets), and a version 1 or 2 document as version 3 with
-    `format` "round_robin" (version 3 added the event format).
+    changed (version 2 added round targets), a version 1 or 2 document as version 3 with
+    `format` "round_robin" (version 3 added the event format), and a version 1 to 3 document as
+    version 4 with `competitors` "individual" and `team_size` None (version 4 added teams).
 
     Parameters
     ----------
@@ -1230,8 +1443,10 @@ def options() -> dict:
         "Imperial", "items": [{"value": "18m", "label": "18 m"}, ...]}]`), `face_sizes` and
         `advanced_face_sizes` (cm), `face_types` (`[{"value", "label"}]`), `bowstyles`,
         `min_handicap`, `max_handicap`, `defaults` (Stage 1 and Stage 2 defaults), `formats`,
-        `match` (single match: `systems`, `min_length`, `max_length` and `defaults` of the
-        match length for individuals) and `calculator` (`{"kinds", "rounds": {kind: [{"value", "label"}]}, "defaults": {kind:
+        `competitors` (["individual", "team"]), `teams` (`min_size`, `max_size`, `default_size`
+        and `default_arrows`, `{team size as text: default arrows per archer per pass}`),
+        `match` (single match: `systems`, `min_length`, `max_length`, `defaults` of the
+        match length for individuals and `team_defaults` for teams) and `calculator` (`{"kinds", "rounds": {kind: [{"value", "label"}]}, "defaults": {kind:
         codename}}`).
     """
     return _ok(
@@ -1264,6 +1479,13 @@ def options() -> dict:
                 "n_lookback": DEFAULT_N_LOOKBACK,
             },
             "formats": [ROUND_ROBIN, SINGLE_MATCH],
+            "competitors": list(COMPETITOR_KINDS),
+            "teams": {
+                "min_size": MIN_TEAM_SIZE,
+                "max_size": MAX_TEAM_SIZE,
+                "default_size": DEFAULT_TEAM_SIZE,
+                "default_arrows": {str(n): default_team_arrows(n) for n in range(MIN_TEAM_SIZE, MAX_TEAM_SIZE + 1)},
+            },
             "match": {
                 "systems": [SETS, CUMULATIVE],
                 "min_length": MIN_MATCH_LENGTH,
@@ -1272,6 +1494,11 @@ def options() -> dict:
                     "arrows_per_end": DEFAULT_ARROWS_PER_END,
                     "set_points_to_win": DEFAULT_SET_POINTS_TO_WIN,
                     "n_ends": DEFAULT_N_ENDS,
+                },
+                "team_defaults": {
+                    "arrows_per_end": TEAM_DEFAULT_ARROWS_PER_END,
+                    "set_points_to_win": TEAM_DEFAULT_SET_POINTS_TO_WIN,
+                    "n_ends": TEAM_DEFAULT_N_ENDS,
                 },
             },
             "calculator": {
@@ -1328,6 +1555,8 @@ def new_document(event_id: str, now_iso: str, format: str = ROUND_ROBIN) -> dict
                 "status": SETUP,
                 "setup": {
                     "stage": 0,
+                    "competitors": INDIVIDUAL,
+                    "team_size": None,
                     "setup_mode": SIMPLE,
                     "target": {"round": DEFAULT_SIMPLE_ROUND},
                     "match": None,
@@ -1348,6 +1577,8 @@ def new_document(event_id: str, now_iso: str, format: str = ROUND_ROBIN) -> dict
             "status": SETUP,
             "setup": {
                 "stage": 0,
+                "competitors": INDIVIDUAL,
+                "team_size": None,
                 "n_archers": DEFAULT_N_ARCHERS,
                 "total_arrows": DEFAULT_TOTAL_ARROWS,
                 "n_pass": DEFAULT_N_PASS,
@@ -1382,14 +1613,19 @@ def apply_stage1(doc: dict, form: dict) -> dict:
         `{"n_archers", "total_arrows", "n_pass"}` (text or numbers), `"setup_mode"` ("simple"
         or "advanced"), `"round"` (an archeryutils codename from `options()["rounds"]`,
         simple setup), and
-        `"shoot_byes"` (bool, or "yes"/"no"; default yes).
+        `"shoot_byes"` (bool, or "yes"/"no"; default yes). Feedback 11 adds `"competitors"`
+        ("individual", the default, or "team") and, for teams, `"team_size"` (2 to 6, default
+        2): then `"n_archers"` is the number of teams and `"n_pass"` the arrows per archer per
+        pass `k`, with `team_size * k` dividing `total_arrows` (see `team_arrows`).
 
     Returns
     -------
     dict
-        Envelope whose data is `{"document": new document at stage 1, "passes_per_archer":
-        int, "n_passes": int}` (passes in the schedule, more than passes per archer when byes
-        are sat out), or a `validation` error, or a `state` error once the event has started.
+        Envelope whose data is `{"competitors", "document": new document at stage 1,
+        "passes_per_archer": int, "n_passes": int}` (passes in the schedule, more than passes per
+        archer when byes are sat out; per team for teams) and, for teams,
+        `"valid_arrows_per_archer"` (every `k` the total allows), or a `validation` error, or a
+        `state` error once the event has started.
     """
     if (refusal := _format_error(doc, ROUND_ROBIN)) is not None:
         return refusal
@@ -1397,6 +1633,9 @@ def apply_stage1(doc: dict, form: dict) -> dict:
         return _error(STATE, ALREADY_STARTED)
     setup_mode = form.get("setup_mode", SIMPLE)
     try:
+        competitors = _competitors_form(form)
+        team = competitors == TEAM
+        team_size = _team_size_form(form) if team else None
         n_archers = _form_int(form.get("n_archers", ""))
         total_arrows = _form_int(form.get("total_arrows", ""))
         n_pass = _form_int(form.get("n_pass", ""))
@@ -1413,9 +1652,11 @@ def apply_stage1(doc: dict, form: dict) -> dict:
             msg = f"Setup mode must be Simple or Advanced, got {setup_mode!r}."
             raise ValueError(msg)
         if n_archers < 2:
-            msg = f"Need at least 2 archers, got {n_archers}."
+            msg = f"Need at least 2 {'teams' if team else 'archers'}, got {n_archers}."
             raise ValueError(msg)
-        if total_arrows <= 0 or n_pass <= 0 or total_arrows % n_pass != 0:
+        if team:
+            _check_team_arrows(total_arrows, team_size, n_pass)
+        elif total_arrows <= 0 or n_pass <= 0 or total_arrows % n_pass != 0:
             msg = f"Arrows per pass ({n_pass}) must evenly divide total arrows ({total_arrows})."
             raise ValueError(msg)
     except ValueError as exc:
@@ -1425,6 +1666,8 @@ def apply_stage1(doc: dict, form: dict) -> dict:
     new["schema_version"] = SCHEMA_VERSION  # a version 1 event re-set up may now hold a round
     new["setup"] = {
         "stage": 1,
+        "competitors": competitors,
+        "team_size": team_size,
         "n_archers": n_archers,
         "total_arrows": total_arrows,
         "n_pass": n_pass,
@@ -1435,36 +1678,180 @@ def apply_stage1(doc: dict, form: dict) -> dict:
         "n_lookback": None,
         "start_weight": None,
     }
-    new.update(archers=[], assignment=None, scores={}, current_pass=0)
+    new = _with_entries(new, [])
+    new.update(assignment=None, scores={}, current_pass=0)
+    pass_arrows = n_pass * (team_size if team else 1)
+    data = {
+        "competitors": competitors,
+        "document": new,
+        "passes_per_archer": total_arrows // pass_arrows,
+        "n_passes": len(schedule_for(new["setup"])),
+    }
+    if team:
+        data["valid_arrows_per_archer"] = team_arrow_options(total_arrows, team_size)
+    return _ok(data)
+
+
+def _competitors_form(form: dict) -> str:
+    """Read the `competitors` of a Stage 1 form ("individual" when missing).
+
+    Parameters
+    ----------
+    form : dict
+        The Stage 1 form.
+
+    Returns
+    -------
+    str
+        "individual" or "team".
+
+    Raises
+    ------
+    ValueError
+        "Competitors must be Individuals or Teams, got ..." for anything else.
+    """
+    value = form.get("competitors", INDIVIDUAL)
+    if value not in COMPETITOR_KINDS:
+        msg = f"Competitors must be Individuals or Teams, got {value!r}."
+        raise ValueError(msg)
+    return value
+
+
+def _team_size_form(form: dict) -> int:
+    """Read the `team_size` of a Stage 1 form (the default size when missing).
+
+    Parameters
+    ----------
+    form : dict
+        The Stage 1 form.
+
+    Returns
+    -------
+    int
+        The team size, from `MIN_TEAM_SIZE` to `MAX_TEAM_SIZE`.
+
+    Raises
+    ------
+    ValueError
+        "Team size must be a whole number from 2 to 6, got ..." if it is not one.
+    """
+    raw = form.get("team_size", DEFAULT_TEAM_SIZE)
+    try:
+        size = _form_int(raw)
+    except ValueError:
+        size = 0
+    if not MIN_TEAM_SIZE <= size <= MAX_TEAM_SIZE:
+        msg = f"Team size must be a whole number from {MIN_TEAM_SIZE} to {MAX_TEAM_SIZE}, got {raw!r}."
+        raise ValueError(msg)
+    return size
+
+
+def _check_team_arrows(total_arrows: int, team_size: int, arrows: int) -> None:
+    """Check that a team pass divides the total arrows (AISpec.md 5.11, Assumption 75).
+
+    Parameters
+    ----------
+    total_arrows : int
+        Arrows the whole team shoots in the event.
+    team_size : int
+        Members per team.
+    arrows : int
+        Arrows per archer per pass `k`.
+
+    Raises
+    ------
+    ValueError
+        If `total_arrows` or `arrows` is not positive, or `team_size * arrows` does not divide
+        `total_arrows`; the message lists the `k` that would.
+    """
+    if total_arrows <= 0:
+        msg = f"Total arrows must be a positive whole number, got {total_arrows}."
+        raise ValueError(msg)
+    if arrows <= 0:
+        msg = f"Arrows per archer must be a whole number of at least 1, got {arrows}."
+        raise ValueError(msg)
+    if total_arrows % (team_size * arrows) != 0:
+        valid = team_arrow_options(total_arrows, team_size)
+        offered = ", ".join(str(k) for k in valid) if valid else "none"
+        msg = (
+            f"A team pass of {team_size} x {arrows} = {team_size * arrows} arrows must evenly divide total "
+            f"arrows ({total_arrows}). Arrows per archer that fit: {offered}."
+        )
+        raise ValueError(msg)
+
+
+def team_arrows(total_arrows: object, team_size: object) -> dict:
+    """The arrows per archer per pass a team event can use (AISpec.md 5.11; nothing is stored).
+
+    The control offers only the values of `k` with `team_size * k` dividing `total_arrows`, and
+    snaps to the nearest valid value when the total or the team size changes.
+
+    Parameters
+    ----------
+    total_arrows : object
+        Arrows the whole team shoots in the event (text or a number).
+    team_size : object
+        Members per team, 2 to 6 (text or a number).
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"valid": [k, ...] ascending (empty if none fits), "default":
+        the valid k nearest the default for this team size (3 for a pair, else 2; the smaller of
+        two equally near), or None if none is valid, "default_wanted": that default, "passes":
+        {k as text: passes per team}}`, or a `validation` error for a total that is not a
+        positive whole number or a team size outside 2 to 6.
+    """
+    try:
+        total = _form_int(total_arrows)
+        if total <= 0:
+            msg = f"Total arrows must be a positive whole number, got {total_arrows!r}."
+            raise ValueError(msg)
+        size = _team_size_form({"team_size": team_size})
+    except ValueError as exc:
+        return _error(VALIDATION, str(exc) or "Invalid input.")
+    wanted = default_team_arrows(size)
+    valid = team_arrow_options(total, size)
     return _ok(
         {
-            "document": new,
-            "passes_per_archer": total_arrows // n_pass,
-            "n_passes": len(schedule_for(new["setup"])),
+            "valid": valid,
+            "default": nearest_team_arrows(total, size, wanted),
+            "default_wanted": wanted,
+            "passes": {str(k): total // (size * k) for k in valid},
         }
     )
 
 
-def _row_error(row: int | None, field: str, message: str) -> dict:
+_NO_MEMBER = object()  # `_row_error`'s default: an individual's row has no `member`
+
+
+def _row_error(row: int | None, field: str, message: str, member: object = _NO_MEMBER) -> dict:
     """A Stage 2 validation error that also names the offending row and field.
 
     Parameters
     ----------
     row : int | None
-        0-based index of the archer row (None for the event-wide updating parameters).
+        0-based index of the archer row, or of the team (None for the event-wide updating
+        parameters).
     field : str
         The form field: "name", "bowstyle", "handicap", "distance", "face_cm", "face_type",
-        "n_lookback" or "start_weight".
+        "n_lookback", "start_weight" or, for teams, "update_handicaps".
     message : str
         The existing row-numbered message (rows are 1-based in the text).
+    member : int | None, optional
+        Teams only: the 0-based index of the member in the team, or None when the error is about
+        the team itself (its name). Left out of the error for individuals.
 
     Returns
     -------
     dict
-        `{"ok": False, "error": {"code": "validation", "message", "row", "field"}}`.
+        `{"ok": False, "error": {"code": "validation", "message", "row", "field"}}`, plus
+        `"member"` for a team.
     """
     envelope = _error(VALIDATION, message)
     envelope["error"].update(row=row, field=field)
+    if member is not _NO_MEMBER:
+        envelope["error"]["member"] = member
     return envelope
 
 
@@ -1491,10 +1878,11 @@ def stage2_info(doc: dict) -> dict:
     Returns
     -------
     dict
-        Envelope whose data is `{"n_archers": int, "setup_mode": "simple" | "advanced",
+        Envelope whose data is `{"competitors": "individual" | "team", "team_size": int | None
+        (teams), "n_archers": int (the number of teams for teams), "setup_mode": "simple" | "advanced",
         "target": {"round_name": str | None, "compound_round_name": str | None,
         "distance_label": e.g. "20 yd", "face_cm": int, "indoor": bool},
-        "default_start_weight": int (passes per archer), "default_n_lookback": int}`, or a
+        "default_start_weight": int (passes per archer or team), "default_n_lookback": int}`, or a
         `state` error before Stage 1. `round_name` is the simple-setup round's name and
         `compound_round_name` the name of the compound version Compound archers shoot (None if
         the round has none); both are None for a target set up before Feedback 8, a distance
@@ -1511,8 +1899,11 @@ def stage2_info(doc: dict) -> dict:
         names = {"round_name": target.round.name, "compound_round_name": None if twin is None else twin.name}
     else:
         names = {"round_name": None, "compound_round_name": None}
+    pass_arrows = setup["n_pass"] * (setup["team_size"] if _kind(doc) == TEAM else 1)
     return _ok(
         {
+            "competitors": _kind(doc),
+            "team_size": setup.get("team_size"),
             "n_archers": setup["n_archers"],
             "setup_mode": setup["setup_mode"],
             "target": {
@@ -1521,10 +1912,65 @@ def stage2_info(doc: dict) -> dict:
                 "face_cm": target.face_cm,
                 "indoor": target.indoor,
             },
-            "default_start_weight": setup["total_arrows"] // setup["n_pass"],
+            "default_start_weight": setup["total_arrows"] // pass_arrows,
             "default_n_lookback": DEFAULT_N_LOOKBACK,
         }
     )
+
+
+def _read_archer_row(row: dict, advanced: bool, prefix: str, fail) -> tuple[dict | None, dict | None]:
+    """Read one archer's Stage 2 fields as the Flask route `stage2_submit` did.
+
+    Parameters
+    ----------
+    row : dict
+        The form values `{"name", "bowstyle", "handicap"}`, plus `{"distance", "face_cm",
+        "face_type"}` in advanced setup (text or numbers).
+    advanced : bool
+        Whether the event uses advanced setup (each archer then needs their own target).
+    prefix : str
+        What the messages call the row: "Row 2" for an individual, "Team 1, member 2" for a team
+        member.
+    fail : Callable[[str, str], dict]
+        Builds the error envelope from a field and a message (`_row_error` with the row, and for
+        teams the member, filled in).
+
+    Returns
+    -------
+    tuple[dict | None, dict | None]
+        `(entry, None)` with `{"name", "bowstyle", "handicap" (float), "target"}`, or `(None,
+        error)` for the first problem found.
+    """
+    values = {key: _form_text(row, key) for key in ("name", "bowstyle", "handicap")}
+    missing = [key for key in ("name", "handicap", "bowstyle") if not values[key]]
+    if missing:
+        return None, fail(missing[0], f"{prefix}: name, handicap, and bowstyle are all required.")
+    if values["bowstyle"] not in {b.value for b in Bowstyle}:
+        return None, fail("bowstyle", f"{prefix}: '{values['bowstyle']}' is not a valid bowstyle.")
+    try:
+        handicap = float(values["handicap"])
+    except ValueError:
+        return None, fail("handicap", f"{prefix}: handicap must be a number.")
+    if not MIN_HANDICAP <= handicap <= MAX_HANDICAP:  # also rejects nan
+        return None, fail(
+            "handicap",
+            f"{prefix}: handicap must be between {MIN_HANDICAP} and {MAX_HANDICAP}, got {values['handicap']}.",
+        )
+    target = None
+    if advanced:
+        try:
+            parsed = TargetSetup.parse_advanced(
+                *(_form_text(row, key, strip=False) for key in ("distance", "face_cm", "face_type"))
+            )
+        except ValueError as exc:
+            field = next(f for phrase, f in _TARGET_FIELDS if phrase in str(exc))
+            return None, fail(field, f"{prefix}: {exc}")
+        target = {
+            "distance_key": parsed.distance_key,
+            "face_cm": parsed.face_cm,
+            "face_type": parsed.face_type,
+        }
+    return {"name": values["name"], "bowstyle": values["bowstyle"], "handicap": handicap, "target": target}, None
 
 
 def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
@@ -1539,12 +1985,19 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     updating and no draw: `updating` and `seed` are ignored and submitting starts the first
     match (`_start_match`).
 
+    For teams (Feedback 11, AISpec.md 5.11) each row is a team, `{"name": team name, "members":
+    [member rows as above]}` with `team_size` members, and the errors read "Team 2, member 1: ..."
+    and carry `row` (the team), `member` (0-based, None for the team name) and `field`. Team
+    names must differ, then every member's name must differ across the whole event (ignoring case
+    and outer spaces; Assumption 78), each error naming both places. Handicap updating is
+    refused for teams (Assumption 77).
+
     Parameters
     ----------
     doc : dict
         The event document; Stage 1 must be complete and the event not started.
     archers : list[dict]
-        One row per archer in entry order: `{"name", "bowstyle", "handicap"}`, plus
+        One row per archer (or team) in entry order: `{"name", "bowstyle", "handicap"}`, plus
         `{"distance", "face_cm", "face_type"}` in advanced setup (text or numbers). Missing
         rows count as empty; extra rows are ignored.
     updating : dict
@@ -1557,7 +2010,8 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     dict
         Envelope whose data is `{"document": new document at stage 2}` (for a single match,
         also status "running" and one match in `series`), or a `validation` error with `row`
-        (0-based, None for the updating parameters) and `field`, or a `state` error.
+        (0-based, None for the updating parameters), `field` and for teams `member`, or a `state`
+        error.
     """
     if doc["status"] != SETUP:
         return _error(STATE, ALREADY_STARTED)
@@ -1568,46 +2022,36 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
         return refusal
     setup = doc["setup"]
     advanced = setup["setup_mode"] == ADVANCED
+    team = _kind(doc) == TEAM
     rows = archers if isinstance(archers, list) else []
     entries = []
     for i in range(2 if single_match else setup["n_archers"]):
         row = rows[i] if i < len(rows) and isinstance(rows[i], dict) else {}
-        values = {key: _form_text(row, key) for key in ("name", "bowstyle", "handicap")}
-        missing = [key for key in ("name", "handicap", "bowstyle") if not values[key]]
-        if missing:
-            return _row_error(i, missing[0], f"Row {i + 1}: name, handicap, and bowstyle are all required.")
-        if values["bowstyle"] not in {b.value for b in Bowstyle}:
-            return _row_error(i, "bowstyle", f"Row {i + 1}: '{values['bowstyle']}' is not a valid bowstyle.")
-        try:
-            handicap = float(values["handicap"])
-        except ValueError:
-            return _row_error(i, "handicap", f"Row {i + 1}: handicap must be a number.")
-        if not MIN_HANDICAP <= handicap <= MAX_HANDICAP:  # also rejects nan
-            return _row_error(
-                i,
-                "handicap",
-                f"Row {i + 1}: handicap must be between {MIN_HANDICAP} and {MAX_HANDICAP}, "
-                f"got {values['handicap']}.",
+        if not team:
+            entry, failure = _read_archer_row(row, advanced, f"Row {i + 1}", lambda f, m, i=i: _row_error(i, f, m))
+            if failure is not None:
+                return failure
+            entries.append(entry)
+            continue
+        team_name = _form_text(row, "name")
+        if not team_name:
+            return _row_error(i, "name", f"Team {i + 1}: a team name is required.", None)
+        member_rows = row.get("members") if isinstance(row.get("members"), list) else []
+        members = []
+        for j in range(setup["team_size"]):
+            member_row = member_rows[j] if j < len(member_rows) and isinstance(member_rows[j], dict) else {}
+            entry, failure = _read_archer_row(
+                member_row,
+                advanced,
+                f"Team {i + 1}, member {j + 1}",
+                lambda f, m, i=i, j=j: _row_error(i, f, m, j),
             )
-        target = None
-        if advanced:
-            try:
-                parsed = TargetSetup.parse_advanced(
-                    *(_form_text(row, key, strip=False) for key in ("distance", "face_cm", "face_type"))
-                )
-            except ValueError as exc:
-                field = next(f for phrase, f in _TARGET_FIELDS if phrase in str(exc))
-                return _row_error(i, field, f"Row {i + 1}: {exc}")
-            target = {
-                "distance_key": parsed.distance_key,
-                "face_cm": parsed.face_cm,
-                "face_type": parsed.face_type,
-            }
-        entries.append(
-            {"name": values["name"], "bowstyle": values["bowstyle"], "handicap": handicap, "target": target}
-        )
+            if failure is not None:
+                return failure
+            members.append(entry)
+        entries.append({"name": team_name, "members": members})
 
-    if (refusal := _repeated_name_error(entries)) is not None:
+    if (refusal := (_repeated_team_error(entries) if team else _repeated_name_error(entries))) is not None:
         return refusal
 
     if single_match:
@@ -1615,6 +2059,8 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
 
     updating = updating if isinstance(updating, dict) else {}
     update = advanced and updating.get("update_handicaps") in (True, "yes")
+    if team and updating.get("update_handicaps") in (True, "yes"):
+        return _row_error(None, "update_handicaps", "Handicaps cannot be updated in a team event.")
     n_lookback = start_weight = None
     if update:
         try:
@@ -1628,10 +2074,56 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
 
     new = copy.deepcopy(doc)
     new["setup"].update(stage=2, update_handicaps=update, n_lookback=n_lookback, start_weight=start_weight)
-    new["archers"] = entries
+    new[_entry_key(setup)] = entries
     new["assignment"] = draw_assignment(schedule_for(setup), len(entries), random.Random(seed))
     new.update(scores={}, current_pass=0)
     return _ok({"document": new})
+
+
+def _repeated_team_error(teams: list[dict]) -> dict | None:
+    """The Stage 2 error for the first team or member name that repeats an earlier one, if any.
+
+    Parameters
+    ----------
+    teams : list[dict]
+        The checked teams in row order, `{"name", "members": [{"name", ...}]}`.
+
+    Returns
+    -------
+    dict | None
+        A `validation` error for the later team (row, member None, field "name") if two team
+        names are equal ignoring case; else for the later member (row, member, field "name") if
+        two member names are equal anywhere in the event, naming both places (1-based); else None.
+    """
+    first_team: dict[str, int] = {}
+    for i, team in enumerate(teams):
+        key = team["name"].casefold()
+        if key in first_team:
+            j = first_team[key]
+            return _row_error(
+                i,
+                "name",
+                f"Teams {j + 1} and {i + 1} have the same name ('{team['name']}'). Use names that "
+                "tell the teams apart, e.g. 'Reds A' and 'Reds B'.",
+                None,
+            )
+        first_team[key] = i
+    first_member: dict[str, tuple[int, int]] = {}
+    for i, team in enumerate(teams):
+        for j, member in enumerate(team["members"]):
+            key = member["name"].casefold()
+            if key in first_member:
+                a, b = first_member[key]
+                return _row_error(
+                    i,
+                    "name",
+                    f"Team {a + 1}, member {b + 1} and Team {i + 1}, member {j + 1} have the same name "
+                    f"('{member['name']}'). Every archer in the event needs a different name, e.g. "
+                    "'Alex W' and 'Alex T'.",
+                    j,
+                )
+            first_member[key] = (i, j)
+    return None
 
 
 def _repeated_name_error(entries: list[dict]) -> dict | None:
@@ -1690,7 +2182,7 @@ def redraw(doc: dict, seed: int) -> dict:
         return refusal
     new = copy.deepcopy(doc)
     new["assignment"] = draw_assignment(
-        schedule_for(doc["setup"]), len(doc["archers"]), random.Random(seed), doc["assignment"]
+        schedule_for(doc["setup"]), len(doc[_entry_key(doc["setup"])]), random.Random(seed), doc["assignment"]
     )
     return _ok({"document": new})
 
@@ -1706,17 +2198,31 @@ def pairings(doc: dict) -> dict:
     Returns
     -------
     dict
-        Envelope whose data is `{"passes": [{"pass_number": int, "matches": [{"a": name, "b":
-        name | None (a bye: shoots alone)}], "sitting_out": [names]}], "started": bool}`, or a
-        `state` error.
+        Envelope whose data is `{"competitors", "passes": [{"pass_number": int, "matches": [{"a":
+        name, "b": name | None (a bye: shoots alone)}], "sitting_out": [names]}], "started": bool,
+        "members": [...]}` (names are team names for teams; `members` is present for teams only:
+        per schedule position, `[{"name", "handicap" (text)}]` of that team), or a `state` error.
     """
     if (refusal := _format_error(doc, ROUND_ROBIN)) is not None:
         return refusal
     if doc["setup"]["stage"] < 2:
         return _error(STATE, STAGE2_FIRST)
-    names = [doc["archers"][i]["name"] for i in doc["assignment"]]
+    entries = doc[_entry_key(doc["setup"])]
+    names = [entries[i]["name"] for i in doc["assignment"]]
+    members = (
+        {
+            "members": [
+                [{"name": m["name"], "handicap": f"{m['handicap']:g}"} for m in entries[i]["members"]]
+                for i in doc["assignment"]
+            ]
+        }
+        if _kind(doc) == TEAM
+        else {}
+    )
     return _ok(
         {
+            "competitors": _kind(doc),
+            **members,
             "passes": [
                 {
                     "pass_number": i + 1,
@@ -1837,8 +2343,9 @@ def overview(doc: dict) -> dict:
     Returns
     -------
     dict
-        Envelope whose data has `pass_index`, `pass_number`, `n_passes`, `n_pass` (arrows per
-        pass), `matches` (per match: `index`, `names` (one for a bye), `bye`, `scored`, and the
+        Envelope whose data has `competitors`, `pass_index`, `pass_number`, `n_passes`, `n_pass`
+        (arrows per pass: a team's whole pass for teams, with `team_size` and `arrows_per_archer`
+        added), `matches` (per match: `index`, `names` (one for a bye), `bye`, `scored`, and the
         text `score` ("100 - 98"), `percentiles` ("52.1% - 48.0%") and `winner` (a name),
         each "-" while unscored; `winner` is "-" for a bye), `sitting_out` (names),
         `scored_count`, `match_count`, `pass_complete`, `is_last` and `event_complete`; or a
@@ -1867,12 +2374,17 @@ def overview(doc: dict) -> dict:
                 "winner": winner,
             }
         )
+    team_sizes = (
+        {"team_size": event.team_size, "arrows_per_archer": event.n_pass} if event.is_team_event else {}
+    )
     return _ok(
         {
+            "competitors": _kind(doc),
             "pass_index": idx,
             "pass_number": idx + 1,
             "n_passes": len(event.schedule),
-            "n_pass": event.n_pass,
+            "n_pass": event.pass_arrows,
+            **team_sizes,
             "matches": matches,
             "sitting_out": [event.archers[p].name for p in event.schedule[idx].sitting_out],
             "scored_count": sum(m["scored"] for m in matches),
@@ -1882,6 +2394,17 @@ def overview(doc: dict) -> dict:
             "event_complete": event.is_complete,
         }
     )
+
+
+def _members_view(event: Event, position: int) -> dict:
+    """A team's members for a view: `{"members": [{"name", "handicap" (text, as entered)}]}`; empty for an archer."""
+    if not event.is_team_event:
+        return {}
+    return {
+        "members": [
+            {"name": m.name, "handicap": f"{m.handicap:g}"} for m in event.archers[position].members
+        ]
+    }
 
 
 def _match_view(event: Event, match_index: int) -> dict:
@@ -1898,8 +2421,10 @@ def _match_view(event: Event, match_index: int) -> dict:
     -------
     dict
         `pass_index`, `pass_number`, `n_passes`, `match_index`, `bye`, `archers` (per archer
-        in match order: `position`, `name`, `max_score`, saved `score` or None), `scored`,
-        `rows` (the "This pass" table: `outputs.PassTableRow` fields as text),
+        or team in match order: `position`, `name`, `max_score`, saved `score` or None, and for
+        a team `members`, `[{"name", "handicap" (text)}]`), `scored`,
+        `rows` (the "This pass" table: `outputs.PassTableRow` fields as text; a team's rows have
+        no handicap fields),
         `show_start_handicap` (handicaps are updated), `decided_by_closest` (the saved result
         was decided by the tie-break, so the control stays shown), `closest` (the position it
         was decided for, or None), `next_unscored_match` (the next unscored match after this
@@ -1923,6 +2448,7 @@ def _match_view(event: Event, match_index: int) -> dict:
                 "name": event.archers[p].name,
                 "max_score": event.max_score_for(p),
                 "score": saved.get(p),
+                **_members_view(event, p),
             }
             for p in (a, b)
             if p is not None
@@ -1951,14 +2477,15 @@ def match(doc: dict, match_index: int) -> dict:
     Returns
     -------
     dict
-        Envelope whose data is the match view, or a `state` or `validation` error.
+        Envelope whose data is the match view with `competitors` first, or a `state` or
+        `validation` error.
     """
     if (refusal := _not_started(doc)) is not None:
         return refusal
     event = rebuild_event(doc)
     if (refusal := _match_index_error(event, match_index)) is not None:
         return refusal
-    return _ok(_match_view(event, match_index))
+    return _ok(_with_kind(doc, _match_view(event, match_index)))
 
 
 def record_match(doc: dict, match_index: int, scores: dict, closest: int | None = None) -> dict:
@@ -1984,7 +2511,8 @@ def record_match(doc: dict, match_index: int, scores: dict, closest: int | None 
     Returns
     -------
     dict
-        Envelope whose data is `{"document": new document, "match": the match view}`; or a
+        Envelope whose data is `{"competitors", "document": new document, "match": the match
+        view}`; or a
         `tiebreak_required` error (the scores tie and `closest` is None); or a `validation`
         error (a score that is not a number or out of range, or `closest` not in the match);
         or a `state` error.
@@ -2001,7 +2529,8 @@ def record_match(doc: dict, match_index: int, scores: dict, closest: int | None 
         chosen = None
         if len(archers) == 2 and closest is not None:
             if closest not in archers or type(closest) is not int:
-                msg = "The archer closest to the middle must be one of the two in this match."
+                what = "team" if event.is_team_event else "archer"
+                msg = f"The {what} closest to the middle must be one of the two in this match."
                 raise ValueError(msg)
             chosen = closest
         values = {}
@@ -2013,7 +2542,7 @@ def record_match(doc: dict, match_index: int, scores: dict, closest: int | None 
                 raise ValueError(msg) from None
         results = event.record_match(values, closest=chosen)
     except stats.TieBreakRequired:
-        return _error(TIEBREAK_REQUIRED, TIEBREAK_MESSAGE)
+        return _error(TIEBREAK_REQUIRED, TEAM_TIEBREAK_MESSAGE if event.is_team_event else TIEBREAK_MESSAGE)
     except ValueError as exc:
         return _error(VALIDATION, str(exc))
 
@@ -2023,7 +2552,7 @@ def record_match(doc: dict, match_index: int, scores: dict, closest: int | None 
         "closest": chosen if results[0].decided_by == "closest" else None,
     }
     new["status"] = COMPLETE if event.is_complete else RUNNING
-    return _ok({"document": new, "match": _match_view(event, match_index)})
+    return _ok({"competitors": _kind(doc), "document": new, "match": _match_view(event, match_index)})
 
 
 def advance(doc: dict) -> dict:
@@ -2053,6 +2582,33 @@ def advance(doc: dict) -> dict:
     return _ok({"document": new})
 
 
+def _leaderboard_view(row: outputs.LeaderboardRow | outputs.TeamLeaderboardRow) -> dict:
+    """One leaderboard row as the text to show (a team's has no handicap fields).
+
+    Parameters
+    ----------
+    row : h2h.outputs.LeaderboardRow | h2h.outputs.TeamLeaderboardRow
+        The row.
+
+    Returns
+    -------
+    dict
+        `archer_index`, `rank`, `name`, `points`, `passes_decided` and, for an archer,
+        `starting_handicap` and `to_date_handicap`.
+    """
+    view = {
+        "archer_index": row.archer_index,
+        "rank": str(row.rank),
+        "name": row.name,
+        "points": str(row.points),
+        "passes_decided": str(row.passes_decided),
+    }
+    if isinstance(row, outputs.LeaderboardRow):
+        view["starting_handicap"] = f"{row.starting_handicap:g}"
+        view["to_date_handicap"] = _one_place(row.to_date_handicap)
+    return view
+
+
 def results(doc: dict) -> dict:
     """The Results view: leaderboard, pairwise results and the per-pass tables.
 
@@ -2064,9 +2620,9 @@ def results(doc: dict) -> dict:
     Returns
     -------
     dict
-        Envelope whose data has `leaderboard` (per row: `archer_index` and the text `rank`,
-        `name`, `points`, `passes_decided`, `starting_handicap` (as entered),
-        `to_date_handicap` (one place or "-")), `pairwise` (per pair: `archer_a`, `archer_b`,
+        Envelope whose data has `competitors`, `leaderboard` (per row: `archer_index` and the text
+        `rank`, `name`, `points`, `passes_decided`, `starting_handicap` (as entered),
+        `to_date_handicap` (one place or "-"); a team's rows have no handicap fields), `pairwise` (per pair: `archer_a`, `archer_b`,
         `name_a`, `name_b`, text `wins_a`, `wins_b`, `draw` and `result` ("Draw" or
         "<name> wins")), `passes` (each pass with any scored match: `pass_index`,
         `pass_number`, `groups`, one list of pass-table rows per scored match), and
@@ -2102,18 +2658,8 @@ def results(doc: dict) -> dict:
             passes.append({"pass_index": idx, "pass_number": idx + 1, "groups": groups})
     return _ok(
         {
-            "leaderboard": [
-                {
-                    "archer_index": row.archer_index,
-                    "rank": str(row.rank),
-                    "name": row.name,
-                    "points": str(row.points),
-                    "passes_decided": str(row.passes_decided),
-                    "starting_handicap": f"{row.starting_handicap:g}",
-                    "to_date_handicap": _one_place(row.to_date_handicap),
-                }
-                for row in outputs.leaderboard(event)
-            ],
+            "competitors": _kind(doc),
+            "leaderboard": [_leaderboard_view(row) for row in outputs.leaderboard(event)],
             "pairwise": pairwise,
             "passes": passes,
             "completed_passes": len(event.completed_passes),
@@ -2136,12 +2682,14 @@ def archer_results(doc: dict) -> dict:
     Returns
     -------
     dict
-        Envelope whose data has `sections` (per archer: `archer_index`, `name`, and the text
-        `total_score`, `starting_handicap`, `to_date_handicap`, `rows` (`pass_number`,
+        Envelope whose data has `competitors`, `sections` (per archer: `archer_index`, `name`, and
+        the text `total_score`, `starting_handicap`, `to_date_handicap`, `rows` (`pass_number`,
         `opponent` ("bye" for a bye), `score`, `percentile` ("59.8%"), `start_handicap`,
         `handicap`) and `average` (`score`, `percentile`, `start_handicap`, `handicap`, or None
         with no rows)), and `completed_passes`, `n_passes`, `show_start_handicap`; or a `state`
-        error.
+        error. A team's section (the team results) has `archer_index`, `name`, `members`
+        (`[{"name", "handicap" (as entered)}]`), `total_score`, `arrows_shot`, `rows` and
+        `average` without any handicap fields.
     """
     if (refusal := _not_started(doc)) is not None:
         return refusal
@@ -2149,6 +2697,29 @@ def archer_results(doc: dict) -> dict:
     sections = []
     for section in outputs.archer_results(event):
         averages = section.averages
+        if event.is_team_event:
+            sections.append(
+                {
+                    "archer_index": section.archer_index,
+                    "name": section.name,
+                    "members": [{"name": name, "handicap": f"{handicap:g}"} for name, handicap in section.members],
+                    "total_score": str(section.total_score),
+                    "arrows_shot": str(section.arrows_shot),
+                    "rows": [
+                        {
+                            "pass_number": str(row.pass_number),
+                            "opponent": row.opponent,
+                            "score": str(row.score),
+                            "percentile": f"{row.percentile * 100:.1f}%",
+                        }
+                        for row in section.rows
+                    ],
+                    "average": None
+                    if averages is None
+                    else {"score": f"{averages.score:.1f}", "percentile": f"{averages.percentile * 100:.1f}%"},
+                }
+            )
+            continue
         sections.append(
             {
                 "archer_index": section.archer_index,
@@ -2179,6 +2750,7 @@ def archer_results(doc: dict) -> dict:
         )
     return _ok(
         {
+            "competitors": _kind(doc),
             "sections": sections,
             "completed_passes": len(event.completed_passes),
             "n_passes": len(event.schedule),
@@ -2208,7 +2780,8 @@ def pair_chart(doc: dict, a: int, b: int) -> dict:
     event = rebuild_event(doc)
     n = len(event.archers)
     if type(a) is not int or type(b) is not int or not (0 <= a < n and 0 <= b < n) or a == b:
-        return _error(VALIDATION, f"Choose two different archers from 0 to {n - 1}.")
+        what = "teams" if event.is_team_event else "archers"
+        return _error(VALIDATION, f"Choose two different {what} from 0 to {n - 1}.")
     return _ok(chart_data.build_pair_chart_data(event, a, b))
 
 
@@ -2235,7 +2808,8 @@ def export(doc: dict, kind: str, now_iso: str) -> dict:
     dict
         Envelope whose data is `{"filename", "mime_type", "encoding": "utf-8" | "base64",
         "content"}` (CSV text, or the PDF bytes in base64), with the Flask app's file names
-        (e.g. "leaderboard_20261004-153012.csv"); or a `validation` or `state` error (a state error
+        (e.g. "leaderboard_20261004-153012.csv"; "team-results_<stamp>.csv" for the team results
+        CSV, kind "archer_results_csv"); or a `validation` or `state` error (a state error
         too for an export kind of the other format).
     """
     expected = SINGLE_MATCH if kind in MATCH_EXPORT_KINDS else ROUND_ROBIN
@@ -2266,7 +2840,8 @@ def export(doc: dict, kind: str, now_iso: str) -> dict:
     if kind == "leaderboard_csv":
         name, mime, content = f"leaderboard_{stamp}.csv", "text/csv", exports.leaderboard_csv(event, now)
     elif kind == "archer_results_csv":
-        name, mime, content = f"archer-results_{stamp}.csv", "text/csv", exports.archer_results_csv(event, now)
+        prefix = "team-results" if event.is_team_event else "archer-results"
+        name, mime, content = f"{prefix}_{stamp}.csv", "text/csv", exports.archer_results_csv(event, now)
     elif kind == "results_pdf":
         pdf = exports.results_pdf(event, now)
         return _ok(
@@ -2365,13 +2940,15 @@ def apply_match_setup(doc: dict, form: dict) -> dict:
         "n_ends" (cumulative)}` (text or numbers, each 1 to 30), `"setup_mode"` ("simple" or
         "advanced"; default simple) and `"round"` (an archeryutils codename from
         `options()["rounds"]`, simple setup). Fields of the other system are ignored. In advanced
-        setup the shared target is not read and the last simple choice is kept.
+        setup the shared target is not read and the last simple choice is kept. Feedback 11 adds
+        `"competitors"` ("individual", the default, or "team") and, for teams, `"team_size"` (2 to
+        6, default 2); `"arrows_per_end"` is then per archer (`options()["match"]["team_defaults"]`).
 
     Returns
     -------
     dict
-        Envelope whose data is `{"document": new document at stage 1}` (competitors and series
-        cleared), or a `validation` error (the first problem found, with the core's message), or a
+        Envelope whose data is `{"competitors", "document": new document at stage 1}` (competitors
+        and series cleared), or a `validation` error (the first problem found, with the core's message), or a
         `state` error for a round robin document or once the match has started.
     """
     if (refusal := _format_error(doc, SINGLE_MATCH)) is not None:
@@ -2380,6 +2957,8 @@ def apply_match_setup(doc: dict, form: dict) -> dict:
         return _error(STATE, ALREADY_STARTED)
     setup_mode = form.get("setup_mode", SIMPLE)
     try:
+        competitors = _competitors_form(form)
+        team_size = _team_size_form(form) if competitors == TEAM else None
         system = form.get("system")
         if system not in (SETS, CUMULATIVE):
             msg = "Choose a scoring system: the set system or the cumulative system."
@@ -2406,9 +2985,17 @@ def apply_match_setup(doc: dict, form: dict) -> dict:
     except ValueError as exc:
         return _error(VALIDATION, str(exc) or "Invalid input.")
     new = copy.deepcopy(doc)
-    new["setup"] = {"stage": 1, "setup_mode": setup_mode, "target": target, "match": settings.as_dict()}
-    new.update(archers=[], series=[])
-    return _ok({"document": new})
+    new["setup"] = {
+        "stage": 1,
+        "competitors": competitors,
+        "team_size": team_size,
+        "setup_mode": setup_mode,
+        "target": target,
+        "match": settings.as_dict(),
+    }
+    new = _with_entries(new, [])
+    new["series"] = []
+    return _ok({"competitors": competitors, "document": new})
 
 
 def _start_match(doc: dict, entries: list[dict]) -> dict:
@@ -2430,7 +3017,7 @@ def _start_match(doc: dict, entries: list[dict]) -> dict:
     """
     new = copy.deepcopy(doc)
     new["setup"]["stage"] = 2
-    new["archers"] = entries
+    new[_entry_key(doc["setup"])] = entries
     new["series"] = [{"handicap_mode": START, "ends": [], "shoot_off": None}]
     new["status"] = RUNNING
     try:
@@ -2485,11 +3072,14 @@ def _rematch_view(series: Series) -> dict:
         `{"available": bool (the latest match is decided), "modes": ["same", "updated"] or [],
         "handicaps": {"same": [text, text], "updated": [text, text]} or None}`: the handicaps
         each mode would give, as shown (`handicap_used_text`). "updated" is offered to
-        individuals only (all that exist so far).
+        individuals only: for teams `modes` is ["same"] and `handicaps` is None (no handicaps are
+        shown for teams, AISpec.md 5.11).
     """
     match = series.current
     if not match.is_decided:
         return {"available": False, "modes": [], "handicaps": None}
+    if match.is_team:
+        return {"available": True, "modes": [SAME], "handicaps": None}
     return {
         "available": True,
         "modes": list(REMATCH_MODES),
@@ -2516,7 +3106,8 @@ def _single_match_view(series: Series, match_index: int) -> dict:
         `match_index`, `match_number`, `n_matches`, `is_current` (the latest, the only one that
         can be changed), `handicap_mode`, `settings` (`system`, `arrows_per_end`,
         `set_points_to_win`, `n_ends`), `end_name` ("Set" or "End"), `competitors` (per
-        competitor: `position`, `name`, `handicap` as shown, `max_end_score`, `max_shoot_off_score`),
+        competitor: `position`, `name`, `handicap` as shown, `max_end_score`, `max_shoot_off_score`;
+        a team has `members` (`[{"name", "handicap"}]`) instead of `handicap`),
         `rows` (`h2h.match_outputs.MatchRow` fields as text: `number`, `label`, `scores`,
         `percentiles`, `running` (set points or running totals), `points`, `winner`,
         `decided_by`), `set_points` ([int, int] in the set system, else None), `next_entry`
@@ -2524,7 +3115,7 @@ def _single_match_view(series: Series, match_index: int) -> dict:
         index of the latest set or end, which can be corrected, or None), `shoot_off_due`,
         `shoot_off` (`ShootOffRow` fields, or None), `shoot_off_correctable`, `decided`,
         `winner` (0, 1 or None), `decided_by` ("sets", "total percentile", "total score" or
-        "shoot-off"), `result_line` and `match_handicaps` (text, "-" for none).
+        "shoot-off"), `result_line` and `match_handicaps` (text, "-" for none; None for teams).
     """
     match = series.matches[match_index]
     state = match.state()
@@ -2544,7 +3135,11 @@ def _single_match_view(series: Series, match_index: int) -> dict:
             {
                 "position": i,
                 "name": match.archers[i].name,
-                "handicap": match_outputs.handicap_used_text(match.handicaps[i]),
+                **(
+                    {"members": [{"name": m.name, "handicap": f"{m.handicap:g}"} for m in match.archers[i].members]}
+                    if match.is_team
+                    else {"handicap": match_outputs.handicap_used_text(match.handicaps[i])}
+                ),
                 "max_end_score": match.max_end_score(i),
                 "max_shoot_off_score": match.max_arrow(i),
             }
@@ -2565,8 +3160,13 @@ def _single_match_view(series: Series, match_index: int) -> dict:
         "winner": state.winner,
         "decided_by": state.decided_by,
         "result_line": match_outputs.result_line(match),
-        "match_handicaps": match_outputs.match_handicap_texts(match),
+        "match_handicaps": None if match.is_team else match_outputs.match_handicap_texts(match),
     }
+
+
+def _series_kind(series: Series) -> str:
+    """str: "team" or "individual", what a series' competitors are."""
+    return TEAM if series.current.is_team else INDIVIDUAL
 
 
 def _current_view(series: Series) -> dict:
@@ -2580,10 +3180,11 @@ def _current_view(series: Series) -> dict:
     Returns
     -------
     dict
-        `{"match": _single_match_view of the latest match, "tally": _tally_view, "rematch":
-        _rematch_view}`.
+        `{"competitors", "match": _single_match_view of the latest match, "tally": _tally_view,
+        "rematch": _rematch_view}`.
     """
     return {
+        "competitors": _series_kind(series),
         "match": _single_match_view(series, len(series.matches) - 1),
         "tally": _tally_view(series),
         "rematch": _rematch_view(series),
@@ -2601,8 +3202,8 @@ def single_match(doc: dict) -> dict:
     Returns
     -------
     dict
-        Envelope whose data is `{"match": see _single_match_view, "tally": {"wins", "text"},
-        "rematch": {"available", "modes", "handicaps"}}`, or a `state` error.
+        Envelope whose data is `{"competitors", "match": see _single_match_view, "tally":
+        {"wins", "text"}, "rematch": {"available", "modes", "handicaps"}}`, or a `state` error.
     """
     if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
         return refusal
@@ -2776,14 +3377,15 @@ def series_results(doc: dict) -> dict:
     Returns
     -------
     dict
-        Envelope whose data is `{"tally": {"wins", "text"}, "matches": [_single_match_view of
-        each match, oldest first]}`, or a `state` error.
+        Envelope whose data is `{"competitors", "tally": {"wins", "text"}, "matches":
+        [_single_match_view of each match, oldest first]}`, or a `state` error.
     """
     if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
         return refusal
     series = rebuild_series(doc)
     return _ok(
         {
+            "competitors": _series_kind(series),
             "tally": _tally_view(series),
             "matches": [_single_match_view(series, k) for k in range(len(series.matches))],
         }
@@ -2841,6 +3443,7 @@ _COMMANDS = {
     "rematch": rematch,
     "series_results": series_results,
     "match_chart": match_chart,
+    "team_arrows": team_arrows,
 }
 
 

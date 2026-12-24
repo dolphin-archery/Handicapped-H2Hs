@@ -4562,3 +4562,60 @@ Spec discrepancies and assumptions:
   sides (4-4 for first to 5), exactly as for archers (5-5 for first to 6), the existing `match_play` rule.
   The `ValueError` for `updated` is a `validation` error in the bridge, not `state`: it is a choice never offered
   to teams, not a state the match is in.
+## Task 86: Bridge: team documents (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed (`h2h/bridge.py`): schema version 4. `setup.competitors` ("individual" | "team") and `setup.team_size`
+  (2 to 6, else null) in both formats; a team document stores `teams: [{"name", "members": [archer entry, ...]}]` in
+  place of `archers` (same position in the document); in a team round robin `setup.n_archers` is the number of teams
+  and `setup.n_pass` the arrows per archer per pass `k` (`team_size * k` must divide `total_arrows`; `schedule_for`
+  uses the team pass). `validate_document` migrates version 1, 2 and 3 documents to 4 as individuals with nothing else
+  changed, and checks team documents (size, member counts, no updating for teams). `rebuild_event`/`rebuild_series`
+  build `Team`s through `_entered`.
+- Commands. `apply_stage1(doc, form)`: form also takes `competitors` ("individual" default | "team") and `team_size`
+  (default 2); for teams `n_archers` is the number of teams and `n_pass` is `k`. Data gains `competitors` and, for
+  teams, `valid_arrows_per_archer`. New `team_arrows(total_arrows, team_size)` returns `{"valid": [k...], "default":
+  nearest valid k to the default (smaller on a tie) | null, "default_wanted": 3 for a pair else 2, "passes": {k:
+  passes per team}}`. `options()` gains `competitors`, `teams` (`min_size`, `max_size`, `default_size`,
+  `default_arrows`) and `match.team_defaults` (2 / 5 / 4). `apply_match_setup(doc, form)`: form takes `competitors` and
+  `team_size`; data is `{"competitors", "document"}`. `apply_stage2(doc, archers, updating, seed)`: for teams each
+  row is `{"name": team, "members": [member rows]}`; errors carry `row` (team), `member` (0-based, null for the team
+  name) and `field`, with messages "Team 2, member 1: ..." / "Team 2: a team name is required." / "Teams 1 and 3 have
+  the same name ('x'). ..." / "Team 1, member 1 and Team 3, member 2 have the same name ('x'). ..."; updating is refused
+  (`field` "update_handicaps"). An individual's errors are unchanged (no `member` key). Every view command
+  (`stage2_info`, `pairings`, `overview`, `match`, `record_match`, `results`, `archer_results`, `single_match`,
+  `record_end`, `record_shoot_off`, `rematch`, `series_results`) reports `competitors` at the top level of its data
+  ("competitors" inside a single match view is still the list of the two competitors). Chart payloads do not carry
+  it (the legend already names a team's members' handicaps). Team views: no `starting_handicap`, `to_date_handicap`,
+  `start_handicap`, `handicap` fields; pass table rows are `{archer, score, percentile, winner}`; match view archers
+  and single match competitors carry `members: [{"name", "handicap"}]`; `archer_results` sections are `{archer_index,
+  name, members, total_score, arrows_shot, rows, average}`; `overview.n_pass` is the team's whole pass with
+  `team_size` and `arrows_per_archer` added; `pairings` adds `members` per schedule position; team single match
+  `match_handicaps` is null and `rematch.modes` is ["same"] with `handicaps` null; `rematch("updated")` for teams is a
+  `validation` error; a tie says "Tick which team's arrow was closest to the middle". Exports: the same kinds;
+  the team results CSV is named `team-results_<stamp>.csv`.
+- Tests: `tests/test_bridge_teams.py` (48): `team_arrows`, Stage 1 (size 1 or 7, a `k` that does not divide, one
+  team, bad competitors), Stage 2 row/member/field errors and repeated team and member names, advanced targets, a
+  team round robin replayed from its document equal to an `Event` built directly, views without handicaps, ties,
+  exports, document validation, team single match (replay equals the model, 4-4 shoot-off, `updated` refused, `same`
+  rematch, exports without handicaps). New bridge fixtures `team_round_robin.json` and `team_single_match.json`
+  (every scenario list updated; `team_arrows` is covered) and a `team` and `team_match` output in the Pyodide gate
+  (`scenario.py`; golden regenerated: insertions only, 940 floats compared).
+- Intended changes to existing tests and fixtures: every committed fixture changed only by `schema_version` 3 -> 4, the
+  two new `setup` keys, and the new `competitors` key in view results (`calculator.json` also by the new `options()`
+  keys). Regenerated with `uv run python -m tests.bridge_fixtures`. `tests/test_bridge.py`: the document helper and
+  `SIMPLE_SETUP` are version 4 with the new keys; the version 1 and 2 migration tests expect version 4 (input without
+  the keys); a version 3 migration test added; "schema version 4 is not supported" became 5; `stage2_info` expects the
+  new keys; the round trip test also calls `team_arrows`. `tests/test_bridge_single_match.py`: schema 4, the setup
+  keys, `options()` keys, `single_match(doc)` including `competitors`. `tests/test_bridge_fixtures.py`: the single
+  match skip list includes `team_single_match`.
+- Verification: `uv run python -m pytest`: 1201 passed. `npm run gate`: GATE PASSED (940 floats). `npm test` (Vitest): 116
+  passed (the two new fixtures replay through Pyodide). `npm run typecheck`, `npm run lint`, `npm run format:check`
+  clean. Playwright not run.
+- Spec discrepancies and assumptions: UISpec 5.4 does not list `team_arrows` (added so the UI can offer only valid
+  `k` before Stage 1 is submitted; its `valid` list is also returned by `apply_stage1`). UISpec 5.2 says a team document
+  has `n_pass` holding `k`: `n_archers` keeps meaning "number of competitors" (teams). `competitors` is a top-level data
+  key on views, not on chart payloads. The file name of the team results CSV changed to `team-results_...` (the kind
+  stays `archer_results_csv`). Team names and member names are compared case-insensitively after trimming, as
+  archer names (Assumption 61); a team name may equal a member name. `validate_document` does not re-check name
+  distinctness (it never did for archers). `web/src/engine/types.ts` still lacks all of Feedbacks 10 and 11: the UI
+  agent's task.
