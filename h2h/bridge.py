@@ -132,6 +132,7 @@ from .single_match import (
     TEAM_DEFAULT_ARROWS_PER_END,
     TEAM_DEFAULT_N_ENDS,
     TEAM_DEFAULT_SET_POINTS_TO_WIN,
+    TEAM_SHOOT_OFF_TIE_MESSAGE,
     MatchSettings,
     MatchStateError,
     Series,
@@ -3486,8 +3487,9 @@ def record_shoot_off(doc: dict, scores: dict, closest: int | None = None) -> dic
     -------
     dict
         Envelope whose data is `{"document", "match", "tally", "rematch"}`; or a
-        `tiebreak_required` error (percentile and score tie and `closest` is None); or a
-        `validation` error; or a `state` error (no shoot-off is due).
+        `tiebreak_required` error (percentile and score tie and `closest` is None; its message
+        says "team" for a team match); or a `validation` error; or a `state` error (no
+        shoot-off is due).
     """
     if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
         return refusal
@@ -3495,7 +3497,8 @@ def record_shoot_off(doc: dict, scores: dict, closest: int | None = None) -> dic
     try:
         series.current.record_shoot_off(_score_pair(series, scores, "shoot-off score"), closest)
     except stats.TieBreakRequired:
-        return _error(TIEBREAK_REQUIRED, SHOOT_OFF_TIE_MESSAGE)
+        message = TEAM_SHOOT_OFF_TIE_MESSAGE if series.current.is_team else SHOOT_OFF_TIE_MESSAGE
+        return _error(TIEBREAK_REQUIRED, message)
     except MatchStateError as exc:
         return _error(STATE, str(exc))
     except ValueError as exc:

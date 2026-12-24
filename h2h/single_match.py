@@ -52,6 +52,11 @@ SHOOT_OFF_TIE_MESSAGE = (
     "Percentile and score are tied. Tick which competitor's arrow was closest "
     "to the middle, then save again."
 )
+# AISpec 5.11: team events use team wording throughout.
+TEAM_SHOOT_OFF_TIE_MESSAGE = (
+    "Percentile and score are tied. Tick which team's arrow was closest "
+    "to the middle, then save again."
+)
 
 
 class MatchStateError(ValueError):

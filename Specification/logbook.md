@@ -5078,3 +5078,20 @@ Issues and notes
 
 Assumptions
 - The mode list is described by what the owner sees in the app (Simple picks one standard round for everyone; Advanced gives per-archer targets and the handicap-updating options), checked against Stage 1 and Stage 2.
+
+## Team single match tie-break wording (2026-12-24) - DONE
+
+What changed
+- `h2h/single_match.py`: new `TEAM_SHOOT_OFF_TIE_MESSAGE` ("Percentile and score are tied. Tick which team's arrow was closest to the middle, then save again."). `h2h/bridge.py`: `record_shoot_off` returns it for a team match (`series.current.is_team`) and keeps the existing message for individuals; docstring updated.
+- `tests/test_bridge_teams.py`: the team shoot-off test now asserts the team message (the individual message is still asserted by `test_bridge_single_match.py`, unchanged).
+
+Spec discrepancy fixed: AISpec 5.11 requires team wording throughout; the single match shoot-off tie message still said "competitor" for teams (reported in the UI-46 and UI-48 entries). The round robin team message already said team.
+
+Verification
+- `uv run python -m pytest`: 1222 passed.
+- Bridge fixtures regenerated with `uv run python -m tests.bridge_fixtures`; only `team_single_match.json` has a content change (the one message string); the other files were rewritten with different line endings only and were restored. 
+- `npm run gate`: PASSED (940 floats, largest relative difference 2.2e-16); the string is not in `golden.json`, so no regeneration was needed.
+- The web side shows the bridge's message as given; no web change.
+
+Assumptions
+- Only the tie-break prompt was changed. The validation message "The competitor closest to the middle must be 0 or 1." (unreachable from the UI, which offers two radio buttons) still says competitor.

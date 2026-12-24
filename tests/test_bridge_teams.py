@@ -408,6 +408,9 @@ def test_a_team_match_goes_to_a_shoot_off_at_four_all_and_rematches_only_with_th
     assert view["set_points"] == [4, 4] and view["shoot_off_due"]
     tie = bridge.record_shoot_off(doc, {"0": 15, "1": 15}, None)
     assert tie["error"]["code"] == "tiebreak_required"
+    assert tie["error"]["message"] == (
+        "Percentile and score are tied. Tick which team's arrow was closest to the middle, then save again."
+    )
     over = refused(bridge.record_shoot_off(doc, {"0": 21, "1": 15}, 1))["message"]
     assert "from 0 to 20" in over
     result = data(bridge.record_shoot_off(doc, {"0": 15, "1": 15}, 1))

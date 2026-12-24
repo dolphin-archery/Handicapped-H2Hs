@@ -1865,7 +1865,7 @@
     "ok": false,
     "error": {
      "code": "tiebreak_required",
-     "message": "Percentile and score are tied. Tick which competitor's arrow was closest to the middle, then save again."
+     "message": "Percentile and score are tied. Tick which team's arrow was closest to the middle, then save again."
     }
    }
   },
