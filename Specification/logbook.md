@@ -4007,3 +4007,18 @@ commit whose Stage 1 cannot submit.
   - `e2e/stage2.spec.ts`: the message, the highlighted 4th row, its `aria-invalid` name, and the typed
     values kept.
 - Verification: `uv run pytest` 1009 passed; lint clean; the new Playwright test passed on chromium.
+
+## 75: End handicap in the exports once the event is complete (2026-12-24) - DONE
+
+- `h2h/exports.py`: `_handicap_name(event)` is "End handicap" when `event.is_complete`, else "To-date
+  handicap". `_named` renames that column in the leaderboard CSV, archer-results CSV and PDF leaderboard
+  headers, and the PDF archer headings say "end handicap" instead of "to-date handicap". The values are
+  unchanged.
+- Tests:
+  - `test_exports.py`: a new test checks that a running event (2 of 3 passes) still says to-date in both
+    CSVs and the PDF, and that a complete one says end, with no "to-date" anywhere and unchanged values.
+    The existing tests that export a complete event now expect "End handicap" (an `ended()` helper).
+  - `test_bridge_ported.py`: the two export tests on complete events now expect "End handicap".
+- Bridge fixtures regenerated: only the CSV header rows and the PDF bytes of the complete-event exports
+  changed.
+- Verification: `uv run pytest` 1010 passed; Vitest 110 passed.

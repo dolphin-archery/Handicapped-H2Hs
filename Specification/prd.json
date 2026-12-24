@@ -1051,7 +1051,7 @@
       "The PDF text of a complete event contains 'End handicap' and not 'To-date handicap' (pypdf); a running event's still says to-date.",
       "pytest and the bridge fixtures test pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 76,

@@ -1652,7 +1652,7 @@ def test_a_full_advanced_event_with_updating_agrees_across_outputs_and_exports()
         assert {(r[1], r[2]) for r in mine} == {(f"{section.handicap:g}", f"{section.to_date_handicap:.1f}")}
         assert (
             f"{section.name} - total score {section.total_score} - starting handicap {section.handicap:g}"
-            f" - to-date handicap {section.to_date_handicap:.1f}"
+            f" - end handicap {section.to_date_handicap:.1f}"
         ) in pdf_text
 
 
@@ -1725,11 +1725,12 @@ def test_exports_have_the_flask_file_names_types_and_header_rows():
         ("results_20261004-153012.pdf", "application/pdf", "base64"),
     ]
     assert base64.b64decode(files["results_pdf"]["content"]).startswith(b"%PDF-")
+    # One pass of one pass: the event is complete, so "End handicap" (Feedback 8).
     assert _csv(doc, "leaderboard_csv")[0] == [
-        "Rank", "Archer", "Points", "Passes decided", "Starting handicap", "To-date handicap", "Exported",
+        "Rank", "Archer", "Points", "Passes decided", "Starting handicap", "End handicap", "Exported",
     ]
     assert _csv(doc, "archer_results_csv")[0] == [
-        "Archer", "Starting handicap", "To-date handicap", "Pass", "Opponent", "Score", "Percentile (%)",
+        "Archer", "Starting handicap", "End handicap", "Pass", "Opponent", "Score", "Percentile (%)",
         "Handicap of score", "Exported",
     ]
 

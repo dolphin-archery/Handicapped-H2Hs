@@ -8071,7 +8071,7 @@
      "filename": "leaderboard_20261004-153012.csv",
      "mime_type": "text/csv",
      "encoding": "utf-8",
-     "content": "Rank,Archer,Points,Passes decided,Starting handicap,To-date handicap,Exported\r\n1,Cat,4,5,70,60.9,2026-10-04 15:30:12\r\n2,Ann,2,5,40,41.9,2026-10-04 15:30:12\r\n2,Ben,2,5,25,21.3,2026-10-04 15:30:12\r\n2,Dan,2,5,55,67.8,2026-10-04 15:30:12\r\n"
+     "content": "Rank,Archer,Points,Passes decided,Starting handicap,End handicap,Exported\r\n1,Cat,4,5,70,60.9,2026-10-04 15:30:12\r\n2,Ann,2,5,40,41.9,2026-10-04 15:30:12\r\n2,Ben,2,5,25,21.3,2026-10-04 15:30:12\r\n2,Dan,2,5,55,67.8,2026-10-04 15:30:12\r\n"
     }
    }
   },
@@ -8241,7 +8241,7 @@
      "filename": "archer-results_20261004-153012.csv",
      "mime_type": "text/csv",
      "encoding": "utf-8",
-     "content": "Archer,Starting handicap,To-date handicap,Pass,Opponent,Score,Percentile (%),Pass starting handicap,Handicap of score,Exported\r\nAnn,40,41.9,1,Cat,44,52.2,40.0,40.1,2026-10-04 15:30:12\r\nAnn,40,41.9,2,Dan,40,19.2,40.0,45.6,2026-10-04 15:30:12\r\nAnn,40,41.9,3,Ben,47,82.3,40.9,35.2,2026-10-04 15:30:12\r\nAnn,40,41.9,4,Cat,38,10.1,40.2,48.1,2026-10-04 15:30:12\r\nAnn,40,41.9,5,Dan,45,68.3,41.2,38.6,2026-10-04 15:30:12\r\nBen,25,21.3,1,Dan,52,59.2,25.0,24.5,2026-10-04 15:30:12\r\nBen,25,21.3,2,Cat,55,93.3,24.9,15.6,2026-10-04 15:30:12\r\nBen,25,21.3,3,Ann,50,22.3,23.7,29.1,2026-10-04 15:30:12\r\nBen,25,21.3,4,Dan,56,97.3,24.5,11.8,2026-10-04 15:30:12\r\nBen,25,21.3,5,Cat,53,65.2,23.3,21.8,2026-10-04 15:30:12\r\nDan,55,67.8,1,Ben,21,24.4,55.0,60.2,2026-10-04 15:30:12\r\nDan,55,67.8,2,Ann,0,0.0,55.9,,2026-10-04 15:30:12\r\nDan,55,67.8,3,Cat,19,41.4,62.4,64.6,2026-10-04 15:30:12\r\nDan,55,67.8,4,Ben,25,97.8,62.6,49.0,2026-10-04 15:30:12\r\nDan,55,67.8,5,Ann,22,76.3,61.6,57.8,2026-10-04 15:30:12\r\nCat,70,60.9,1,Ann,30,87.0,70.0,62.4,2026-10-04 15:30:12\r\nCat,70,60.9,2,Ben,33,91.0,68.7,59.1,2026-10-04 15:30:12\r\nCat,70,60.9,3,Dan,28,68.7,67.4,64.5,2026-10-04 15:30:12\r\nCat,70,60.9,4,Ann,35,92.2,67.0,56.8,2026-10-04 15:30:12\r\nCat,70,60.9,5,Ben,31,75.0,65.9,61.3,2026-10-04 15:30:12\r\n"
+     "content": "Archer,Starting handicap,End handicap,Pass,Opponent,Score,Percentile (%),Pass starting handicap,Handicap of score,Exported\r\nAnn,40,41.9,1,Cat,44,52.2,40.0,40.1,2026-10-04 15:30:12\r\nAnn,40,41.9,2,Dan,40,19.2,40.0,45.6,2026-10-04 15:30:12\r\nAnn,40,41.9,3,Ben,47,82.3,40.9,35.2,2026-10-04 15:30:12\r\nAnn,40,41.9,4,Cat,38,10.1,40.2,48.1,2026-10-04 15:30:12\r\nAnn,40,41.9,5,Dan,45,68.3,41.2,38.6,2026-10-04 15:30:12\r\nBen,25,21.3,1,Dan,52,59.2,25.0,24.5,2026-10-04 15:30:12\r\nBen,25,21.3,2,Cat,55,93.3,24.9,15.6,2026-10-04 15:30:12\r\nBen,25,21.3,3,Ann,50,22.3,23.7,29.1,2026-10-04 15:30:12\r\nBen,25,21.3,4,Dan,56,97.3,24.5,11.8,2026-10-04 15:30:12\r\nBen,25,21.3,5,Cat,53,65.2,23.3,21.8,2026-10-04 15:30:12\r\nDan,55,67.8,1,Ben,21,24.4,55.0,60.2,2026-10-04 15:30:12\r\nDan,55,67.8,2,Ann,0,0.0,55.9,,2026-10-04 15:30:12\r\nDan,55,67.8,3,Cat,19,41.4,62.4,64.6,2026-10-04 15:30:12\r\nDan,55,67.8,4,Ben,25,97.8,62.6,49.0,2026-10-04 15:30:12\r\nDan,55,67.8,5,Ann,22,76.3,61.6,57.8,2026-10-04 15:30:12\r\nCat,70,60.9,1,Ann,30,87.0,70.0,62.4,2026-10-04 15:30:12\r\nCat,70,60.9,2,Ben,33,91.0,68.7,59.1,2026-10-04 15:30:12\r\nCat,70,60.9,3,Dan,28,68.7,67.4,64.5,2026-10-04 15:30:12\r\nCat,70,60.9,4,Ann,35,92.2,67.0,56.8,2026-10-04 15:30:12\r\nCat,70,60.9,5,Ben,31,75.0,65.9,61.3,2026-10-04 15:30:12\r\n"
     }
    }
   },
@@ -8425,7 +8425,7 @@
        "Passes decided",
        "Starting",
        "handicap",
-       "To-date handicap",
+       "End handicap",
        "1",
        "Cat",
        "4",
@@ -8450,7 +8450,7 @@
        "5",
        "55",
        "67.8",
-       "Ann - total score 214 - starting handicap 40 - to-date handicap 41.9",
+       "Ann - total score 214 - starting handicap 40 - end handicap 41.9",
        "Pass",
        "Opponent",
        "Score",
@@ -8493,7 +8493,7 @@
        "46.4%",
        "40.5",
        "41.5",
-       "Ben - total score 266 - starting handicap 25 - to-date handicap 21.3",
+       "Ben - total score 266 - starting handicap 25 - end handicap 21.3",
        "Pass",
        "Opponent",
        "Score",
@@ -8536,7 +8536,7 @@
        "67.4%",
        "24.3",
        "20.6",
-       "Dan - total score 87 - starting handicap 55 - to-date handicap 67.8",
+       "Dan - total score 87 - starting handicap 55 - end handicap 67.8",
        "Pass",
        "Opponent",
        "Score",
@@ -8579,7 +8579,7 @@
        "48.0%",
        "59.5",
        "57.9",
-       "Cat - total score 157 - starting handicap 70 - to-date handicap 60.9",
+       "Cat - total score 157 - starting handicap 70 - end handicap 60.9",
        "Pass",
        "Opponent",
        "Score",
