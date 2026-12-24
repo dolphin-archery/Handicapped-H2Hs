@@ -1,4 +1,4 @@
-import { Anchor, List, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Button, List, Stack, Text, Title } from "@mantine/core";
 import { Link } from "react-router";
 import { usePageTitle } from "../components/usePageTitle";
 
@@ -16,12 +16,48 @@ export function About() {
       <Text>
         Handicapped H2Hs runs fair head-to-head archery matches between archers of different skill
         levels and bowstyles. Each pass is won by the archer whose score is better for their own
-        Archery GB handicap.{" "}
-        <Anchor component={Link} to="/maths">
-          How it works
-        </Anchor>{" "}
-        explains the maths.
+        Archery GB handicap.
       </Text>
+      <Button component={Link} to="/maths" size="md" w="fit-content" data-testid="about-maths-link">
+        How it works: the maths explained
+      </Button>
+
+      <Title order={2} size="h3">
+        What you can do
+      </Title>
+      <List spacing="xs">
+        <List.Item>
+          <strong>Round robin.</strong> Everyone shoots against everyone else over several passes,
+          with a leaderboard and results for each archer.
+        </List.Item>
+        <List.Item>
+          <strong>Single match.</strong> Two archers (or two teams) shoot one match, scored either
+          by <strong>sets</strong> or by a <strong>cumulative</strong> total score. Start a{" "}
+          <strong>rematch</strong> with the same handicaps or with handicaps updated from the
+          result.
+        </List.Item>
+        <List.Item>
+          <strong>Individuals or teams.</strong> Either mode can be shot by individuals or by teams
+          of 2 to 6 archers.
+        </List.Item>
+        <List.Item>
+          <strong>Simple or advanced setup.</strong> Simple picks one standard round for everyone;
+          Advanced lets each archer have their own target and adds the handicap-updating options.
+        </List.Item>
+        <List.Item>
+          <strong>Handicap updating.</strong> In the advanced setup, an archer&apos;s handicap can
+          be adjusted before each pass towards what their recent shooting implies, so matches stay
+          fair as form changes.
+        </List.Item>
+        <List.Item>
+          <strong>Graph view.</strong> The toggle in the top bar shows each pair's score
+          distributions as a chart on the match pages.
+        </List.Item>
+        <List.Item>
+          <strong>Help.</strong> The toggle in the top bar adds short instructions and field
+          descriptions to the pages that take input.
+        </List.Item>
+      </List>
 
       <Title order={2} size="h3">
         Your data stays in this browser
