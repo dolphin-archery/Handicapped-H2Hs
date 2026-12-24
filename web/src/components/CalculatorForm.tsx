@@ -16,6 +16,8 @@ import { useServices } from "../app/services";
 import { EngineError } from "../engine/client";
 import type { CalculatorKind, Options } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
+import { FieldNote, HelpPanel } from "../help/HelpPanel";
+import { useFieldHelp } from "../help/useHelp";
 
 const KIND_LABELS: Record<CalculatorKind, string> = { indoor: "Indoor", outdoor: "Outdoor" };
 
@@ -53,6 +55,7 @@ function CalculatorFields({ calculator }: { calculator: Options["calculator"] })
   const [rounds, setRounds] = useState<Record<CalculatorKind, string>>(calculator.defaults);
   const [compound, setCompound] = useState(false);
   const [score, setScore] = useState<string | number>("");
+  const fh = useFieldHelp();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<{ text: string } | { error: string } | null>(null);
 
@@ -77,6 +80,7 @@ function CalculatorFields({ calculator }: { calculator: Options["calculator"] })
   return (
     <form onSubmit={(event) => void calculate(event)}>
       <Stack>
+        <HelpPanel page="calculator" />
         <Text size="sm" c="dimmed">
           A convenience tool for working out a starting handicap. This result is not stored against
           any archer.
@@ -85,6 +89,7 @@ function CalculatorFields({ calculator }: { calculator: Options["calculator"] })
           <Text size="sm" fw={500} mb={4} id="calculator-kind-label">
             Round type
           </Text>
+          <FieldNote field="calc_kind" />
           <SegmentedControl
             aria-labelledby="calculator-kind-label"
             value={kind}
@@ -94,6 +99,7 @@ function CalculatorFields({ calculator }: { calculator: Options["calculator"] })
         </div>
         <Select
           label="Round"
+          description={fh("calc_round")}
           searchable
           allowDeselect={false}
           nothingFoundMessage="No round matches"
@@ -111,6 +117,7 @@ function CalculatorFields({ calculator }: { calculator: Options["calculator"] })
         )}
         <NumberInput
           label="Full round score"
+          description={fh("calc_score")}
           inputMode="numeric"
           allowDecimal={false}
           allowNegative={false}

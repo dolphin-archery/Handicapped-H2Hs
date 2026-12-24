@@ -24,6 +24,7 @@ import { usePageTitle } from "../components/usePageTitle";
 import { EngineError } from "../engine/client";
 import type { RoundRobinDocument, Overview, OverviewMatch } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
+import { HelpPanel } from "../help/HelpPanel";
 
 /**
  * The Match column's text, as the Flask page wrote it.
@@ -108,6 +109,7 @@ function OverviewBody({ doc, overview }: { doc: RoundRobinDocument; overview: Ov
 
   return (
     <Stack>
+      <HelpPanel page="pass" />
       <div>
         <Title order={1}>
           Pass {overview.pass_number} of {overview.n_passes}

@@ -8,6 +8,7 @@ import { EngineError } from "../engine/client";
 import type { RoundRobinDocument, Pairings } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { drawSeed } from "./drawSeed";
+import { HelpPanel } from "../help/HelpPanel";
 import { SetupShell } from "./SetupShell";
 
 /**
@@ -74,6 +75,7 @@ function Stage3Body({ doc, pairings }: { doc: RoundRobinDocument; pairings: Pair
 
   return (
     <Stack>
+      <HelpPanel page="stage3" />
       <Text size="sm">
         {locked
           ? "The pairings for every pass, as drawn when the event started."

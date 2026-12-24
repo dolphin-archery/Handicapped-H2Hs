@@ -25,6 +25,7 @@ import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
 import { bestBowstyle, startsWith } from "../setup/bowstyle";
 import { isTeamEvent } from "../app/teams";
+import { HelpPanel } from "../help/HelpPanel";
 import { SetupShell } from "../setup/SetupShell";
 import { TeamStage2 } from "../setup/TeamStage2";
 
@@ -345,6 +346,7 @@ function MatchStage2Form({
     <>
       <form onSubmit={(event) => void submit(event)}>
         <Stack>
+          <HelpPanel page="matchStage2" advanced={advanced} />
           <Text size="sm">
             {advanced ? (
               <>

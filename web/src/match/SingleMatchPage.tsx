@@ -29,6 +29,8 @@ import type {
 } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { MatchTable } from "./MatchTable";
+import { HelpPanel } from "../help/HelpPanel";
+import { useFieldHelp, useHelpInputProps } from "../help/useHelp";
 import { RematchPanel } from "./RematchPanel";
 
 /** The score form's values as typed (also its draft). */
@@ -141,6 +143,8 @@ function MatchBody({
   const { match, tally } = data;
   const [a, b] = match.competitors;
   const team = data.competitors === "team";
+  const fh = useFieldHelp();
+  const hw = useHelpInputProps();
   const entry = currentEntry(data, correcting);
   const key = entry === null ? null : entryKey(match.match_number, entry);
   const id = encodeURIComponent(doc.id);
@@ -251,11 +255,13 @@ function MatchBody({
                   ? `${c.name} shoot-off score (0-${c.max_shoot_off_score})`
                   : `${c.name} score (0-${c.max_end_score})`
               }
-              description={
+              description={fh(
+                entry.kind === "shoot_off" ? "shoot_off_score" : "end_score",
                 c.members === undefined
                   ? undefined
-                  : `Team total of ${c.members.map((m) => m.name).join(", ")}`
-              }
+                  : `Team total of ${c.members.map((m) => m.name).join(", ")}`,
+              )}
+              {...hw}
               inputMode="numeric"
               hideControls
               clampBehavior="none"
@@ -329,6 +335,7 @@ function MatchBody({
 
   return (
     <Stack>
+      <HelpPanel page="singleMatch" team={team} />
       <div>
         <Title order={1}>
           {a.name} vs {b.name}

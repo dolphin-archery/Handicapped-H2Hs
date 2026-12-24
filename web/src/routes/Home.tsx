@@ -22,6 +22,8 @@ import { eventHomePath, setupPath } from "../app/guards";
 import { nowIso, useServices } from "../app/services";
 import { confirmDelete, downloadBackup, openRenameModal } from "../components/eventActions";
 import { openNewEventModal } from "../components/NewEventModal";
+import { HelpPanel } from "../help/HelpPanel";
+import { useHelp } from "../help/useHelp";
 import { usePageTitle } from "../components/usePageTitle";
 import { EngineError } from "../engine/client";
 import type { Envelope, EventDocument, EventFormat } from "../engine/types";
@@ -95,6 +97,7 @@ function localTime(iso: string): string {
 export function Home() {
   usePageTitle("");
   const { engine, store } = useServices();
+  const help = useHelp();
   const current = useCurrentEvent();
   const navigate = useNavigate();
   const [list, setList] = useState<ListState>({ kind: "loading" });
@@ -134,7 +137,7 @@ export function Home() {
 
   /** Ask for the format (D22), then create the event and open its Stage 1. */
   function newEvent() {
-    openNewEventModal((format) => void createEvent(format));
+    openNewEventModal((format) => void createEvent(format), help);
   }
 
   async function createEvent(format: EventFormat) {
@@ -235,6 +238,7 @@ export function Home() {
 
   return (
     <Stack gap="lg">
+      <HelpPanel page="home" />
       <Group justify="space-between" align="flex-end">
         <Title order={1}>Events</Title>
         <Group>

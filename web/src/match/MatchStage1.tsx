@@ -27,6 +27,8 @@ import type {
 } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
+import { FieldNote, HelpPanel } from "../help/HelpPanel";
+import { useFieldHelp, useHelpInputProps } from "../help/useHelp";
 import { SetupShell } from "../setup/SetupShell";
 
 /** Stage 1's values as typed (also its draft). */
@@ -206,6 +208,8 @@ function MatchStage1Fields({
   const locked = setupLocked(doc);
   const { min_length: min, max_length: max } = options.match;
   const team = values.competitors === "team";
+  const fh = useFieldHelp();
+  const hw = useHelpInputProps();
 
   function change(next: Partial<MatchStage1Values>) {
     const merged = { ...values, ...next };
@@ -267,6 +271,7 @@ function MatchStage1Fields({
   return (
     <form onSubmit={(event) => void onSubmit(event)}>
       <Stack>
+        <HelpPanel page="matchStage1" team={team} />
         <Text size="sm" c="dimmed">
           Set up the match. The two {team ? "teams" : "competitors"}&apos; names, bowstyles and
           handicaps are entered next, in Stage 2.
@@ -283,6 +288,7 @@ function MatchStage1Fields({
           <Text size="sm" fw={500} id="competitors-label" mb={4}>
             Competitors
           </Text>
+          <FieldNote field="competitors" />
           <SegmentedControl
             aria-labelledby="competitors-label"
             data={[
@@ -298,6 +304,7 @@ function MatchStage1Fields({
         {team && (
           <NumberInput
             label="Team size (2 to 6)"
+            description={fh("team_size")}
             inputMode="numeric"
             allowDecimal={false}
             min={options.teams.min_size}
@@ -314,6 +321,7 @@ function MatchStage1Fields({
           <Text size="sm" fw={500} id="system-label" mb={4}>
             Scoring system
           </Text>
+          <FieldNote field="match_system" />
           <SegmentedControl
             aria-labelledby="system-label"
             aria-describedby="system-description"
@@ -339,6 +347,8 @@ function MatchStage1Fields({
               (values.system === "cumulative" ? "Arrows per end" : "Arrows per set") +
               (team ? " (per archer)" : "")
             }
+            description={fh(values.system === "cumulative" ? "arrows_per_end" : "arrows_per_set")}
+            {...hw}
             value={values.arrows_per_end}
             onChange={(value) => change({ arrows_per_end: value })}
             {...lengthProps}
@@ -346,6 +356,8 @@ function MatchStage1Fields({
           {values.system === "cumulative" ? (
             <NumberInput
               label="Number of ends"
+              description={fh("n_ends")}
+              {...hw}
               value={values.n_ends}
               onChange={(value) => change({ n_ends: value })}
               {...lengthProps}
@@ -353,7 +365,8 @@ function MatchStage1Fields({
           ) : (
             <NumberInput
               label="Set points to win"
-              description="A set win is worth 2 set points and a draw 1 each."
+              description={fh("set_points", "A set win is worth 2 set points and a draw 1 each.")}
+              {...hw}
               value={values.set_points_to_win}
               onChange={(value) => change({ set_points_to_win: value })}
               {...lengthProps}
@@ -365,6 +378,7 @@ function MatchStage1Fields({
           <Text size="sm" fw={500} id="setup-mode-label" mb={4}>
             Setup mode
           </Text>
+          <FieldNote field="setup_mode" />
           <SegmentedControl
             aria-labelledby="setup-mode-label"
             data={[
@@ -388,6 +402,7 @@ function MatchStage1Fields({
             </Text>
             <Select
               label="Round"
+              description={fh("round")}
               searchable
               allowDeselect={false}
               maxDropdownHeight={320}

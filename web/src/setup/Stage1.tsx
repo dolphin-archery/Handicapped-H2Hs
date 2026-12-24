@@ -32,6 +32,8 @@ import { useBridgeQuery, type Query } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
 import { isTeamEvent } from "../app/teams";
 import { byesApply, snapToDivisor, teamsK } from "./divisors";
+import { FieldNote, HelpPanel } from "../help/HelpPanel";
+import { useFieldHelp, useHelpInputProps } from "../help/useHelp";
 import { SetupShell } from "./SetupShell";
 import { stage2FromDocument } from "./stage2Draft";
 
@@ -193,6 +195,8 @@ function Stage1Fields({
   const [busy, setBusy] = useState(false);
   const locked = setupLocked(doc);
   const team = values.competitors === "team";
+  const fh = useFieldHelp();
+  const hw = useHelpInputProps();
   const teamSize = Number.parseInt(String(values.team_size), 10);
   const totalNow = Number.parseInt(String(values.total_arrows), 10);
   const teamQuery = useBridgeQuery(
@@ -268,6 +272,7 @@ function Stage1Fields({
   return (
     <form onSubmit={onSubmit}>
       <Stack>
+        <HelpPanel page="stage1" team={team} />
         <Text size="sm" c="dimmed">
           Set up the event as a whole. {team ? "Team" : "Archer"} names, bowstyles and handicaps are
           entered next, in Stage 2.
@@ -283,6 +288,7 @@ function Stage1Fields({
           <Text size="sm" fw={500} id="competitors-label" mb={4}>
             Competitors
           </Text>
+          <FieldNote field="competitors" />
           <SegmentedControl
             aria-labelledby="competitors-label"
             data={[
@@ -298,6 +304,8 @@ function Stage1Fields({
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           <NumberInput
             label={team ? "Number of teams" : "Number of archers"}
+            description={fh(team ? "n_teams" : "n_archers")}
+            {...hw}
             inputMode="numeric"
             allowDecimal={false}
             min={2}
@@ -309,6 +317,8 @@ function Stage1Fields({
           {team && (
             <NumberInput
               label="Team size (2 to 6)"
+              description={fh("team_size")}
+              {...hw}
               inputMode="numeric"
               allowDecimal={false}
               min={2}
@@ -321,6 +331,8 @@ function Stage1Fields({
           )}
           <NumberInput
             label={team ? "Total arrows (whole team)" : "Total arrows"}
+            description={fh("total_arrows")}
+            {...hw}
             inputMode="numeric"
             allowDecimal={false}
             min={1}
@@ -343,6 +355,7 @@ function Stage1Fields({
               ? "Only numbers for which the team size times the arrows per archer divides the total arrows are offered."
               : "Only numbers that divide the total arrows are offered."}
           </Text>
+          <FieldNote field="arrows_per_pass" />
           {team && teamData !== null && teamData.valid.length === 0 && (
             <Alert color="orange" mb="xs" data-testid="team-arrows-none">
               No arrows per archer per pass fits {values.total_arrows} arrows for a team of{" "}
@@ -407,6 +420,7 @@ function Stage1Fields({
           <Text size="sm" fw={500} id="setup-mode-label" mb={4}>
             Setup mode
           </Text>
+          <FieldNote field="setup_mode" />
           <SegmentedControl
             aria-labelledby="setup-mode-label"
             data={[
@@ -441,11 +455,12 @@ function Stage1Fields({
                 data={lists?.rounds ?? []}
                 value={lists === null || values.round === "" ? null : values.round}
                 placeholder={lists === null ? "Loading..." : "Choose a round"}
-                description={
+                description={fh(
+                  "round",
                   legacyTarget !== null && values.round === ""
                     ? `This event was set up before rounds could be chosen, with ${legacyTarget}. Choose a round.`
-                    : undefined
-                }
+                    : undefined,
+                )}
                 nothingFoundMessage="No round matches"
                 onChange={(value) =>
                   value !== null &&

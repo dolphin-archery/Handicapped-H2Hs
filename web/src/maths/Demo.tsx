@@ -12,6 +12,8 @@ import {
 import { useMemo, useState } from "react";
 import type { MathsDemo } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
+import { HelpPanel } from "../help/HelpPanel";
+import { useFieldHelp, useHelpInputProps } from "../help/useHelp";
 import { Figure } from "./Figure";
 import { StaticChart, type FigureSeries } from "./StaticChart";
 
@@ -51,6 +53,8 @@ function demoSeries(demo: MathsDemo): FigureSeries[] {
  */
 export function Demo() {
   const lists = useBridgeQuery("options", {});
+  const fh = useFieldHelp();
+  const hw = useHelpInputProps();
   const options = lists.state === "ok" ? lists.data : null;
   const [round, setRound] = useState<string | null>(null);
   const [handicapA, setHandicapA] = useState<Field>(30);
@@ -97,6 +101,7 @@ export function Demo() {
 
   return (
     <Stack gap="sm" data-testid="maths-demo">
+      <HelpPanel page="maths" />
       {lists.state === "loading" && (
         <Group gap="xs" role="status" aria-label="Loading the demo">
           <Loader size="sm" />
@@ -109,6 +114,7 @@ export function Demo() {
       {lists.state === "error" && <Alert color="red">{lists.error.message}</Alert>}
       <Select
         label="Round"
+        description={fh("demo_round")}
         searchable
         allowDeselect={false}
         maxDropdownHeight={320}
@@ -122,18 +128,24 @@ export function Demo() {
       <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
         <NumberInput
           label="Archer A handicap"
+          description={fh("demo_handicap")}
+          {...hw}
           value={handicapA}
           onChange={setHandicapA}
           {...handicapProps}
         />
         <NumberInput
           label="Archer B handicap"
+          description={fh("demo_handicap")}
+          {...hw}
           value={handicapB}
           onChange={setHandicapB}
           {...handicapProps}
         />
         <NumberInput
           label="Archer A score (optional)"
+          description={fh("demo_score")}
+          {...hw}
           value={scoreA}
           onChange={setScoreA}
           max={demo.state === "ok" ? demo.data.max_score : undefined}
@@ -141,6 +153,8 @@ export function Demo() {
         />
         <NumberInput
           label="Archer B score (optional)"
+          description={fh("demo_score")}
+          {...hw}
           value={scoreB}
           onChange={setScoreB}
           max={demo.state === "ok" ? demo.data.max_score : undefined}
@@ -148,6 +162,8 @@ export function Demo() {
         />
         <NumberInput
           label="Arrows in the pass"
+          description={fh("demo_arrows")}
+          {...hw}
           value={arrows}
           onChange={setArrows}
           min={1}

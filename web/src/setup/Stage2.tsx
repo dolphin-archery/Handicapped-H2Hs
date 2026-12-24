@@ -36,6 +36,8 @@ import { useEngineStatus } from "../engine/useEngineStatus";
 import { bestBowstyle, startsWith } from "./bowstyle";
 import { drawSeed } from "./drawSeed";
 import { isTeamEvent } from "../app/teams";
+import { HelpPanel } from "../help/HelpPanel";
+import { useFieldHelp } from "../help/useHelp";
 import { SetupShell } from "./SetupShell";
 import { TeamStage2 } from "./TeamStage2";
 import { stage2FromDocument, type Stage2Draft } from "./stage2Draft";
@@ -151,6 +153,7 @@ function Stage2Form({
   const cards = useMatches({ base: true, sm: false });
   const locked = setupLocked(doc);
   const advanced = info.setup_mode === "advanced";
+  const fh = useFieldHelp();
   const { defaults } = options;
   const updating = values.updating;
 
@@ -340,6 +343,7 @@ function Stage2Form({
     <>
       <form onSubmit={(event) => void submit(event)}>
         <Stack>
+          <HelpPanel page="stage2" advanced={advanced} />
           <Text size="sm">
             {advanced ? (
               <>
@@ -411,7 +415,10 @@ function Stage2Form({
                 <SimpleGrid cols={{ base: 1, sm: 2 }} maw={760}>
                   <NumberInput
                     label="Lookback (passes)"
-                    description="How many of an archer's latest passes their recent shooting is taken from; 1 uses only the previous pass."
+                    description={fh(
+                      "lookback",
+                      "How many of an archer's latest passes their recent shooting is taken from; 1 uses only the previous pass.",
+                    )}
                     inputMode="numeric"
                     allowDecimal={false}
                     min={1}
@@ -423,7 +430,10 @@ function Stage2Form({
                   />
                   <NumberInput
                     label="Start weight (passes)"
-                    description="How many passes' worth of arrows the entered handicap counts for."
+                    description={fh(
+                      "start_weight",
+                      "How many passes' worth of arrows the entered handicap counts for.",
+                    )}
                     inputMode="numeric"
                     allowDecimal={false}
                     min={1}

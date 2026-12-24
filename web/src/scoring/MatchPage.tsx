@@ -24,6 +24,8 @@ import { EngineError } from "../engine/client";
 import type { RoundRobinDocument, MatchView } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { PairChartPanel } from "../chart/MatchChart";
+import { HelpPanel } from "../help/HelpPanel";
+import { useFieldHelp, useHelpInputProps } from "../help/useHelp";
 import { PassTable } from "./PassTable";
 
 /** The match form's values as typed (also its draft). */
@@ -103,6 +105,8 @@ function MatchBody({
   const overview = `/e/${id}/pass`;
   const [a, b] = view.archers;
   const team = isTeamEvent(doc);
+  const fh = useFieldHelp();
+  const hw = useHelpInputProps();
 
   function change(next: Partial<MatchDraft>) {
     const merged = { ...values, ...next };
@@ -157,11 +161,13 @@ function MatchBody({
             <NumberInput
               key={archer.position}
               label={`${archer.name} score (0-${archer.max_score})`}
-              description={
+              description={fh(
+                "pass_score",
                 archer.members === undefined
                   ? undefined
-                  : `Team total of ${archer.members.map((m) => m.name).join(", ")}`
-              }
+                  : `Team total of ${archer.members.map((m) => m.name).join(", ")}`,
+              )}
+              {...hw}
               inputMode="numeric"
               hideControls
               clampBehavior="none"
@@ -247,6 +253,7 @@ function MatchBody({
 
   return (
     <Stack>
+      <HelpPanel page="match" team={team} />
       <div>
         <Title order={1}>
           {view.bye ? `${a.name} - bye, no opponent` : `${a.name} vs ${b.name}`}

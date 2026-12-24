@@ -4,6 +4,7 @@ import { DownloadMenu } from "../components/ExportButtons";
 import { usePageTitle } from "../components/usePageTitle";
 import type { SingleMatchDocument, SingleMatchView } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
+import { HelpPanel } from "../help/HelpPanel";
 import { MatchTable } from "./MatchTable";
 
 const MODE_TEXT = {
@@ -84,6 +85,7 @@ export function SeriesResultsPage({ doc }: { doc: SingleMatchDocument }) {
   const id = encodeURIComponent(doc.id);
   return (
     <Stack>
+      <HelpPanel page="series" />
       <Group justify="space-between" align="flex-start">
         <div>
           <Title order={1}>Match results</Title>

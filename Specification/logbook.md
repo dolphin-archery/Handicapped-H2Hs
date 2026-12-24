@@ -5095,3 +5095,26 @@ Verification
 
 Assumptions
 - Only the tie-break prompt was changed. The validation message "The competitor closest to the middle must be 0 or 1." (unreachable from the UI, which offers two radio buttons) still says competitor.
+
+## UI-50 Help content (2026-12-24) - DONE
+
+What changed
+- `web/src/help/content.ts` (new): all the help text of the app in one module: the panel text per page (`PAGE_HELP`: intro, ordered steps, extra steps for teams and for advanced setup, and a "What each field means" list for fields that repeat per row) and the one-line field descriptions (`FIELD_HELP`), plus the New event dialog line. No text is in components.
+- `web/src/help/HelpPanel.tsx` (new): `HelpPanel` (a light blue `Alert` with an info icon titled "How to use this page", testid `help-panel`, `data-help-page`) and `FieldNote` (a small dimmed line for controls with no `description` prop). Both render nothing while Help is off. `useFieldHelp` and `useHelpInputProps` were added to `useHelp.ts`: with Help off they return the input's own description unchanged, with Help on they append the field's help and move descriptions below the inputs (`inputWrapperOrder`) so side-by-side inputs stay level. `InfoIcon` added to `icons.tsx`.
+- Pages with a panel: Home (and the New event dialog line), round robin Stage 1, single match Stage 1, Stage 2 (individuals, teams, single match individuals and teams, with the advanced steps and fields), Stage 3, pass overview, round robin match page, single match page, series results, the calculator (page and drawer) and the maths demo. Team events get their own Stage 2 steps and extra Stage 1 / scoring steps.
+- Field descriptions (Help on): competitors, number of archers or teams, team size, total arrows, arrows per pass, setup mode, round, scoring system, arrows per set or end, number of ends, set points, lookback, start weight, the score boxes (pass score, set or end score, shoot-off score), calculator round type, round and score, and the demo's six inputs. Inputs repeated in every table row or card (Stage 2 name, bowstyle, handicap, face, distance) are explained once in the panel instead of under every box.
+- With Help off no component changes output: every addition is guarded by the Help setting.
+
+Verification
+- New `web/e2e/help.spec.ts` (chromium): for 20 review routes (home, Stage 1 and 2 in every variant, Stage 3, pass, match, single match scoring and shoot-off, series, calculator, maths) the panel is absent with Help off, present with the right `data-help-page` with Help on and absent again after switching off; with Help on at 390 px, in light and dark, axe finds no serious or critical violation that was not already there with Help off, and the page does not scroll sideways. Also: Stage 1 descriptions and team steps only with Help on, score box descriptions, the New event dialog line and the calculator drawer panel, and no panel on About or results. 24 passed. `help-about.spec.ts` 3 passed.
+- pytest 1222 passed; `npm run typecheck`, `lint`, `format:check` clean; Vitest 139 passed; `npm run build` ok.
+- Screenshots (1440x900 and 390x844, light and dark; Help on for Stage 1, Stage 2, pass overview, match page, single match Stage 1, scoring and shoot-off, team Stage 1 and 2, calculator, maths, Home; Help off for Stage 1; About) reviewed. The panel is a light blue box at the top of the content (dark navy in dark mode, text legible); at 390 px it wraps to a narrow column and the page still fits. Stage 1 shows each description under its input (the two number inputs side by side stay level); Stage 2 lists the three table columns in the panel and the table itself is unchanged; the match page shows the score-box descriptions and a five-step panel; the calculator panel sits above the form. Help off Stage 1 at 390 px looks exactly as before. In the first run the team Stage 2 panel said "Enter a name for each archer" and put the team step after Continue: fixed with team-specific step lists. A first Home text said a finished event opens at its results, which is wrong (Open returns to where the user left off): corrected.
+- One screenshot of the calculator on the phone in dark mode caught the engine still starting (error banner); retaken.
+
+Issues and notes
+- The axe check in the test compares with Help off because two pages (Stage 3 pairings, series cards) already have a serious `scrollable-region-focusable` finding at 390 px (a table that scrolls inside its card); this predates Help and was not changed. The existing a11y spec only scans at desktop width.
+- The wording is for the owner's review (UI-52).
+
+Assumptions
+- Help text that depends on rules was checked against AISpec 5.1 to 5.3, 5.10 and 5.11 and the page's own behaviour: winner by percentile, then score, then closest to the middle; 2 set points for a set win and 1 each for a draw; shoot-off conditions; corrections limited to the latest set or end; rematch with updated handicaps for individuals only.
+- The maths page has a panel inside the demo (the only input on it), not at the top of the page.

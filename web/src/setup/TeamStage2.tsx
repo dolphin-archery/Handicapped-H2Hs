@@ -34,6 +34,7 @@ import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
 import { bestBowstyle, startsWith } from "./bowstyle";
 import { drawSeed } from "./drawSeed";
+import { HelpPanel } from "../help/HelpPanel";
 import { SetupShell } from "./SetupShell";
 
 /** Stage 2's draft of a team event: the teams as typed. */
@@ -411,6 +412,7 @@ function TeamStage2Form({
     <>
       <form onSubmit={(event) => void submit(event)}>
         <Stack>
+          <HelpPanel page={single ? "matchStage2" : "stage2"} team advanced={advanced} />
           <Text size="sm">{intro}</Text>
           {!locked && (
             <Group>

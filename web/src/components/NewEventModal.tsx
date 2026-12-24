@@ -1,6 +1,7 @@
 import { Button, Stack, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import type { EventFormat } from "../engine/types";
+import { NEW_EVENT_HELP } from "../help/content";
 
 /** The two formats as the modal offers them (UISpec.md 7.3, New event; decision D22). */
 const CHOICES: { format: EventFormat; label: string; description: string }[] = [
@@ -21,12 +22,18 @@ const CHOICES: { format: EventFormat; label: string; description: string }[] = [
  * which decides the setup stages (AISpec.md 5.9).
  *
  * @param onChoose - Called with the chosen format once the modal has closed.
+ * @param help - Whether Help is on, which adds a line explaining the choice.
  */
-export function openNewEventModal(onChoose: (format: EventFormat) => void): void {
+export function openNewEventModal(onChoose: (format: EventFormat) => void, help = false): void {
   modals.open({
     title: "What kind of event?",
     children: (
       <Stack>
+        {help && (
+          <Text size="sm" data-testid="new-event-help">
+            {NEW_EVENT_HELP}
+          </Text>
+        )}
         {CHOICES.map(({ format, label, description }) => (
           <Button
             key={format}
