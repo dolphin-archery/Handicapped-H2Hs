@@ -26,7 +26,7 @@ import {
   type Plugin,
 } from "chart.js";
 import { getRelativePosition } from "chart.js/helpers";
-import type { PairChart } from "../engine/types";
+import type { MatchChartData, PairChart } from "../engine/types";
 
 declare module "chart.js" {
   interface InteractionModeMap {
@@ -156,6 +156,39 @@ export function pairDatasets(
           ),
         );
       }
+    }
+  }
+  return datasets;
+}
+
+/**
+ * A single match's datasets: both competitors' curves, then one marker per entry in the payload
+ * (a set "S1", "S2", ... in the set system; the running total "T" in the cumulative system).
+ *
+ * @param data - The bridge's `match_chart` payload.
+ * @param colors - The series colours.
+ * @returns The datasets.
+ */
+export function matchDatasets(data: MatchChartData, colors: SeriesColors): PairDataset[] {
+  const datasets = [
+    curveDataset(data.distribution_a, colors.a, data.competitor_a.legend, "a"),
+    curveDataset(data.distribution_b, colors.b, data.competitor_b.legend, "b"),
+  ];
+  for (const [competitor, key] of [
+    [data.competitor_a, "a"],
+    [data.competitor_b, "b"],
+  ] as const) {
+    for (const marker of competitor.markers) {
+      datasets.push(
+        markerDataset(
+          marker.score,
+          data.y_max,
+          colors[key],
+          `${competitor.name} ${marker.label}: ${marker.score}`,
+          marker.label,
+          key,
+        ),
+      );
     }
   }
   return datasets;

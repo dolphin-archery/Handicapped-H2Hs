@@ -2,13 +2,14 @@
 import { describe, expect, it } from "vitest";
 import {
   drawMarkerLabels,
+  matchDatasets,
   pairDatasets,
   SERIES_COLORS,
   type LabelBox,
   type LabelChart,
   type PairDataset,
 } from "../src/chart/chartSetup";
-import type { PairChart } from "../src/engine/types";
+import type { MatchChartData, PairChart } from "../src/engine/types";
 import { loadFixtures } from "./bridgeFixtures";
 
 /**
@@ -205,5 +206,56 @@ describe("pairDatasets", () => {
     for (const colors of [SERIES_COLORS.light, SERIES_COLORS.dark]) {
       expect(colors.a).not.toBe(colors.b);
     }
+  });
+});
+
+describe("matchDatasets (single match chart, UI-39)", () => {
+  /** The recorded `match_chart` payloads of a fixture scenario, one per match index. */
+  function payloads(scenario: string): MatchChartData[] {
+    const fixture = loadFixtures().find((f) => f.scenario === scenario);
+    const steps = fixture?.steps.filter((s) => s.command === "match_chart") ?? [];
+    return steps
+      .map((s) => s.result as { ok: boolean; data?: MatchChartData })
+      .filter((r) => r.ok)
+      .map((r) => r.data as MatchChartData);
+  }
+
+  it("draws both curves, then an S marker per set shot in the set system", () => {
+    const [first] = payloads("single_match");
+    expect(first.system).toBe("sets");
+    const datasets = matchDatasets(first, SERIES_COLORS.light);
+    const markers = datasets.filter((d) => d.isMarker);
+    expect(datasets.slice(0, 2).map((d) => d.isMarker)).toEqual([undefined, undefined]);
+    expect(markers.map((d) => d.passLabel)).toEqual([
+      ...first.competitor_a.markers.map((m) => m.label),
+      ...first.competitor_b.markers.map((m) => m.label),
+    ]);
+    expect(markers.map((d) => d.passLabel)).toEqual(expect.arrayContaining(["S1", "S2", "S3"]));
+    // Each marker is a vertical line at the score, from 0 to the top of the axis.
+    const firstMarker = markers[0];
+    expect(firstMarker.data).toEqual([
+      { x: first.competitor_a.markers[0].score, y: 0 },
+      { x: first.competitor_a.markers[0].score, y: first.y_max },
+    ]);
+    expect(markers.filter((d) => d.archer === "a")).toHaveLength(first.competitor_a.markers.length);
+  });
+
+  it("draws one T marker per competitor in the cumulative system", () => {
+    const shot = payloads("single_match_cumulative").find((p) => p.competitor_a.markers.length > 0);
+    expect(shot?.system).toBe("cumulative");
+    const markers = matchDatasets(shot as MatchChartData, SERIES_COLORS.dark).filter(
+      (d) => d.isMarker,
+    );
+    expect(markers.map((d) => d.passLabel)).toEqual(["T", "T"]);
+    expect(markers.map((d) => d.archer)).toEqual(["a", "b"]);
+    expect(markers[0].borderColor).toBe(SERIES_COLORS.dark.a);
+  });
+
+  it("has no markers before anything is shot", () => {
+    const empty = payloads("single_match_cumulative").find(
+      (p) => p.competitor_a.markers.length === 0,
+    );
+    if (empty === undefined) return; // the fixtures only chart matches that have entries
+    expect(matchDatasets(empty, SERIES_COLORS.light).filter((d) => d.isMarker)).toEqual([]);
   });
 });

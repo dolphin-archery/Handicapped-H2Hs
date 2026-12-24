@@ -11,7 +11,7 @@ import {
   useComputedColorScheme,
 } from "@mantine/core";
 import { Chart } from "chart.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { EventDocument, PairChart } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
@@ -30,23 +30,34 @@ const AXIS_COLORS = {
 } as const;
 
 /**
- * The pair chart (port of h2h/static/match_chart.js): both distribution curves and the score
- * markers, drawn with Chart.js from the bridge's `pair_chart` payload only. Redraws when the
- * markers shown or the colour scheme change; resizes with its container.
+ * A distribution chart: the datasets' curves and dashed score markers, drawn with Chart.js. Redraws
+ * when the datasets or the colour scheme change; resizes with its container.
  *
- * @param props.data - The `pair_chart` payload.
- * @param props.showPrevious - Also mark every earlier pass of both archers.
- * @param props.shared - Mark the passes the pair shot against each other, not just the current one.
+ * @param props.datasets - The curves and markers (build with `useMemo`: a new array redraws).
+ * @param props.xMin - The x axis' lower end, from the payload.
+ * @param props.xMax - The x axis' upper end, from the payload.
+ * @param props.yMax - The y axis' upper end, from the payload.
+ * @param props.xTitle - The x axis' title.
+ * @param props.label - The accessible description of the chart.
+ * @param props.testId - The canvas' test id.
  * @returns The chart.
  */
-export function MatchChart({
-  data,
-  showPrevious,
-  shared = false,
+export function DistributionChart({
+  datasets,
+  xMin,
+  xMax,
+  yMax,
+  xTitle,
+  label,
+  testId,
 }: {
-  data: PairChart;
-  showPrevious: boolean;
-  shared?: boolean;
+  datasets: PairDataset[];
+  xMin: number;
+  xMax: number;
+  yMax: number;
+  xTitle: string;
+  label: string;
+  testId: string;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const scheme = useComputedColorScheme("light");
@@ -54,7 +65,6 @@ export function MatchChart({
   useEffect(() => {
     if (canvas.current === null) return;
     registerPairChart();
-    const colors = SERIES_COLORS[scheme];
     const axis = AXIS_COLORS[scheme];
     const scale = (title: string) => ({
       title: { display: true, text: title, color: axis.text },
@@ -63,7 +73,7 @@ export function MatchChart({
     });
     const chart = new Chart(canvas.current, {
       type: "line",
-      data: { datasets: pairDatasets(data, showPrevious, colors, shared) },
+      data: { datasets },
       plugins: [markerLabels],
       options: {
         parsing: false,
@@ -82,24 +92,55 @@ export function MatchChart({
           },
         },
         scales: {
-          x: { type: "linear", min: data.x_min, max: data.x_max, ...scale("Pass score") },
-          y: { min: 0, max: data.y_max, ...scale("Probability") },
+          x: { type: "linear", min: xMin, max: xMax, ...scale(xTitle) },
+          y: { min: 0, max: yMax, ...scale("Probability") },
         },
         interaction: { mode: "nearestCurveX", intersect: false },
       },
     });
     return () => chart.destroy();
-  }, [data, showPrevious, shared, scheme]);
+  }, [datasets, xMin, xMax, yMax, xTitle, scheme]);
 
   return (
     <Box pos="relative" w="100%">
-      <canvas
-        ref={canvas}
-        data-testid="pair-chart"
-        role="img"
-        aria-label={`Score distributions: ${data.archer_a.legend} and ${data.archer_b.legend}`}
-      />
+      <canvas ref={canvas} data-testid={testId} role="img" aria-label={label} />
     </Box>
+  );
+}
+
+/**
+ * The pair chart (port of h2h/static/match_chart.js): both distribution curves and the score
+ * markers, drawn from the bridge's `pair_chart` payload only.
+ *
+ * @param props.data - The `pair_chart` payload.
+ * @param props.showPrevious - Also mark every earlier pass of both archers.
+ * @param props.shared - Mark the passes the pair shot against each other, not just the current one.
+ * @returns The chart.
+ */
+export function MatchChart({
+  data,
+  showPrevious,
+  shared = false,
+}: {
+  data: PairChart;
+  showPrevious: boolean;
+  shared?: boolean;
+}) {
+  const scheme = useComputedColorScheme("light");
+  const datasets = useMemo(
+    () => pairDatasets(data, showPrevious, SERIES_COLORS[scheme], shared),
+    [data, showPrevious, shared, scheme],
+  );
+  return (
+    <DistributionChart
+      datasets={datasets}
+      xMin={data.x_min}
+      xMax={data.x_max}
+      yMax={data.y_max}
+      xTitle="Pass score"
+      label={`Score distributions: ${data.archer_a.legend} and ${data.archer_b.legend}`}
+      testId="pair-chart"
+    />
   );
 }
 
