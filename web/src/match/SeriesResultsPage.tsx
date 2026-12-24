@@ -32,6 +32,16 @@ function MatchCard({ match }: { match: SingleMatchView }) {
             {MODE_TEXT[match.handicap_mode]}
           </Text>
         </Group>
+        {a.members !== undefined && (
+          <Text size="sm" data-testid="series-members">
+            {[a, b]
+              .map(
+                (c) =>
+                  `${c.name}: ${(c.members ?? []).map((m) => `${m.name} (${m.handicap})`).join(", ")}`,
+              )
+              .join(" · ")}
+          </Text>
+        )}
         {a.handicap !== undefined && (
           <Text size="sm" data-testid="series-handicaps">
             Handicaps used: {a.name} {a.handicap}, {b.name} {b.handicap}

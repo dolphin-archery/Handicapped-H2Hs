@@ -140,6 +140,7 @@ function MatchBody({
   const [values, setValues] = useState<EntryDraft | null>(draft.draft ?? null);
   const { match, tally } = data;
   const [a, b] = match.competitors;
+  const team = data.competitors === "team";
   const entry = currentEntry(data, correcting);
   const key = entry === null ? null : entryKey(match.match_number, entry);
   const id = encodeURIComponent(doc.id);
@@ -237,7 +238,9 @@ function MatchBody({
           </Text>
           {entry.kind === "shoot_off" && (
             <Alert color="yellow" data-testid="shoot-off-alert">
-              The match is level, so a shoot-off decides it: one arrow each.
+              {team
+                ? "The match is level, so a shoot-off decides it: one arrow from each member of each team, entered as the team's total."
+                : "The match is level, so a shoot-off decides it: one arrow each."}
             </Alert>
           )}
           {match.competitors.map((c, i) => (
@@ -247,6 +250,11 @@ function MatchBody({
                 entry.kind === "shoot_off"
                   ? `${c.name} shoot-off score (0-${c.max_shoot_off_score})`
                   : `${c.name} score (0-${c.max_end_score})`
+              }
+              description={
+                c.members === undefined
+                  ? undefined
+                  : `Team total of ${c.members.map((m) => m.name).join(", ")}`
               }
               inputMode="numeric"
               hideControls
@@ -263,7 +271,7 @@ function MatchBody({
           {entry.kind === "shoot_off" && current.tiebreak && (
             <Radio.Group
               label="Tie-break: closest to the middle"
-              description="The percentile and the score are tied, so the shoot-off is decided by whose arrow was closest to the middle of the target. Choose that one competitor: they win."
+              description={`The percentile and the score are tied, so the shoot-off is decided by whose arrow was closest to the middle of the target. Choose that one ${team ? "team" : "competitor"}: they win.`}
               value={current.closest === null ? null : String(current.closest)}
               onChange={(value) => change({ closest: Number(value) })}
               data-testid="tiebreak"
@@ -332,12 +340,19 @@ function MatchBody({
           {match.settings.system === "sets"
             ? `set system, ${match.settings.set_points_to_win} set points to win`
             : `cumulative system, ${match.settings.n_ends} ends`}
-          {` · ${match.settings.arrows_per_end} arrows per ${match.end_name.toLowerCase()}`}
+          {` · ${match.settings.arrows_per_end} arrows per ${team ? "archer per " : ""}${match.end_name.toLowerCase()}`}
           {" · "}
           <Anchor component={Link} to={`/e/${id}/series`} size="sm">
             Series results
           </Anchor>
         </Text>
+        {a.members !== undefined && b.members !== undefined && (
+          <Text size="sm" data-testid="team-members">
+            {[a, b]
+              .map((c) => `${c.name}: ${(c.members ?? []).map((m) => m.name).join(", ")}`)
+              .join(" · ")}
+          </Text>
+        )}
         {a.handicap !== undefined && b.handicap !== undefined && (
           <Text size="sm" data-testid="handicaps-used">
             Handicaps this match: {a.name} {a.handicap}, {b.name} {b.handicap}
@@ -388,8 +403,8 @@ function MatchBody({
             </Paper>
           ) : (
             <Text size="sm" c="dimmed" data-testid="graph-view-off">
-              Graph view is off. Turn it on in the header to compare the two competitors&apos; score
-              distributions.
+              Graph view is off. Turn it on in the header to compare the two{" "}
+              {team ? "teams" : "competitors"}&apos; score distributions.
             </Text>
           )}
         </Grid.Col>

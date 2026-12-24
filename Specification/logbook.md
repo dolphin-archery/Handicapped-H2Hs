@@ -4990,3 +4990,20 @@ Issues and notes
 Assumptions
 - Stage 3 and the Teams cards show members' starting handicaps (the bridge supplies them for that purpose, AISpec 5.11); no table has a handicap column.
 - The Results route value `archers` is kept; only the label and page title change.
+
+## UI-46 (2026-12-24) - DONE
+
+What changed
+- `match/SingleMatchPage.tsx`: for teams, the page lists each team's members under the title, each score box says "Team total of Rae, Rob", the sub-title reads "2 arrows per archer per set", the shoot-off alert says one arrow from each member entered as the team's total, the closest-to-the-middle choice and the "graph view off" note say team. The score ranges ("0-40", shoot-off "0-20") are the bridge's. `RematchPanel` needed no change: the bridge offers only `same` for teams, with no handicap previews, so "Rematch, updated handicaps" never appears. `SeriesResultsPage.tsx`: each match card lists the teams' members with their handicaps. No match handicaps are shown (the bridge's `match_handicaps` is null).
+- `e2e/routes.ts`: team single match review routes (scoring, shoot-off due, decided, chart, series).
+
+Verification
+- `e2e/teams.spec.ts` UI-46 (chromium): from the fixture's started team match, four level sets of 30 give "Set points: Reds 4 - 4 Blues", the shoot-off alert and shoot-off boxes ("Reds shoot-off score (0-20)", each "Team total of ..."); a 15-15 shoot-off is refused with the closest-to-the-middle choice, choosing Blues decides "Blues won the shoot-off (closest to the middle) after 4-4 on set points."; no match handicaps; "Rematch, same handicaps" is offered and "Rematch, updated handicaps" is not; no heading or column header says "Archer" or "handicap"; starting the rematch shows the series tally. Passes. `e2e/single-match.spec.ts` (individuals): all pass. a11y (titles, axe, scroll, targets) for the five team match routes pass. Vitest 139, typecheck, lint, format clean.
+- Screenshots (1440x900 and 390x844, light and dark; tm-scoring, tm-shoot-off, tm-decided, tm-chart, tm-series): the scoring page shows the members line, the entry card with team-total hints, the match table with team names; the shoot-off alert is legible in dark; the decided page has the green result alert and a single rematch button; on the phone the match table scrolls inside its card (the last column is clipped until scrolled, as for individuals; no page-level sideways scroll); the series cards list members with handicaps and the result line; the chart legend names the members' handicaps ("Reds (handicaps 30, 40)").
+
+Issues and notes
+- Spec discrepancy (engine wording): the single match shoot-off tie message for teams still reads "Tick which competitor's arrow was closest to the middle" (round robin says team). The UI's own radio text says team. Left unchanged (engine wording is not to be changed here); for the owner.
+- The shoot-off alert, the "0-20" range and the hint are enough for the team total entry; no separate per-member entry exists (AISpec 5.11).
+
+Assumptions
+- A team's members line appears on the match page rather than in a table, to keep the entry card compact.

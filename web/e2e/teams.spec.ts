@@ -333,3 +333,63 @@ test.describe("A team round robin (UI-45)", () => {
     }
   });
 });
+
+const TEAM_MATCH = fixtureDoc(
+  "apply_stage2@-1",
+  { id: "tm-run", name: "Team final" },
+  "team_single_match",
+);
+
+/**
+ * Enter one set or shoot-off for Reds and Blues through the form.
+ *
+ * @param reds - Reds' team total.
+ * @param blues - Blues' team total.
+ * @param kind - The button's noun ("set" or "shoot-off").
+ */
+async function enterTeams(reds: number, blues: number, kind = "set") {
+  const word = kind === "shoot-off" ? "shoot-off score" : "score";
+  await page.getByLabel(new RegExp(`^Reds ${word} \\(0-\\d+\\)$`)).fill(String(reds));
+  await page.getByLabel(new RegExp(`^Blues ${word} \\(0-\\d+\\)$`)).fill(String(blues));
+  await page.getByRole("button", { name: `Save ${kind}`, exact: true }).click();
+}
+
+test.describe("A team single match (UI-46)", () => {
+  test("level sets reach a shoot-off entered as team totals and only 'same handicaps' is offered", async () => {
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("./");
+    await seed(page, { events: [TEAM_MATCH] });
+    await page.goto("./#/e/tm-run/match");
+    await expect(page.getByRole("heading", { level: 1, name: "Reds vs Blues" })).toBeVisible({
+      timeout: 240_000,
+    });
+    await expect(page.getByTestId("team-members")).toContainText("Reds: Rae, Rob");
+    await expect(page.getByText("Team total of Rae, Rob")).toBeVisible();
+    // 2 arrows per archer in a team of 2: a set of 4 arrows, maximum 40.
+    await expect(page.getByLabel(/^Reds score \(0-40\)$/)).toBeVisible();
+    for (let set = 1; set <= 4; set++) await enterTeams(30, 30);
+    await expect(page.getByTestId("set-points")).toHaveText("Set points: Reds 4 - 4 Blues");
+    await expect(page.getByTestId("shoot-off-alert")).toContainText("one arrow from each member");
+    // One arrow per member: a team total of at most 2 x 10.
+    await expect(page.getByLabel(/^Reds shoot-off score \(0-20\)$/)).toBeVisible();
+    await enterTeams(15, 15, "shoot-off");
+    // The engine's single match message still says "competitor's" for teams (logged for the owner).
+    await expect(page.getByTestId("match-error")).toContainText(
+      /Tick which (team|competitor)'s arrow/,
+    );
+    await page.getByTestId("tiebreak").getByRole("radio", { name: "Blues" }).check();
+    await page.getByRole("button", { name: "Save shoot-off", exact: true }).click();
+    await expect(page.getByTestId("match-result")).toContainText(
+      "Blues won the shoot-off (closest to the middle) after 4-4 on set points.",
+    );
+    await expect(page.getByTestId("match-handicaps")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Rematch, same handicaps" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Rematch, updated handicaps" })).toHaveCount(0);
+    await expect(page.getByTestId("rematch-updated-handicaps")).toHaveCount(0);
+    await expectTeamWording();
+
+    await page.getByRole("button", { name: "Rematch, same handicaps" }).click();
+    await expect(page.getByTestId("series-tally")).toContainText("Series");
+  });
+});
