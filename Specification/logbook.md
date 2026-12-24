@@ -4488,3 +4488,31 @@ Spec discrepancies and assumptions:
   The Pyodide gate, Vitest and Playwright were not run: the change only adds functions to `stats.py`.
 - Assumptions: scores per arrow are whole numbers (as in `n_pass_score_distribution`).
 - Note: the worktree was created from `main`; I fast-forwarded it to `feedback-9-12-spec` before starting.
+## Task 83: Team round robin event (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed (`h2h/models.py` only): `Team(name, members: list[Archer])`; `members_of`; constants `MIN_TEAM_SIZE`
+  2, `MAX_TEAM_SIZE` 6, `DEFAULT_TEAM_SIZE` 2; `default_team_arrows(team_size)` (3 for a pair, else 2);
+  `team_arrow_options(total_arrows, team_size)` (every `k` with `team_size * k` dividing the total) and
+  `nearest_team_arrows(total, size, wanted)` (nearest valid `k`, the smaller on a tie). `Event` accepts a list of
+  `Team`s in place of archers: `n_pass` is then the arrows per archer per pass `k`, `pass_arrows` is
+  `n_pass * team_size` (equal to `n_pass` for archers), `is_team_event` and `team_size` say which kind it is,
+  `member_handicaps(i)` lists a team's starting handicaps. A team's `distribution_for` is
+  `stats.team_score_distribution` over its members (each on their own target, resolved from the member's own
+  setup or the shared one), `max_score_for` is `stats.team_max_score` (as an int), the score check uses it with the
+  whole team pass length in the message ("between 0 and 60 for a 6-arrow pass"), and `PassResult.handicap` is None.
+  The schedule, byes, sitting out, the winner rules and the closest-to-the-middle tie-break are the existing
+  code unchanged. `handicap_for` raises for a team (no single handicap).
+- Refusals in `Event`: mixed archers and teams, teams of different sizes, a size outside 2 to 6, and
+  `update_handicaps` for teams (Assumption 77).
+- Tests (`tests/test_team_event.py`, 16): the valid `k` lists (60 arrows: pairs 1, 2, 3, 5, 6, 10, 15, 30; teams of
+  4 exclude 2), snapping, a 60-arrow event of pairs with `k = 3` has 10 passes of 6 arrows, the team distribution
+  and maximum (also with members on different targets), a 3-team event with byes shot and a 5-team sat-out event run
+  to completion with one winner per paired pass, handicaps None, score range errors, the tie-break, the refusals
+  above, and that individual events are unchanged.
+- Verification: `uv run python -m pytest`: 1136 passed. `npm run gate`: GATE PASSED (785 floats compared).
+- Where the row-numbered messages live: the task's "repeated team name or member name, team size 1 or 7, `k`
+  that does not divide the total are refused with messages naming the rows" are bridge-level form checks (they need
+  row numbers), implemented and tested in task 86, together with the valid-`k` command the UI uses.
+- Assumptions: `team_arrow_options` also lists `k` whose pass is the whole event (one pass); the schedule builders
+  are given passes per team `total_arrows / (team_size * k)`. A tie between two nearest valid `k` snaps to the
+  smaller (the spec says only "nearest").

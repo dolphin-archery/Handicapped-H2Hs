@@ -1150,7 +1150,7 @@
       "Handicap updating is refused for teams; pass handicaps are None.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 84,
