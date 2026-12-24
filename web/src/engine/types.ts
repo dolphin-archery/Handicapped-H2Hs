@@ -346,6 +346,8 @@ export interface PairChart {
   x_max: number;
   y_max: number;
   current_pass: number;
+  /** Scored passes (0-based, ascending) in which the two archers were opponents (Feedback 8). */
+  shared_passes: number[];
 }
 
 export interface ExportFile {

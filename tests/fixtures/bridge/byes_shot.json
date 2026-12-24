@@ -3891,7 +3891,8 @@
      "x_min": 94,
      "x_max": 120,
      "y_max": 0.2582930941713661,
-     "current_pass": 1
+     "current_pass": 1,
+     "shared_passes": []
     }
    }
   },

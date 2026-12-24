@@ -91,6 +91,32 @@ def _scored_passes(event: Event, archer: int) -> list[dict[str, int]]:
     return [{"index": r.rotation_index, "score": r.score} for r in results]
 
 
+def _shared_passes(event: Event, a: int, b: int) -> list[int]:
+    """The scored passes in which two archers were each other's opponents (AISpec.md 5.6).
+
+    Parameters
+    ----------
+    event : h2h.models.Event
+        The event both archers belong to.
+    a, b : int
+        The two archers' indices.
+
+    Returns
+    -------
+    list[int]
+        Rotation indices (0-based, ascending) of the passes where `a` and `b` shot a match
+        against each other and both scores are recorded.
+    """
+    scored = {(r.rotation_index, r.archer_index) for r in event.results}
+    return [
+        i
+        for i in range(len(event.schedule))
+        if any(set(match) == {a, b} for match in event.matches(i))
+        and (i, a) in scored
+        and (i, b) in scored
+    ]
+
+
 def _legend_label(event: Event, archer: int) -> str:
     """The archer's chart legend text: "Name (handicap H)".
 
@@ -142,8 +168,10 @@ def build_pair_chart_data(event: Event, a: int, b: int) -> dict:
         each archer's (score, probability) curve points over the shared x-range
         (`x_min` to `x_max`, covering the curves' trimmed range and every
         score in either archer's `passes`, with a margin); the y-axis ceiling
-        for the vertical markers; and `current_pass`, the index of the pass
-        being scored, whose scores the chart shows by default.
+        for the vertical markers; `current_pass`, the index of the pass
+        being scored, whose scores a match page shows by default; and
+        `shared_passes`, the scored passes the pair shot against each other
+        (`_shared_passes`), which the results page shows by default (Feedback 8).
     """
     dist_a = event.distribution_for(a)
     dist_b = event.distribution_for(b)
@@ -183,4 +211,5 @@ def build_pair_chart_data(event: Event, a: int, b: int) -> dict:
         "x_max": x_max,
         "y_max": y_max,
         "current_pass": event.current_rotation_index,
+        "shared_passes": _shared_passes(event, a, b),
     }

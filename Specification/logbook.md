@@ -4022,3 +4022,15 @@ commit whose Stage 1 cannot submit.
 - Bridge fixtures regenerated: only the CSV header rows and the PDF bytes of the complete-event exports
   changed.
 - Verification: `uv run pytest` 1010 passed; Vitest 110 passed.
+
+## 76: the pair chart lists the passes the pair shared (2026-12-24) - DONE
+
+- `h2h/chart_data.py`: `_shared_passes(event, a, b)` gives the rotation indices (ascending) where `a` and `b`
+  shot a match against each other and both scores are recorded. `build_pair_chart_data` adds it as
+  `shared_passes`; nothing else in the payload changes. `types.ts` gains the field.
+- Tests (`test_pair_chart_data.py`, 2 new):
+  - a pair that meets twice over two round-robin cycles lists only the first meeting until the second is
+    scored, then both, in either argument order;
+  - nothing scored gives none, a bye match is not shared, and a pair that never met has none.
+- Bridge fixtures regenerated: only `shared_passes` was added to each `pair_chart` result.
+- Verification: `uv run pytest` 1012 passed; typecheck clean; Vitest 110 passed.

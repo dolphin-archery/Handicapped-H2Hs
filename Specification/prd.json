@@ -1062,6 +1062,6 @@
       "A pair that never met gives `[]`, and a pass where one of them had a bye is not included.",
       "pytest, the bridge fixtures test and Vitest pass."
     ],
-    "completed": false
+    "completed": true
   }
 ]

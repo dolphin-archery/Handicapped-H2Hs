@@ -2639,7 +2639,12 @@
      "x_min": 79,
      "x_max": 120,
      "y_max": 0.24437052858604486,
-     "current_pass": 2
+     "current_pass": 2,
+     "shared_passes": [
+      0,
+      1,
+      2
+     ]
     }
    }
   },

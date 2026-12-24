@@ -118,6 +118,38 @@ def test_a_bye_pass_is_listed_and_a_sat_out_pass_is_not():
     assert scores_of(data, "archer_b") == [(0, 80 + other)]
 
 
+def test_shared_passes_are_the_scored_passes_the_pair_shot_against_each_other():
+    """Feedback 8: a pair meeting twice lists both passes once scored, the first only before that."""
+    archers = [Archer(f"C{i}", 20 + 10 * i, Bowstyle.RECURVE) for i in range(4)]
+    event = Event(archers, 12, PORTSMOUTH, build_schedule(4, 6))  # two round-robin cycles
+    met = [i for i, rot in enumerate(event.schedule) if any(set(m) == {0, 1} for m in rot.matches)]
+    assert len(met) == 2  # the pair meets twice
+    for i in range(met[1]):
+        score_pass(event, lambda p: 70 + p)
+        event.advance()
+    assert build_pair_chart_data(event, 0, 1)["shared_passes"] == [met[0]]
+    assert build_pair_chart_data(event, 1, 0)["shared_passes"] == [met[0]]
+    score_pass(event, lambda p: 70 + p)
+    assert build_pair_chart_data(event, 0, 1)["shared_passes"] == met
+
+
+def test_shared_passes_leave_out_unscored_passes_byes_and_pairs_that_never_met():
+    """Nothing scored gives none; a bye match is nobody's shared pass; a pair that never met has none."""
+    event = make_event(4)
+    assert build_pair_chart_data(event, 0, 1)["shared_passes"] == []
+    archers = [Archer(f"B{i}", 20 + 10 * i, Bowstyle.RECURVE) for i in range(3)]
+    byes = Event(archers, 12, PORTSMOUTH, build_schedule(3, 3))
+    bye_archer = byes.schedule[0].bye
+    score_pass(byes, lambda p: 80 + p)
+    others = [i for i in range(3) if i != bye_archer]
+    assert build_pair_chart_data(byes, bye_archer, others[0])["shared_passes"] == []
+    assert build_pair_chart_data(byes, others[0], others[1])["shared_passes"] == [0]
+    six = make_event(6)
+    score_pass(six, lambda p: 60 + p)
+    a, b = next((x, y) for x in range(6) for y in range(x + 1, 6) if {x, y} not in map(set, six.matches(0)))
+    assert build_pair_chart_data(six, a, b)["shared_passes"] == []
+
+
 def test_current_pass_is_the_events_current_rotation():
     """The pass the chart shows by default, and an archer with no score in it has no entry for it."""
     event = make_event(4)
