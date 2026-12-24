@@ -3,9 +3,11 @@ import {
   Anchor,
   Button,
   Card,
+  type ComboboxItem,
   Group,
   Loader,
   NumberInput,
+  type OptionsFilter,
   SegmentedControl,
   Select,
   SimpleGrid,
@@ -251,8 +253,11 @@ function Stage2Form({
         return (
           <Select
             {...common}
-            placeholder="Choose..."
+            placeholder="Choose or type..."
             data={options.bowstyles}
+            searchable
+            filter={startsWith}
+            selectFirstOptionOnChange
             value={row.bowstyle || null}
             onChange={(value) => changeRow(index, { bowstyle: value ?? "" })}
           />
@@ -483,6 +488,20 @@ function Stage2Form({
     </>
   );
 }
+
+/**
+ * Bowstyle matching by the start of the name (Feedback 8): "R" leaves only Recurve, so typing a
+ * letter then Enter chooses it (the four bowstyles start with different letters).
+ *
+ * @param input - Mantine's filter input: the options and the typed search.
+ * @returns The options whose label starts with the search, ignoring case.
+ */
+const startsWith: OptionsFilter = ({ options, search }) => {
+  const typed = search.trim().toLowerCase();
+  return (options as ComboboxItem[]).filter((option) =>
+    option.label.toLowerCase().startsWith(typed),
+  );
+};
 
 const FIELD_LABELS: Record<Stage2Field, string> = {
   name: "Name",
