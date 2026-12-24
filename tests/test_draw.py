@@ -8,11 +8,8 @@ import pytest
 
 from h2h import draw
 from h2h.draw import draw_assignment, pairings_signature
-from h2h.models import Archer, Bowstyle
 from h2h.rotation import Rotation, build_schedule, build_sit_out_schedule
-from h2h.state import SessionState
 
-from .helpers import PORTSMOUTH
 
 
 class CountingRandom(random.Random):
@@ -26,16 +23,6 @@ class CountingRandom(random.Random):
         """Shuffle as `random.Random` does, counting the call."""
         self.shuffles += 1
         super().shuffle(x)
-
-
-def _session(n_archers, total_arrows, seed, shoot_byes=True):
-    """A SessionState at Stage 3 with `n_archers` entered and a seeded random source."""
-    state = SessionState(rng=random.Random(seed))
-    state.start_stage1(n_archers, total_arrows, 12, PORTSMOUTH, shoot_byes)
-    state.start_stage2(
-        [Archer(name=f"A{i}", handicap=20 + i, bowstyle=Bowstyle.RECURVE) for i in range(n_archers)]
-    )
-    return state
 
 
 def test_draw_imports_no_flask():
@@ -116,15 +103,23 @@ def test_giving_another_archer_the_bye_or_the_sit_out_is_a_different_draw():
     [(2, 12, True), (4, 60, True), (5, 60, True), (5, 60, False), (8, 84, True)],
 )
 @pytest.mark.parametrize("seed", [0, 1, 42])
-def test_the_same_seed_gives_the_same_draws_through_the_session_and_directly(
-    n_archers, total_arrows, shoot_byes, seed
-):
-    """SessionState's draw and redraws equal the function's, called with the same seeded source."""
-    state = _session(n_archers, total_arrows, seed, shoot_byes)
-    rng = random.Random(seed)
-    expected = draw_assignment(state.schedule, n_archers, rng)
-    assert state.assignment == expected
-    for _ in range(3):
-        state.redraw_pairings()
-        expected = draw_assignment(state.schedule, n_archers, rng, expected)
-        assert state.assignment == expected
+def test_the_same_seed_gives_the_same_draw_and_redraws(n_archers, total_arrows, shoot_byes, seed):
+    """Two runs from the same seed give the same first draw and the same chain of redraws.
+
+    The bridge relies on this: `apply_stage2` and `redraw` draw with `random.Random(seed)` for a
+    seed the browser stores, so the same seed must always give the same assignment.
+    """
+    passes = total_arrows // 12
+    if n_archers % 2 == 1 and not shoot_byes:
+        schedule = build_sit_out_schedule(n_archers, passes)
+    else:
+        schedule = build_schedule(n_archers, passes)
+
+    def draws(rng):
+        """The first draw and three redraws made with `rng`."""
+        chain = [draw_assignment(schedule, n_archers, rng)]
+        for _ in range(3):
+            chain.append(draw_assignment(schedule, n_archers, rng, chain[-1]))
+        return chain
+
+    assert draws(random.Random(seed)) == draws(random.Random(seed))

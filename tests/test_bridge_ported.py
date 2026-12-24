@@ -20,7 +20,7 @@ import pypdf
 import pytest
 from archeryutils import rounds as au_rounds
 
-from h2h import bridge, outputs, stats
+from h2h import bridge, models, outputs, stats
 from h2h.outputs import percentile_pair_text
 
 NOW = "2026-10-04T15:30:12"  # the export time used throughout
@@ -1878,3 +1878,31 @@ def test_the_plotted_curves_and_legends_follow_each_passes_handicap(update):
         # Ann scored poorly in pass 1, so her pass-2 curve sits lower (a higher handicap).
         assert mean(_curve(payloads[1], "distribution_a")) < mean(_curve(payloads[0], "distribution_a"))
         assert payloads[0]["archer_a"]["legend"] == "Ann (handicap 30.0)"
+
+
+# --- Ported when the Flask UI was retired (UI-22) -----------------------------------------------
+
+
+def test_exports_are_live_saving_the_last_match_of_a_pass_changes_them():
+    """The archer results CSV has no rows until the pass is complete, then a row per archer."""
+    # ports test_exports.py::test_exports_are_live_saving_the_last_match_of_a_pass_changes_them
+    doc = _start(FOUR_ARCHERS, total_arrows=36)
+    first, second = _event(doc).matches(0)
+    doc = _save(doc, 0, {p: 80 + p for p in first})
+    assert len(_csv(doc, "archer_results_csv")) == 1  # the pass is not complete yet
+    doc = _save(doc, 1, {p: 80 + p for p in second})
+    after = _csv(doc, "archer_results_csv")
+    assert len(after) == 1 + 4
+    assert all(row[2] for row in after[1:])  # every archer now has a to-date handicap
+
+
+def test_every_listed_calculator_round_gives_a_finite_handicap_for_a_mid_range_score():
+    """No round the calculator offers breaks the rootfinder (indoor with and without compound)."""
+    # ports test_handicap_calculator.py::test_every_listed_round_gives_a_finite_handicap_for_a_mid_range_score
+    for kind, rounds in _data(bridge.options())["calculator"]["rounds"].items():
+        for entry in rounds:
+            for compound in ((False, True) if kind == "indoor" else (False,)):
+                rnd = models.calculator_round(kind, entry["value"], compound)
+                score = round(rnd.max_score() * 0.6)
+                handicap = _data(bridge.calculator(kind, entry["value"], compound, score))["handicap"]
+                assert 0 <= handicap <= 150, (kind, entry["value"], compound, handicap)

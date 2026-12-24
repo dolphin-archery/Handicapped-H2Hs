@@ -10,14 +10,14 @@ import math
 import random
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pypdf
 import pytest
 
-from h2h import bridge, chart_data, exports, models, outputs, stats
+from h2h import bridge, chart_data, exports, models, outputs, rotation, stats
 from h2h.draw import draw_assignment, pairings_signature
 from h2h.models import Archer, Bowstyle, TargetSetup
-from h2h.state import SessionState
 from h2h.stats import TieBreakRequired
 
 TIMESTAMP = "2026-10-04T15:30:12.345Z"
@@ -58,8 +58,13 @@ ADVANCED_SCORES = {"Ann": [44, 40, 47, 38, 45], "Ben": [52, 55, 50, 56, 53],
                    "Cat": [30, 33, 28, 35, 31], "Dan": [21, 24, 19, 25, 22]}
 
 
-def _legacy(setup, archers, seed=4):
-    """Run Stages 1-3 through the Flask-era `SessionState` with a seeded draw.
+def _reference(setup, archers, seed=4):
+    """Build the reference event for Stages 1-3 directly from the core modules, with a seeded draw.
+
+    Builds what the bridge replay must reproduce without going through the bridge: the
+    `rotation` schedule (the sit-out schedule for an odd number of archers not shooting byes),
+    one `draw_assignment` with `random.Random(seed)`, and a `models.Event` of the archers in
+    drawn order (the shared target in simple setup; updating only in advanced setup).
 
     Parameters
     ----------
@@ -72,37 +77,41 @@ def _legacy(setup, archers, seed=4):
 
     Returns
     -------
-    h2h.state.SessionState
-        The session, with its event started.
+    types.SimpleNamespace
+        `event` (h2h.models.Event, started, nothing scored) and `assignment` (list[int],
+        schedule position -> index into `archers`).
     """
-    state = SessionState(rng=random.Random(seed))
-    target = setup["target"]
-    state.start_stage1(
-        setup["n_archers"],
-        setup["total_arrows"],
-        setup["n_pass"],
-        TargetSetup.parse(target["distance_key"], target["face_cm"]),
-        setup["shoot_byes"],
-        setup["setup_mode"],
-    )
-    state.start_stage2(
-        [
-            Archer(
-                a["name"],
-                a["handicap"],
-                Bowstyle(a["bowstyle"]),
-                None if a["target"] is None else TargetSetup.parse_advanced(**a["target"]),
-            )
-            for a in archers
-        ],
-        setup["update_handicaps"],
-        setup["n_lookback"],
-        setup["start_weight"],
-    )
-    state.start_event()
+    n_archers = setup["n_archers"]
+    passes_per_archer = setup["total_arrows"] // setup["n_pass"]
+    if n_archers % 2 == 1 and not setup["shoot_byes"]:
+        schedule = rotation.build_sit_out_schedule(n_archers, passes_per_archer)
+    else:
+        schedule = rotation.build_schedule(n_archers, passes_per_archer)
+    assignment = draw_assignment(schedule, n_archers, random.Random(seed))
     # A draw that keeps the entry order would not show whether the replay applies the assignment.
-    assert state.assignment != sorted(state.assignment)
-    return state
+    assert assignment != sorted(assignment)
+    entered = [
+        Archer(
+            a["name"],
+            a["handicap"],
+            Bowstyle(a["bowstyle"]),
+            None if a["target"] is None else TargetSetup.parse_advanced(**a["target"]),
+        )
+        for a in archers
+    ]
+    advanced = setup["setup_mode"] == "advanced"
+    updating = setup["update_handicaps"] and advanced
+    target = setup["target"]
+    event = models.Event(
+        [entered[i] for i in assignment],
+        setup["n_pass"],
+        None if advanced else TargetSetup.parse(target["distance_key"], target["face_cm"]),
+        schedule,
+        update_handicaps=updating,
+        n_lookback=setup["n_lookback"] if updating else None,
+        start_weight=setup["start_weight"] if updating else None,
+    )
+    return SimpleNamespace(event=event, assignment=assignment)
 
 
 def _document(setup, archers, assignment):
@@ -139,7 +148,7 @@ def _document(setup, archers, assignment):
 
 
 def _record(event, doc, match_index, scores):
-    """Save one match of the current pass in the legacy event and in the document alike.
+    """Save one match of the current pass in the reference event and in the document alike.
 
     If the scores tie, the lower position is named closest to the middle, as a scorer would
     after the tie-break request.
@@ -147,7 +156,7 @@ def _record(event, doc, match_index, scores):
     Parameters
     ----------
     event : h2h.models.Event
-        The legacy event.
+        The reference event.
     doc : dict
         The document, updated in place.
     match_index : int
@@ -169,18 +178,18 @@ def _record(event, doc, match_index, scores):
 
 
 def _advance(event, doc):
-    """Advance the legacy event and the document to the next pass."""
+    """Advance the reference event and the document to the next pass."""
     event.advance()
     doc["current_pass"] = event.current_rotation_index
 
 
 def _play(event, doc, by_name, passes=None, order=None):
-    """Score whole passes in the legacy event and the document, advancing between them.
+    """Score whole passes in the reference event and the document, advancing between them.
 
     Parameters
     ----------
     event : h2h.models.Event
-        The legacy event.
+        The reference event.
     doc : dict
         The document, updated in place.
     by_name : dict[str, list[int]]
@@ -205,7 +214,7 @@ def _score_match(event, doc, by_name, match_index):
     Parameters
     ----------
     event : h2h.models.Event
-        The legacy event.
+        The reference event.
     doc : dict
         The document, updated in place.
     by_name : dict[str, list[int]]
@@ -223,19 +232,19 @@ def _replayed(doc):
     return bridge.rebuild_event(json.loads(json.dumps(doc, allow_nan=False)))
 
 
-def _assert_same_event(replayed, legacy):
+def _assert_same_event(replayed, reference):
     """Assert two events hold the same archers, pass, results and outputs."""
-    assert replayed.results == legacy.results
-    assert replayed.current_rotation_index == legacy.current_rotation_index
-    assert replayed.archers == legacy.archers
-    assert replayed.is_complete == legacy.is_complete
-    assert outputs.leaderboard(replayed) == outputs.leaderboard(legacy)
-    assert outputs.archer_results(replayed) == outputs.archer_results(legacy)
+    assert replayed.results == reference.results
+    assert replayed.current_rotation_index == reference.current_rotation_index
+    assert replayed.archers == reference.archers
+    assert replayed.is_complete == reference.is_complete
+    assert outputs.leaderboard(replayed) == outputs.leaderboard(reference)
+    assert outputs.archer_results(replayed) == outputs.archer_results(reference)
 
 
 def _full_simple_event():
-    """The legacy session and matching document of a fully scored simple event (with a tie)."""
-    state = _legacy(SIMPLE_SETUP, SIMPLE_ARCHERS)
+    """The reference event and matching document of a fully scored simple event (with a tie)."""
+    state = _reference(SIMPLE_SETUP, SIMPLE_ARCHERS)
     doc = _document(SIMPLE_SETUP, SIMPLE_ARCHERS, state.assignment)
     _play(state.event, doc, SIMPLE_SCORES)
     return state, doc
@@ -244,7 +253,7 @@ def _full_simple_event():
 def _running_simple_document():
     """A document part-way through a simple event: passes 1-3 done (so every pair has met,
     and Ann and Dan have tied), pass 4 half scored."""
-    state = _legacy(SIMPLE_SETUP, SIMPLE_ARCHERS)
+    state = _reference(SIMPLE_SETUP, SIMPLE_ARCHERS)
     doc = _document(SIMPLE_SETUP, SIMPLE_ARCHERS, state.assignment)
     _play(state.event, doc, SIMPLE_SCORES, passes=3)
     _advance(state.event, doc)
@@ -265,10 +274,10 @@ def test_bridge_imports_neither_flask_nor_the_session_state():
     assert "state" not in imported and "h2h.state" not in imported
 
 
-# --- Replay equals the legacy path (UISpec.md 5.3) ---------------------------------------------
+# --- Replay equals the reference event (UISpec.md 5.3) ------------------------------------------
 
 
-def test_replay_of_a_full_simple_event_matches_the_legacy_path():
+def test_replay_of_a_full_simple_event_matches_the_reference_event():
     """A whole simple event, including a tie decided by the closest archer, replays identically."""
     state, doc = _full_simple_event()
     assert any(r.decided_by == "closest" for r in state.event.results)  # the tie-break was used
@@ -276,9 +285,9 @@ def test_replay_of_a_full_simple_event_matches_the_legacy_path():
     _assert_same_event(_replayed(doc), state.event)
 
 
-def test_replay_of_a_part_scored_pass_matches_the_legacy_path():
+def test_replay_of_a_part_scored_pass_matches_the_reference_event():
     """An event stopped part-way through a pass replays to the same pass and results."""
-    state = _legacy(SIMPLE_SETUP, SIMPLE_ARCHERS)
+    state = _reference(SIMPLE_SETUP, SIMPLE_ARCHERS)
     doc = _document(SIMPLE_SETUP, SIMPLE_ARCHERS, state.assignment)
     _play(state.event, doc, SIMPLE_SCORES, passes=2)
     _advance(state.event, doc)
@@ -288,9 +297,9 @@ def test_replay_of_a_part_scored_pass_matches_the_legacy_path():
     _assert_same_event(_replayed(doc), state.event)
 
 
-def test_replay_after_correcting_a_saved_score_matches_the_legacy_path():
+def test_replay_after_correcting_a_saved_score_matches_the_reference_event():
     """Re-saving a match replaces its scores in both paths, and the replay agrees."""
-    state = _legacy(SIMPLE_SETUP, SIMPLE_ARCHERS)
+    state = _reference(SIMPLE_SETUP, SIMPLE_ARCHERS)
     event = state.event
     doc = _document(SIMPLE_SETUP, SIMPLE_ARCHERS, state.assignment)
     _play(event, doc, SIMPLE_SCORES, passes=2)
@@ -309,7 +318,7 @@ def test_saving_order_within_a_pass_changes_nothing_that_is_shown():
     integer-like keys numerically), so only the order of `Event.results` within a pass can
     differ; no output depends on it.
     """
-    state = _legacy(SIMPLE_SETUP, SIMPLE_ARCHERS)
+    state = _reference(SIMPLE_SETUP, SIMPLE_ARCHERS)
     doc = _document(SIMPLE_SETUP, SIMPLE_ARCHERS, state.assignment)
     _play(state.event, doc, SIMPLE_SCORES, order=lambda n: list(reversed(range(n))))
     replayed = _replayed(doc)
@@ -322,13 +331,13 @@ def test_saving_order_within_a_pass_changes_nothing_that_is_shown():
 
 
 @pytest.mark.parametrize("shoot_byes", [False, True], ids=["byes-sat-out", "byes-shot"])
-def test_replay_with_an_odd_number_of_archers_matches_the_legacy_path(shoot_byes):
+def test_replay_with_an_odd_number_of_archers_matches_the_reference_event(shoot_byes):
     """Five archers, with byes sat out (the sit-out schedule) or shot alone, replay identically."""
     setup = {**SIMPLE_SETUP, "n_archers": 5, "total_arrows": 36, "shoot_byes": shoot_byes}
     archers = [*SIMPLE_ARCHERS, {"name": "Eve", "bowstyle": "Longbow", "handicap": 80.0, "target": None}]
     by_name = {**SIMPLE_SCORES, "Eve": [60, 72, 55, 64, 70, 58]}
     by_name = {name: (scores * 2)[:6] for name, scores in by_name.items()}
-    state = _legacy(setup, archers)
+    state = _reference(setup, archers)
     schedule = state.event.schedule
     if shoot_byes:
         assert all(r.bye is not None for r in schedule)
@@ -341,7 +350,7 @@ def test_replay_with_an_odd_number_of_archers_matches_the_legacy_path(shoot_byes
 
 
 @pytest.mark.parametrize("updating", [True, False], ids=["updating-on", "updating-off"])
-def test_replay_of_an_advanced_event_matches_the_legacy_path(updating):
+def test_replay_of_an_advanced_event_matches_the_reference_event(updating):
     """Advanced setup with per-archer targets replays identically with handicap updating on and off."""
     setup = {
         **SIMPLE_SETUP,
@@ -352,7 +361,7 @@ def test_replay_of_an_advanced_event_matches_the_legacy_path(updating):
         "n_lookback": 4 if updating else None,
         "start_weight": 5 if updating else None,
     }
-    state = _legacy(setup, ADVANCED_ARCHERS)
+    state = _reference(setup, ADVANCED_ARCHERS)
     assert state.event.update_handicaps is updating
     doc = _document(setup, ADVANCED_ARCHERS, state.assignment)
     _play(state.event, doc, ADVANCED_SCORES)
@@ -596,7 +605,7 @@ def _save(doc, match_index, by_name):
     """Save a match with the scripted scores (see `_match_scores`); return the new document.
 
     If the scores tie, the lower position is named closest to the middle and the match saved
-    again, as `tests.helpers.save_match_breaking_ties` does for the Flask app.
+    again, as a scorer would after the tie-break request.
     """
     scores = _match_scores(doc, match_index, by_name)
     result = bridge.record_match(doc, match_index, scores)
@@ -669,7 +678,7 @@ def test_apply_stage1_stores_the_configuration_and_reports_the_schedule_size():
 
 
 def test_apply_stage1_again_clears_the_later_stages():
-    """Re-submitting Stage 1 discards the archers and the draw, as SessionState.start_stage1 does."""
+    """Re-submitting Stage 1 discards the archers and the draw, as Stage 1 always has (AISpec 5.1)."""
     doc = _data(bridge.apply_stage1(_at_stage2(), SIMPLE_FORM))["document"]
     assert (doc["setup"]["stage"], doc["archers"], doc["assignment"]) == (1, [], None)
     assert bridge.validate_document(doc)["ok"]
@@ -722,13 +731,13 @@ def test_stage2_info_needs_stage1_and_still_answers_after_the_start():
     assert bridge.stage2_info(_running_simple_document())["ok"]
 
 
-def test_apply_stage2_stores_the_archers_and_draws_as_the_session_would():
-    """Stage 2 stores the cleaned rows and draws the same assignment SessionState draws for the seed."""
+def test_apply_stage2_stores_the_archers_and_draws_as_the_reference_does():
+    """Stage 2 stores the cleaned rows and draws the same assignment as the reference for the seed."""
     rows = [{**row, "name": f"  {row['name']} ", "handicap": str(row["handicap"])} for row in SIMPLE_ROWS]
     doc = _data(bridge.apply_stage2(_at_stage1(), rows, NO_UPDATING, 4))["document"]
     assert doc["setup"]["stage"] == 2 and doc["status"] == "setup"
     assert doc["archers"] == SIMPLE_ARCHERS
-    assert doc["assignment"] == _legacy(SIMPLE_SETUP, SIMPLE_ARCHERS, seed=4).assignment
+    assert doc["assignment"] == _reference(SIMPLE_SETUP, SIMPLE_ARCHERS, seed=4).assignment
     assert bridge.validate_document(doc)["ok"]
 
 
@@ -743,7 +752,7 @@ def test_apply_stage2_in_advanced_setup_stores_targets_and_updating():
 
 
 def test_apply_stage2_ignores_updating_in_simple_setup():
-    """Handicap updating applies only in advanced setup, as in SessionState.start_stage2."""
+    """Handicap updating applies only in advanced setup (AISpec 5.2c)."""
     result = bridge.apply_stage2(_at_stage1(), SIMPLE_ROWS, {"update_handicaps": True, "n_lookback": "x"}, 4)
     assert _data(result)["document"]["setup"]["update_handicaps"] is False
 

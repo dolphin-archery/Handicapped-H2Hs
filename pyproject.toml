@@ -9,16 +9,13 @@ authors = [{ name = "Alex Williams" }]
 requires-python = ">=3.14"
 dependencies = [
     "archeryutils>=3.0.0",
-    "flask>=3.1.3",
     "fpdf2>=2.8.9",
-    "notebook>=7.6.2",
     "numpy>=2.5.3",
-    "pandas>=3.0.5",
-    "scipy>=1.18.1",
 ]
 
 [dependency-groups]
 dev = [
+    "notebook>=7.6.2",
     "pypdf>=6.19.0",
     "pytest>=9.1.1",
 ]
