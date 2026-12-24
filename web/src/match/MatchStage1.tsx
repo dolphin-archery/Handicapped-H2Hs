@@ -18,6 +18,7 @@ import { useServices } from "../app/services";
 import { useFormDraft, type FormDraft } from "../app/useFormDraft";
 import { EngineError } from "../engine/client";
 import type {
+  CompetitorKind,
   MatchSetupForm,
   MatchSystem,
   Options,
@@ -30,6 +31,10 @@ import { SetupShell } from "../setup/SetupShell";
 
 /** Stage 1's values as typed (also its draft). */
 export interface MatchStage1Values {
+  /** Feedback 11: individuals or teams. */
+  competitors: CompetitorKind;
+  /** Members per team (teams only). */
+  team_size: string | number;
   /** Null until the user chooses (there is no default system). */
   system: MatchSystem | null;
   arrows_per_end: string | number;
@@ -50,6 +55,17 @@ const SYSTEM_DESCRIPTIONS: Record<MatchSystem, string> = {
 };
 
 /**
+ * The match length defaults for a kind of competitor (AISpec 5.10, 5.11).
+ *
+ * @param options - The bridge's option lists.
+ * @param competitors - Individuals or teams.
+ * @returns Arrows per set or end, set points to win and number of ends.
+ */
+function matchDefaults(options: Options, competitors: CompetitorKind) {
+  return competitors === "team" ? options.match.team_defaults : options.match.defaults;
+}
+
+/**
  * Stage 1's values as stored in the document, or the defaults for a match not yet set up.
  *
  * @param doc - The single match document.
@@ -58,8 +74,11 @@ const SYSTEM_DESCRIPTIONS: Record<MatchSystem, string> = {
  */
 function fromDocument(doc: SingleMatchDocument, options: Options): MatchStage1Values {
   const { match, setup_mode, target } = doc.setup;
-  const defaults = options.match.defaults;
+  const competitors = doc.setup.competitors ?? "individual";
+  const defaults = matchDefaults(options, competitors);
   return {
+    competitors,
+    team_size: doc.setup.team_size ?? options.teams.default_size,
     system: match?.system ?? null,
     arrows_per_end: match?.arrows_per_end ?? defaults.arrows_per_end,
     set_points_to_win: match?.set_points_to_win ?? defaults.set_points_to_win,
@@ -73,11 +92,12 @@ function fromDocument(doc: SingleMatchDocument, options: Options): MatchStage1Va
  * The `apply_match_setup` form for the values.
  *
  * @param values - The typed values.
- * @returns The bridge form (individuals; teams arrive with Feedback 11's UI).
+ * @returns The bridge form.
  */
 function toForm(values: MatchStage1Values): MatchSetupForm {
   return {
-    competitors: "individual",
+    competitors: values.competitors,
+    ...(values.competitors === "team" ? { team_size: values.team_size } : {}),
     system: values.system,
     arrows_per_end: values.arrows_per_end,
     set_points_to_win: values.set_points_to_win,
@@ -99,6 +119,10 @@ function unchanged(doc: SingleMatchDocument, values: MatchStage1Values): boolean
   const { setup } = doc;
   const stored = setup.match;
   if (setup.stage < 1 || stored === null || stored.system !== values.system) return false;
+  if ((setup.competitors ?? "individual") !== values.competitors) return false;
+  if (values.competitors === "team" && String(setup.team_size) !== String(values.team_size)) {
+    return false;
+  }
   const length =
     values.system === "sets"
       ? String(values.set_points_to_win) === String(stored.set_points_to_win)
@@ -181,6 +205,7 @@ function MatchStage1Fields({
   const [busy, setBusy] = useState(false);
   const locked = setupLocked(doc);
   const { min_length: min, max_length: max } = options.match;
+  const team = values.competitors === "team";
 
   function change(next: Partial<MatchStage1Values>) {
     const merged = { ...values, ...next };
@@ -213,6 +238,23 @@ function MatchStage1Fields({
     }
   }
 
+  /** Switch individuals or teams: a length still at the old default takes the new one. */
+  function changeCompetitors(competitors: CompetitorKind) {
+    const before = matchDefaults(options, values.competitors);
+    const after = matchDefaults(options, competitors);
+    const same = (value: string | number, old: number) => String(value) === String(old);
+    change({
+      competitors,
+      arrows_per_end: same(values.arrows_per_end, before.arrows_per_end)
+        ? after.arrows_per_end
+        : values.arrows_per_end,
+      set_points_to_win: same(values.set_points_to_win, before.set_points_to_win)
+        ? after.set_points_to_win
+        : values.set_points_to_win,
+      n_ends: same(values.n_ends, before.n_ends) ? after.n_ends : values.n_ends,
+    });
+  }
+
   const lengthProps = {
     inputMode: "numeric" as const,
     allowDecimal: false,
@@ -226,8 +268,8 @@ function MatchStage1Fields({
     <form onSubmit={(event) => void onSubmit(event)}>
       <Stack>
         <Text size="sm" c="dimmed">
-          Set up the match. The two competitors&apos; names, bowstyles and handicaps are entered
-          next, in Stage 2.
+          Set up the match. The two {team ? "teams" : "competitors"}&apos; names, bowstyles and
+          handicaps are entered next, in Stage 2.
         </Text>
         <div aria-live="polite">
           {error !== null && (
@@ -236,6 +278,37 @@ function MatchStage1Fields({
             </Alert>
           )}
         </div>
+
+        <div>
+          <Text size="sm" fw={500} id="competitors-label" mb={4}>
+            Competitors
+          </Text>
+          <SegmentedControl
+            aria-labelledby="competitors-label"
+            data={[
+              { value: "individual", label: "Individuals" },
+              { value: "team", label: "Teams" },
+            ]}
+            value={values.competitors}
+            onChange={(value) => changeCompetitors(value as CompetitorKind)}
+            readOnly={locked}
+            data-testid="competitors"
+          />
+        </div>
+        {team && (
+          <NumberInput
+            label="Team size (2 to 6)"
+            inputMode="numeric"
+            allowDecimal={false}
+            min={options.teams.min_size}
+            max={options.teams.max_size}
+            clampBehavior="none"
+            value={values.team_size}
+            onChange={(value) => change({ team_size: value })}
+            readOnly={locked}
+            maw={240}
+          />
+        )}
 
         <div>
           <Text size="sm" fw={500} id="system-label" mb={4}>
@@ -262,7 +335,10 @@ function MatchStage1Fields({
 
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           <NumberInput
-            label={values.system === "cumulative" ? "Arrows per end" : "Arrows per set"}
+            label={
+              (values.system === "cumulative" ? "Arrows per end" : "Arrows per set") +
+              (team ? " (per archer)" : "")
+            }
             value={values.arrows_per_end}
             onChange={(value) => change({ arrows_per_end: value })}
             {...lengthProps}

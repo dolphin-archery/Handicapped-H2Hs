@@ -4930,3 +4930,23 @@ Issues and notes
 
 Assumptions
 - In the match CSV the "Competitor" column is the team column, so `Members` follows it.
+
+## UI-43 (2026-12-24) - DONE
+
+What changed
+- `engine/types.ts`: team shapes (`DocumentTeam`, `TeamRow`, `TeamArrows`, `competitors` and `team_size` on both setups, `teams` on both documents, `member` on `BridgeError`, `options().teams`, the `team_arrows` command, `Stage1Form.competitors/team_size`).
+- `app/teams.ts` (new): `isTeamEvent`, team row helpers used by Stage 2 (UI-44).
+- `setup/Stage1.tsx`: a Competitors `SegmentedControl` (Individuals / Teams). With Teams: "Number of teams", "Team size (2 to 6)", "Total arrows (whole team)", and the slider becomes "Arrows per archer per pass" over the valid values from the bridge's `team_arrows` command (re-asked whenever the total or size changes), with the summary line "6 team arrows per pass, 10 passes" (passes from the bridge). The value follows the bridge's default (3 for a pair, else 2, snapped; the larger of two equally near) until the slider is moved (`k_touched`, kept in the draft), then snaps to the valid value nearest the choice (`teamsK` in `setup/divisors.ts`). An orange alert shows when no value fits the total. Wording follows teams (byes text, Simple and Advanced notes). `apply_stage1` gets `competitors` and `team_size`; "unchanged" also compares them. Changing Stage 1 keeps the typed teams as Stage 2's draft.
+- `match/MatchStage1.tsx`: the same Competitors control and a Team size field; switching kind replaces a length still at the old default with the new kind's default (teams 2 / 5 / 4, individuals 3 / 6 / 5) and keeps an edited one; the label reads "(per archer)" for teams.
+
+Verification
+- `e2e/teams.spec.ts` (new, chromium): defaults 3 for a pair and 2 for sizes 3 to 6, snapped for a team of 4 on 60 arrows (3, not 2), summary 10 passes for 60 arrows, pairs, k = 3; a chosen value is kept; size times k divides the total; Stage 1 submit reaches Stage 2; single match team defaults 2 / 5 / 4 and the way back to 3 / 6 / 5 and 3 / 5 ends. 4 passed.
+- Vitest: `teamsK` tests added. `uv run python -m pytest` 1221 passed; typecheck, lint, format:check clean; `npm test` and `npm run build` pass.
+- Screenshots (1440x900, 390x844, light and dark; team-stage1 and tm-stage1): Stage 1 is one card; the Competitors control sits above the number fields, the slider shows marks 1, 2, 3, 6, 9, 18 for 36 arrows of pairs, with the summary line beneath, and the stepper's second step reads "Teams". On the phone everything stacks in one column and the segmented controls fit. In dark mode contrast of labels and the slider is fine. A first version had "Team size" with a description that pushed its input out of line with "Number of teams"; the hint moved into the label.
+
+Issues and notes
+- The Total arrows value does not change when switching to Teams: the total is the whole team's arrows (AISpec 5.11).
+
+Assumptions
+- `k_touched` is true for an event whose Stage 1 was already submitted, so reopening it never resets the saved value.
+- A team size outside 2 to 6, or an empty total, does not call `team_arrows`; the last answer stays on screen and `apply_stage1` reports the problem.

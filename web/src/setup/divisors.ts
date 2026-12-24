@@ -66,3 +66,29 @@ export function byesApply(nArchers: string | number): boolean {
   const n = Number.parseInt(String(nArchers), 10);
   return n >= 3 && n % 2 === 1;
 }
+
+/**
+ * The arrows per archer per pass a team event shows: the bridge's default (which follows the team
+ * size) until the user has chosen a value, then the valid value nearest their choice (the larger of
+ * two equally near, as the engine's default does).
+ *
+ * @param data - The `team_arrows` answer: the valid values and the snapped default.
+ * @param touched - Whether the user has chosen a value.
+ * @param preferred - The value the user last chose.
+ * @returns The value to show, or null when none is valid.
+ */
+export function teamsK(
+  data: { valid: number[]; default: number | null },
+  touched: boolean,
+  preferred: number,
+): number | null {
+  if (data.valid.length === 0) return null;
+  if (!touched) return data.default;
+  let best = data.valid[0];
+  for (const value of data.valid) {
+    const diff = Math.abs(value - preferred);
+    const bestDiff = Math.abs(best - preferred);
+    if (diff < bestDiff || (diff === bestDiff && value > best)) best = value;
+  }
+  return best;
+}

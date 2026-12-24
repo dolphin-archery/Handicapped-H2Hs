@@ -17,6 +17,8 @@ export interface BridgeError {
   row?: number | null;
   /** Stage 2 only: the offending form field. */
   field?: Stage2Field;
+  /** Teams, Stage 2 only: 0-based member in the team `row` (null: the team's own name). */
+  member?: number | null;
 }
 
 export type Envelope<T> = { ok: true; data: T } | { ok: false; error: BridgeError };
@@ -46,9 +48,14 @@ export interface ArcherTarget extends LegacyTarget {
 export interface EventSetup {
   /** Furthest stage completed: 0 (new) to 3 (Stage 3 confirmed). */
   stage: 0 | 1 | 2 | 3;
+  /** The number of competitors: archers, or teams in a team event. */
   n_archers: number;
   total_arrows: number;
+  /** Arrows per pass; in a team event, arrows per archer per pass `k`. */
   n_pass: number;
+  /** Feedback 11 (schema 4); absent in test documents of earlier versions (individuals). */
+  competitors?: CompetitorKind;
+  team_size?: number | null;
   setup_mode: SetupMode;
   shoot_byes: boolean;
   target: SharedTarget;
@@ -62,6 +69,12 @@ export interface DocumentArcher {
   bowstyle: string;
   handicap: number;
   target: ArcherTarget | null;
+}
+
+/** A team of a team event: a name and its members (the archer entries of Stage 2). */
+export interface DocumentTeam {
+  name: string;
+  members: DocumentArcher[];
 }
 
 export interface StoredMatch {
@@ -93,6 +106,8 @@ export interface RoundRobinDocument extends DocumentBase {
   format?: "round_robin";
   setup: EventSetup;
   archers: DocumentArcher[];
+  /** A team event stores teams in place of archers. */
+  teams?: DocumentTeam[];
   /** Schedule position -> index into `archers`; null before Stage 2. */
   assignment: number[] | null;
   /** Pass index (text) -> match index (text) -> stored match. */
@@ -131,6 +146,8 @@ export interface SingleMatchDocument extends DocumentBase {
   format: "single_match";
   setup: MatchSetup;
   archers: DocumentArcher[];
+  /** A team match stores teams in place of archers. */
+  teams?: DocumentTeam[];
   series: StoredSeriesMatch[];
 }
 
@@ -149,6 +166,9 @@ export interface Stage1Form {
   /** Simple setup only: an archeryutils round codename, e.g. "portsmouth". */
   round?: string;
   shoot_byes?: boolean;
+  /** Feedback 11: "individual" (the default) or "team"; `n_archers` then counts teams. */
+  competitors?: CompetitorKind;
+  team_size?: FormValue;
 }
 
 export type Stage2Field =
@@ -169,6 +189,12 @@ export interface Stage2Row {
   distance?: string;
   face_cm?: FormValue;
   face_type?: string;
+}
+
+/** A team's Stage 2 row: its name and one row per member. */
+export interface TeamRow {
+  name: FormValue;
+  members: Stage2Row[];
 }
 
 export interface UpdatingForm {
@@ -204,6 +230,8 @@ export interface Options {
   bowstyles: string[];
   min_handicap: number;
   max_handicap: number;
+  /** Feedback 11: team size limits and the default arrows per archer per pass. */
+  teams: { min_size: number; max_size: number; default_size: number; default_arrows: number };
   /** Feedback 10: the single match length limits and defaults (individuals; teams have their own). */
   match: {
     systems: MatchSystem[];
@@ -349,7 +377,21 @@ export interface MatchSetupForm {
   round?: string;
 }
 
+/** `team_arrows`: the arrows per archer per pass `k` a team event can use. */
+export interface TeamArrows {
+  /** Ascending; empty when no `k` fits. */
+  valid: number[];
+  /** The valid `k` nearest the default (the larger of two equally near), null when none is valid. */
+  default: number | null;
+  /** The default before snapping: 3 for a pair, else 2. */
+  default_wanted: number;
+  /** `k` (as text) -> passes per team. */
+  passes: Record<string, number>;
+}
+
 export interface Stage1Result extends DocumentResult {
+  /** Teams only: the valid arrows per archer per pass. */
+  valid_arrows_per_archer?: number[];
   passes_per_archer: number;
   /** Passes in the schedule (more than passes per archer when byes are sat out). */
   n_passes: number;
@@ -358,6 +400,7 @@ export interface Stage1Result extends DocumentResult {
 /** Stage 2's values from Stage 1 (`stage2_info`, the Flask page's route values). */
 export interface Stage2Info {
   n_archers: number;
+  competitors?: CompetitorKind;
   setup_mode: SetupMode;
   /**
    * The shared target (simple setup). `round_name` is null for a target saved before Feedback 8;
@@ -569,6 +612,10 @@ export interface CalculatorResult {
 
 export interface Commands {
   options: { payload: Record<string, never>; result: Options };
+  team_arrows: {
+    payload: { total_arrows: FormValue; team_size: FormValue };
+    result: TeamArrows;
+  };
   new_document: {
     payload: { event_id: string; now_iso: string; format: EventFormat };
     result: EventDocument;
@@ -576,7 +623,12 @@ export interface Commands {
   apply_stage1: { payload: { doc: EventDocument; form: Stage1Form }; result: Stage1Result };
   stage2_info: { payload: { doc: EventDocument }; result: Stage2Info };
   apply_stage2: {
-    payload: { doc: EventDocument; archers: Stage2Row[]; updating: UpdatingForm; seed: number };
+    payload: {
+      doc: EventDocument;
+      archers: (Stage2Row | TeamRow)[];
+      updating: UpdatingForm;
+      seed: number;
+    };
     result: DocumentResult;
   };
   redraw: { payload: { doc: EventDocument; seed: number }; result: DocumentResult };

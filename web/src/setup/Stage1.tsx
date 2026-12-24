@@ -20,15 +20,18 @@ import { useServices } from "../app/services";
 import { useFormDraft, type FormDraft } from "../app/useFormDraft";
 import { EngineError } from "../engine/client";
 import type {
+  CompetitorKind,
   RoundRobinDocument,
   Options,
   SetupMode,
   SharedTarget,
   Stage1Form,
+  TeamArrows,
 } from "../engine/types";
 import { useBridgeQuery, type Query } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
-import { byesApply, snapToDivisor } from "./divisors";
+import { isTeamEvent } from "../app/teams";
+import { byesApply, snapToDivisor, teamsK } from "./divisors";
 import { SetupShell } from "./SetupShell";
 import { stage2FromDocument } from "./stage2Draft";
 
@@ -38,6 +41,12 @@ export interface Stage1Values {
   total_arrows: string | number;
   /** The arrows per pass the user last chose; the control shows the nearest divisor. */
   preferred_n_pass: number;
+  /** Feedback 11: individuals or teams. */
+  competitors: CompetitorKind;
+  /** Members per team (teams only). */
+  team_size: string | number;
+  /** Teams: the user has chosen the arrows per archer per pass (until then it follows the team size). */
+  k_touched: boolean;
   setup_mode: SetupMode;
   shoot_byes: boolean;
   /** The simple-setup round's codename; "" until one is chosen (a target saved before Feedback 8). */
@@ -68,6 +77,9 @@ function fromDocument(doc: RoundRobinDocument): Stage1Values {
     n_archers: setup.n_archers,
     total_arrows: setup.total_arrows,
     preferred_n_pass: setup.n_pass,
+    competitors: setup.competitors ?? "individual",
+    team_size: setup.team_size ?? 2,
+    k_touched: setup.stage >= 1,
     setup_mode: setup.setup_mode,
     shoot_byes: setup.shoot_byes,
     round: "round" in setup.target ? setup.target.round : "",
@@ -78,14 +90,18 @@ function fromDocument(doc: RoundRobinDocument): Stage1Values {
  * The `apply_stage1` form for the values (n_pass is the divisor the control shows).
  *
  * @param values - The typed values.
+ * @param teamK - Teams: the arrows per archer per pass the control shows (null if none is valid).
  * @returns The bridge form.
  */
-function toForm(values: Stage1Values): Stage1Form {
+function toForm(values: Stage1Values, teamK: number | null): Stage1Form {
   const { options, index } = snapToDivisor(values.total_arrows, values.preferred_n_pass);
+  const team = values.competitors === "team";
   return {
     n_archers: values.n_archers,
     total_arrows: values.total_arrows,
-    n_pass: options[index],
+    n_pass: team ? (teamK ?? values.preferred_n_pass) : options[index],
+    competitors: values.competitors,
+    ...(team ? { team_size: values.team_size } : {}),
     setup_mode: values.setup_mode,
     shoot_byes: values.shoot_byes,
     ...(values.setup_mode === "simple" ? { round: values.round } : {}),
@@ -110,6 +126,8 @@ function unchanged(doc: RoundRobinDocument, form: Stage1Form): boolean {
     String(form.n_archers) === String(setup.n_archers) &&
     String(form.total_arrows) === String(setup.total_arrows) &&
     form.n_pass === setup.n_pass &&
+    (form.competitors ?? "individual") === (setup.competitors ?? "individual") &&
+    (form.competitors !== "team" || String(form.team_size) === String(setup.team_size)) &&
     form.setup_mode === setup.setup_mode &&
     form.shoot_byes === setup.shoot_byes &&
     sameTarget
@@ -174,10 +192,23 @@ function Stage1Fields({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const locked = setupLocked(doc);
-  const { options: divisorList, index } = snapToDivisor(
-    values.total_arrows,
-    values.preferred_n_pass,
+  const team = values.competitors === "team";
+  const teamSize = Number.parseInt(String(values.team_size), 10);
+  const totalNow = Number.parseInt(String(values.total_arrows), 10);
+  const teamQuery = useBridgeQuery(
+    "team_arrows",
+    team && teamSize >= 2 && teamSize <= 6 && totalNow >= 1
+      ? { total_arrows: totalNow, team_size: teamSize }
+      : null,
+    true,
   );
+  const teamData: TeamArrows | null = teamQuery.state === "ok" ? teamQuery.data : null;
+  const teamK =
+    teamData === null ? null : teamsK(teamData, values.k_touched, values.preferred_n_pass);
+  const individual = snapToDivisor(values.total_arrows, values.preferred_n_pass);
+  const divisorList = team ? (teamData?.valid ?? []) : individual.options;
+  const index = team ? Math.max(divisorList.indexOf(teamK ?? -1), 0) : individual.index;
+  const shown = team ? teamK : divisorList[index];
   const lists = options.state === "ok" ? options.data : null;
   const legacyTarget = legacyTargetText(doc.setup.target);
 
@@ -197,7 +228,9 @@ function Stage1Fields({
         return;
       }
       // apply_stage1 clears the archers: keep them as Stage 2's draft so nothing typed is lost.
-      if (doc.archers.length > 0) await draft.keep("stage2", stage2FromDocument(doc));
+      if (doc.archers.length > 0 || (doc.teams?.length ?? 0) > 0) {
+        await draft.keep("stage2", stage2FromDocument(doc));
+      }
       if (!(await commit(answer.data.document))) return;
       await draft.discard();
       navigate(setupPath(doc.id, 2));
@@ -210,7 +243,7 @@ function Stage1Fields({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const form = toForm(values);
+    const form = toForm(values, teamK);
     if (unchanged(doc, form)) {
       void draft.discard().then(() => navigate(setupPath(doc.id, 2)));
       return;
@@ -220,8 +253,8 @@ function Stage1Fields({
         title: "Change the event setup?",
         children: (
           <Text size="sm">
-            Changing Stage 1 clears the pairings and the archers saved in Stage 2. The archers typed
-            so far are kept on the Stage 2 form to submit again.
+            Changing Stage 1 clears the pairings and the {isTeamEvent(doc) ? "teams" : "archers"}{" "}
+            saved in Stage 2. What was typed so far is kept on the Stage 2 form to submit again.
           </Text>
         ),
         labels: { confirm: "Change setup", cancel: "Keep the current setup" },
@@ -236,8 +269,8 @@ function Stage1Fields({
     <form onSubmit={onSubmit}>
       <Stack>
         <Text size="sm" c="dimmed">
-          Set up the event as a whole. Archer names, bowstyles and handicaps are entered next, in
-          Stage 2.
+          Set up the event as a whole. {team ? "Team" : "Archer"} names, bowstyles and handicaps are
+          entered next, in Stage 2.
         </Text>
         <div aria-live="polite">
           {error !== null && (
@@ -246,9 +279,25 @@ function Stage1Fields({
             </Alert>
           )}
         </div>
+        <div>
+          <Text size="sm" fw={500} id="competitors-label" mb={4}>
+            Competitors
+          </Text>
+          <SegmentedControl
+            aria-labelledby="competitors-label"
+            data={[
+              { value: "individual", label: "Individuals" },
+              { value: "team", label: "Teams" },
+            ]}
+            value={values.competitors}
+            onChange={(value) => change({ competitors: value as CompetitorKind })}
+            readOnly={locked}
+            data-testid="competitors"
+          />
+        </div>
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           <NumberInput
-            label="Number of archers"
+            label={team ? "Number of teams" : "Number of archers"}
             inputMode="numeric"
             allowDecimal={false}
             min={2}
@@ -257,8 +306,21 @@ function Stage1Fields({
             onChange={(value) => change({ n_archers: value })}
             readOnly={locked}
           />
+          {team && (
+            <NumberInput
+              label="Team size (2 to 6)"
+              inputMode="numeric"
+              allowDecimal={false}
+              min={2}
+              max={6}
+              clampBehavior="none"
+              value={values.team_size}
+              onChange={(value) => change({ team_size: value })}
+              readOnly={locked}
+            />
+          )}
           <NumberInput
-            label="Total arrows"
+            label={team ? "Total arrows (whole team)" : "Total arrows"}
             inputMode="numeric"
             allowDecimal={false}
             min={1}
@@ -271,21 +333,29 @@ function Stage1Fields({
 
         <div>
           <Text size="sm" fw={500} id="n-pass-label">
-            Arrows per pass:{" "}
+            {team ? "Arrows per archer per pass" : "Arrows per pass"}:{" "}
             <Text span fw={700} data-testid="n-pass-value">
-              {divisorList[index]}
+              {shown ?? "none"}
             </Text>
           </Text>
           <Text size="xs" c="dimmed" mb="xs">
-            Only numbers that divide the total arrows are offered.
+            {team
+              ? "Only numbers for which the team size times the arrows per archer divides the total arrows are offered."
+              : "Only numbers that divide the total arrows are offered."}
           </Text>
+          {team && teamData !== null && teamData.valid.length === 0 && (
+            <Alert color="orange" mb="xs" data-testid="team-arrows-none">
+              No arrows per archer per pass fits {values.total_arrows} arrows for a team of{" "}
+              {values.team_size}: change the total arrows or the team size.
+            </Alert>
+          )}
           <Slider
             aria-labelledby="n-pass-label"
             min={0}
             max={Math.max(divisorList.length - 1, 0)}
             step={1}
             value={index}
-            onChange={(i) => change({ preferred_n_pass: divisorList[i] })}
+            onChange={(i) => change({ preferred_n_pass: divisorList[i], k_touched: true })}
             label={(i) => divisorList[i]}
             marks={divisorList.map((value, i) => ({
               value: i,
@@ -296,9 +366,15 @@ function Stage1Fields({
             }))}
             disabled={locked}
             mb="lg"
-            thumbLabel="Arrows per pass"
-            thumbProps={{ "aria-valuetext": String(divisorList[index]) }}
+            thumbLabel={team ? "Arrows per archer per pass" : "Arrows per pass"}
+            thumbProps={{ "aria-valuetext": String(shown) }}
           />
+          {team && teamData !== null && shown !== null && (
+            <Text size="sm" data-testid="team-summary" mt="xs">
+              {Number(values.team_size) * shown} team arrows per pass, {teamData.passes[shown]}{" "}
+              passes
+            </Text>
+          )}
         </div>
 
         {byesApply(values.n_archers) && (
@@ -307,9 +383,10 @@ function Stage1Fields({
               Shoot byes?
             </Text>
             <Text size="xs" c="dimmed" mb="xs" id="byes-description">
-              With an odd number of archers, one archer has no opponent each pass. Yes: they still
-              shoot, on their own, so every archer shoots every pass. No: they sit that pass out,
-              which adds passes to the event so that everyone still shoots all of their arrows.
+              With an odd number of {team ? "teams" : "archers"}, one {team ? "team" : "archer"} has
+              no opponent each pass. Yes: they still shoot, on their own, so every{" "}
+              {team ? "team" : "archer"} shoots every pass. No: they sit that pass out, which adds
+              passes to the event so that everyone still shoots all of their arrows.
             </Text>
             <SegmentedControl
               aria-labelledby="byes-label"
@@ -345,11 +422,11 @@ function Stage1Fields({
         {values.setup_mode === "simple" ? (
           <>
             <Text size="xs" c="dimmed">
-              Simple setup: every archer shoots the same standard round, with its distance, target
-              face, scoring and indoor or outdoor arrow size as the round defines them. Compound
-              archers shoot the round&apos;s compound version (inner 10 only) where it has one.
-              Choosing a round sets Total arrows to the round&apos;s number of arrows, which you can
-              still change.
+              Simple setup: every {team ? "team member" : "archer"} shoots the same standard round,
+              with its distance, target face, scoring and indoor or outdoor arrow size as the round
+              defines them. Compound archers shoot the round&apos;s compound version (inner 10 only)
+              where it has one. Choosing a round sets Total arrows to the round&apos;s number of
+              arrows, which you can still change.
             </Text>
             {locked && legacyTarget !== null ? (
               <Text size="sm" data-testid="legacy-target">
@@ -386,7 +463,7 @@ function Stage1Fields({
         ) : (
           <Text size="sm" data-testid="advanced-note">
             Advanced setup: each archer shoots their own target face type, face size and distance.
-            You choose them for every archer in Stage 2.
+            You choose them for every {team ? "team member" : "archer"} in Stage 2.
           </Text>
         )}
 
