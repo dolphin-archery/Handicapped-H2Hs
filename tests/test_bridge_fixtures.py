@@ -8,7 +8,7 @@ import pytest
 
 from h2h import bridge
 
-from .bridge_fixtures import FIXTURE_DIR, SCENARIOS, fixture_text, generate, pdf_summary
+from .bridge_fixtures import FIXTURE_DIR, SCENARIOS, compare_json, fixture_text, generate, pdf_summary
 
 
 def _committed(name):
@@ -18,10 +18,23 @@ def _committed(name):
 
 @pytest.mark.parametrize("name", list(SCENARIOS))
 def test_regenerating_a_fixture_reproduces_the_committed_file(name):
-    """Each scenario run again through bridge.call gives exactly the committed steps and results."""
-    regenerated = generate(name)
-    assert regenerated == _committed(name)
-    assert fixture_text(regenerated) == (FIXTURE_DIR / f"{name}.json").read_text(encoding="utf-8")
+    """Each scenario run again through bridge.call gives the committed steps and results.
+
+    Floats are compared to `REL_TOLERANCE`, as the web parity tests do, because their last bits
+    differ between machines; the file itself must be exactly as `fixture_text` writes it.
+    """
+    committed = _committed(name)
+    assert compare_json(committed, generate(name)) == []
+    assert fixture_text(committed) == (FIXTURE_DIR / f"{name}.json").read_text(encoding="utf-8")
+
+
+def test_compare_json_allows_float_noise_but_catches_real_differences():
+    """Last-bit float noise passes; a changed float, integer, string, key or length does not."""
+    base = {"f": 0.05444999997020001, "i": 85, "s": "Ann", "l": [1.5, None, True]}
+    assert compare_json(base, {**base, "f": 0.0544499999702}) == []
+    for changed in ({**base, "f": 0.0545}, {**base, "i": 86}, {**base, "s": "Ben"}, {**base, "l": [1.5, None]},
+                    {**base, "l": [1.5, None, 1]}, {k: v for k, v in base.items() if k != "s"}):
+        assert compare_json(base, changed) != []
 
 
 def test_the_fixture_directory_holds_exactly_the_scenarios():

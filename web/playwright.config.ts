@@ -9,8 +9,12 @@ const BASE_PATH = "/Handicapped-H2Hs/";
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  // One retry in CI: two retries of a test that waits up to 240 s for the engine could add 8 min.
+  retries: process.env.CI ? 1 : 0,
+  // In CI, "list" prints each result as it finishes, so a slow or stuck test shows in the log even
+  // if the job is cancelled; "github" adds annotations; "html" writes playwright-report/, which
+  // ci.yml uploads when tests fail.
+  reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}${BASE_PATH}`,
     trace: "on-first-retry",

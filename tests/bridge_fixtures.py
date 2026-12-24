@@ -403,6 +403,57 @@ def fixture_text(fixture: dict) -> str:
     return json.dumps(fixture, indent=1, ensure_ascii=False) + "\n"
 
 
+REL_TOLERANCE = 1e-9
+"""Relative tolerance for non-integer numbers, as in `web/tests/bridgeFixtures.ts` (UISpec.md 8)."""
+
+
+def compare_json(expected: object, actual: object, where: str = "result") -> list[str]:
+    """Compare two decoded JSON values under the fixtures' rules, as `compareJson` in the web tests.
+
+    Integers, strings, booleans and None must be equal; non-integer numbers may differ by
+    `REL_TOLERANCE` relative, since the last bits of a float can differ between machines (NumPy
+    picks different SIMD code for different CPUs).
+
+    Parameters
+    ----------
+    expected : object
+        The fixture value (dicts, lists, str, int, float, bool or None).
+    actual : object
+        The value to check, of the same shape.
+    where : str
+        Path of these values, for the messages.
+
+    Returns
+    -------
+    list[str]
+        One message per mismatch; empty if the values match.
+    """
+    def is_number(value):
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+    if is_number(expected) and is_number(actual):
+        if isinstance(expected, int) and isinstance(actual, int):
+            return [] if expected == actual else [f"{where}: {expected} != {actual}"]
+        if expected == actual:
+            return []
+        relative = abs(expected - actual) / max(abs(expected), abs(actual))
+        return [] if relative <= REL_TOLERANCE else [f"{where}: {expected} != {actual} (relative {relative})"]
+    if isinstance(expected, list) and isinstance(actual, list):
+        mismatches = [] if len(expected) == len(actual) else [f"{where}: length {len(expected)} != {len(actual)}"]
+        for i, (e, a) in enumerate(zip(expected, actual)):
+            mismatches += compare_json(e, a, f"{where}[{i}]")
+        return mismatches
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        mismatches = []
+        for key in expected.keys() | actual.keys():
+            if key not in expected or key not in actual:
+                mismatches.append(f"{where}.{key}: present on one side only")
+            else:
+                mismatches += compare_json(expected[key], actual[key], f"{where}.{key}")
+        return mismatches
+    return [] if expected == actual and type(expected) is type(actual) else [f"{where}: {expected!r} != {actual!r}"]
+
+
 def write_all() -> list[Path]:
     """(Re)write every fixture file.
 

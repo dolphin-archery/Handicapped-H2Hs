@@ -3669,3 +3669,84 @@ Still to do (the owner's actions, then the remaining checks):
 2. In the repository settings, set Pages to deploy from "GitHub Actions".
 3. Merge to `main`; check the site at the Pages URL loads under `/Handicapped-H2Hs/`, runs a full event,
    exports files and survives a reload; record first-load size and time here.
+
+## CI fix: the Playwright step timed out in GitHub Actions (2026-12-24) - IN PROGRESS, waiting for a CI run
+
+Follows UI-21. State found:
+- **Pages deploys work.** The two failed `pages.yml` runs (2026-10-05 11:45 and 11:52) failed at
+  `configure-pages` with "Get Pages site failed ... Not Found": Pages was not yet set to "GitHub
+  Actions". That was fixed in the settings; the 12:00 run deployed. Owner checklist item 2 of UI-21 is
+  done.
+- **`ci.yml` never passed.** Every run was cancelled at the 60-minute job limit. Step times from the
+  GitHub API: pytest, type check, lint, Vitest and build all pass in under 2 minutes; the Playwright step
+  ran from about 2 minutes in until the cancellation, about 58 minutes.
+- **No failure detail survived.** The CI reporter was `github` alone, which reports at the end of the
+  run, so the cancellation lost everything. It also never wrote `playwright-report/`, so the upload step
+  would have uploaded no report even on a normal failure.
+- `pages.yml` does not depend on `ci.yml`, which is why the site deployed while CI was red.
+
+Diagnosis (local, Windows, 16 cores, `CI=1`, `--workers=2` to match the 4-vCPU GitHub runner, where
+Playwright defaults to half the cores):
+- chromium: 108 passed in 5.2 min.
+- webkit and mobile together: 215 passed, 1 flaky, in 14.1 min (sum of test times: webkit 10.5 min,
+  mobile 13.9 min). The flaky test was mobile `results.spec.ts` "each tab is reachable by its hash
+  route" (a `toBeVisible` timeout, passed on retry).
+- So about 19 min for the whole suite on 2 workers locally, with no hang. A GitHub runner is slower per
+  core than this desktop, so the likely cause is that all three projects in one job did not fit in 60
+  minutes. WebKit is the slow part (see the UI-20 note on WebKit engine starts). This is unconfirmed
+  until a run with per-test output; a hang specific to Linux WebKit or to fetching Pyodide from the CDN
+  on the runner is still possible.
+
+What changed:
+- `.github/workflows/ci.yml`:
+  - Split into a `checks` job (pytest, type check, lint, Vitest, build; 15 min limit) and an `e2e` job
+    with a matrix of one job per Playwright project (chromium, webkit, mobile). All four run in parallel.
+  - `fail-fast: false`, so a failing browser does not cancel the others.
+  - Each e2e job installs only the browser it needs (mobile is iPhone 13 emulation, so WebKit). It has
+    a 40 min job limit, with a 30 min limit on the Playwright step so the report upload still runs.
+  - The upload runs on failure or cancellation, named `playwright-report-<project>`.
+  - The e2e jobs need no Python: the build only copies the `h2h` sources.
+  - The repository is public, so the extra parallel jobs cost nothing on GitHub-hosted standard runners.
+- `web/playwright.config.ts`:
+  - CI reporter is now `list` (one line per test as it finishes, so the log shows progress and any test
+    that is stuck), plus `github` (annotations) and `html` (`playwright-report/`, for the upload).
+  - CI retries cut from 2 to 1: with 240 s engine waits, two retries of one stuck test could add 8 min.
+
+Verification:
+- `ci.yml` parses as YAML (jobs `checks`, `e2e`; matrix chromium, webkit, mobile); Prettier clean.
+- `playwright.config.ts`: `tsc -p tsconfig.node.json`, eslint and Prettier clean.
+- Not yet run in GitHub Actions. Next: push `fix-ci` and read the run.
+  - If all three e2e jobs pass, record their times here and open the PR to `main`.
+  - If one times out, the `list` output names the test that was running.
+
+Issues and notes:
+- The `ubuntu-latest` label moved to Ubuntu 26 from 2026-10-19 (notice in the October runs). If
+  `playwright install --with-deps` fails on it, pin `runs-on: ubuntu-24.04` for the e2e jobs.
+- Not done, but worth considering once CI is green: run `pages.yml` only after `ci.yml` passes on
+  `main` (e.g. `on: workflow_run`), so a failing build cannot deploy.
+- The mobile flaky test above is left as it is for now. Look at it if it fails in CI too.
+
+Assumptions:
+1. **Every push still runs all three browsers.** The jobs run in parallel and cost nothing for a public
+   repository, so there was no need to drop WebKit or mobile from pushes to branches.
+2. **Workers left at Playwright's default** (half the cores, so 2 on the runner). More workers on 4
+   vCPUs, each starting its own Pyodide, would likely make the WebKit engine-start timeouts worse.
+
+First CI run of `fix-ci` (run 51574845529): `checks` failed at pytest, 7 failed and 1263 passed.
+- The failures were `test_regenerating_a_fixture_reproduces_the_committed_file` for every scenario
+  except `calculator`. Floats in the regenerated fixtures differed from the committed files in the
+  last one or two digits, e.g. `0.05444999997020001` against `0.0544499999702` (relative difference
+  about 1e-16).
+- The same test passed in GitHub Actions on 2026-10-05, and passes locally. The likely cause is a
+  change of runner CPU or image (Ubuntu 26 from 2026-10-19): NumPy picks different SIMD code for
+  different CPUs, which can change the last bit of a float.
+- The test demanded exact equality, but UISpec 8 sets a relative tolerance of 1e-9 for these
+  fixtures, which the web parity tests already use (`REL_TOLERANCE`, `web/tests/bridgeFixtures.ts`).
+- Fix:
+  - `tests/bridge_fixtures.py` gains `compare_json` and `REL_TOLERANCE = 1e-9`, a port of the web
+    tests' `compareJson`. Integers, strings, booleans and None must be equal; non-integer numbers may
+    differ by 1e-9 relative.
+  - The test compares the regenerated fixture with the committed one through it. It still checks that
+    the committed file is exactly `fixture_text` of its contents, so the file format cannot drift.
+  - New test `test_compare_json_allows_float_noise_but_catches_real_differences`.
+- Local: pytest 1271 passed.
