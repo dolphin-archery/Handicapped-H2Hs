@@ -4855,3 +4855,15 @@ Verification
 
 Notes
 - `web/src/engine/types.ts` still declares `schema_version: 1 | 2` and has no single match or team types; UI-36 onwards adds them. The running UI only creates round-robin individual documents, which the engine now saves as schema 4 with `format: "round_robin"` and `competitors: "individual"`.
+
+## UI-35: Feedback 9 accepted by the owner; owner decisions on the engine (2026-12-24) - DONE
+
+- The owner reviewed the Feedback 9 work and asked to continue; UI-35 is marked complete.
+- Owner decisions on the points raised by tasks 77 to 86 (to be applied as task 87):
+  1. Team arrows per archer: when two valid values are equally close to the wanted default, take the larger (60 arrows, teams of 4: default 3, not 1).
+  2. Correcting the latest set or end after a match is decided may reopen it; once a shoot-off is entered only the shoot-off is correctable. Accepted as built.
+  3. The "decided by" value "total score" for cumulative matches settled on the total: explanation sent to the owner; kept as built pending an answer.
+  4. Add the `team_arrows` bridge command to UISpec.md 5.4.
+  5. Team results CSVs gain a column listing the team's members.
+  6. Task 77's test of "5-4 then a drawn set gives 6-5" uses scores that cannot happen with real sets (set points always differ by an even number); replace it with reachable values.
+- Implementation order unchanged: UI-36 onwards (Feedback 10, 11, 12) continue.
