@@ -2,6 +2,7 @@ import { Alert, Box, Paper, Stepper, Title, useMatches } from "@mantine/core";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { isSingleMatch, setupLocked, setupPath } from "../app/guards";
+import { isTeamEvent } from "../app/teams";
 import type { EventDocument } from "../engine/types";
 import { usePageTitle } from "../components/usePageTitle";
 
@@ -20,7 +21,7 @@ const MATCH_STEPS = [
 /**
  * The setup shell (UISpec.md 7.3): a `Stepper` across the top (Event, Archers, Pairings), then
  * the stage's content in a centred card. Steps already reachable can be clicked. A single match
- * has two steps (Match, Competitors).
+ * has two steps (Match, Competitors), and a team event's second step is Teams.
  *
  * @param props.doc - The event document.
  * @param props.stage - The stage shown (1, 2 or 3; 1 or 2 for a single match).
@@ -46,7 +47,11 @@ export function SetupShell({
   const compact = useMatches({ base: true, sm: false });
   // A step is reachable once the stage before it is done (the route guard's rule).
   const reachable = (index: number) => index <= doc.setup.stage;
-  const steps = isSingleMatch(doc) ? MATCH_STEPS : STEPS;
+  const steps = isSingleMatch(doc)
+    ? MATCH_STEPS
+    : isTeamEvent(doc)
+      ? STEPS.map((step) => (step.label === "Archers" ? { ...step, label: "Teams" } : step))
+      : STEPS;
   return (
     <Box maw={wide ? undefined : 760} mx={wide ? undefined : "auto"}>
       <Title order={1} mb="md">

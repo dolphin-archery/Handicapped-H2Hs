@@ -56,6 +56,11 @@ export const ROUTES: ReviewRoute[] = [
   { name: "sm-cumulative", hash: "#/e/sm-cum/match", title: "Match" },
   { name: "sm-chart", hash: "#/e/sm-play/match", title: "Match", matchGraph: true },
   { name: "sm-series", hash: "#/e/sm-series/series", title: "Results" },
+  { name: "team-stage1", hash: "#/e/tr-setup/setup/1", title: "Stage 1" },
+  { name: "team-stage2", hash: "#/e/tr-setup/setup/2", title: "Stage 2" },
+  { name: "team-stage2-advanced", hash: "#/e/tr-adv/setup/2", title: "Stage 2" },
+  { name: "tm-stage1", hash: "#/e/tm-setup/setup/1", title: "Stage 1" },
+  { name: "tm-stage2", hash: "#/e/tm-setup/setup/2", title: "Stage 2" },
   { name: "calculator", hash: "#/calculator", title: "Handicap calculator" },
   { name: "about", hash: "#/about", title: "About" },
   { name: "maths", hash: "#/maths", title: "How it works" },
@@ -99,6 +104,16 @@ function matchEvent(
 }
 
 /**
+ * A team event document switched to advanced setup, to show Stage 2's target columns.
+ *
+ * @param doc - A team round robin document at Stage 1.
+ * @returns The document with advanced setup.
+ */
+function advancedTeams(doc: Record<string, unknown>): Record<string, unknown> {
+  return { ...doc, setup: { ...(doc.setup as object), setup_mode: "advanced" } };
+}
+
+/**
  * Seed the review events, open a route and wait until it has settled (engine ready, nothing
  * loading, the chart drawn for a `graph` route).
  *
@@ -121,6 +136,19 @@ export async function openRoute(page: Page, route: ReviewRoute): Promise<void> {
         "apply_match_setup",
         { id: "sm-adv", name: "Long range final" },
         "single_match_cumulative",
+      ),
+      fixtureDoc("apply_stage1@-1", { id: "tr-setup", name: "Team night" }, "team_round_robin"),
+      advancedTeams(
+        fixtureDoc(
+          "apply_stage1@-1",
+          { id: "tr-adv", name: "Team night, mixed" },
+          "team_round_robin",
+        ),
+      ),
+      fixtureDoc(
+        "apply_match_setup@-1",
+        { id: "tm-setup", name: "Team final" },
+        "team_single_match",
       ),
       matchEvent("sm-play", "Club final", [
         [28, 26],

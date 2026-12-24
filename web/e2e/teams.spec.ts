@@ -123,3 +123,134 @@ test.describe("Stage 1 of a team single match (UI-43)", () => {
     await expect(page.getByLabel("Number of ends")).toHaveValue("5");
   });
 });
+
+const STAGE1_TEAMS = fixtureDoc(
+  "apply_stage1@-1",
+  { id: "tr-s1", name: "Team night" },
+  "team_round_robin",
+);
+const TEAMS = [
+  {
+    name: "Reds",
+    members: [
+      { name: "Ann", handicap: "30" },
+      { name: "Abe", handicap: "45" },
+    ],
+  },
+  {
+    name: "Blues",
+    members: [
+      { name: "Ben", handicap: "35" },
+      { name: "Bea", handicap: "40" },
+    ],
+  },
+  {
+    name: "Greens",
+    members: [
+      { name: "Cal", handicap: "50" },
+      { name: "Cy", handicap: "25" },
+    ],
+  },
+];
+
+/**
+ * Seed the Stage 1 team event and open its Stage 2 once the engine's lists have loaded.
+ *
+ * @param size - The viewport.
+ */
+async function openTeamStage2(size = { width: 1440, height: 900 }) {
+  await page.setViewportSize(size);
+  await page.goto("./");
+  await seed(page, { events: [STAGE1_TEAMS] });
+  await page.goto("./#/e/tr-s1/setup/2");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled({ timeout: 240_000 });
+}
+
+/**
+ * Type the teams into the form.
+ *
+ * @param teams - Team names and members' names and handicaps.
+ */
+async function typeTeams(teams: typeof TEAMS) {
+  for (const [t, team] of teams.entries()) {
+    await page.getByLabel(`Team name, team ${t + 1}`).fill(team.name);
+    for (const [m, member] of team.members.entries()) {
+      const who = `team ${t + 1} member ${m + 1}`;
+      await page.getByLabel(`Name, ${who}`).fill(member.name);
+      await page.getByRole("combobox", { name: `Bowstyle, ${who}` }).click();
+      await page.getByRole("option", { name: "Recurve", exact: true }).click();
+      await page.getByLabel(`Handicap, ${who}`).fill(member.handicap);
+    }
+  }
+}
+
+test.describe("Stage 2 of a team round robin (UI-44)", () => {
+  test("a repeated team name is refused with its section highlighted and nothing lost", async () => {
+    await openTeamStage2();
+    await typeTeams([TEAMS[0], { ...TEAMS[1], name: "reds" }, TEAMS[2]]);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByTestId("stage2-error")).toContainText("have the same name");
+    await expect(page).toHaveURL(/setup\/2$/);
+    await expect(page.getByTestId("team-section-1")).toHaveAttribute("data-invalid", "true");
+    await expect(page.getByTestId("team-section-0")).not.toHaveAttribute("data-invalid");
+    // The bridge names a team, so the team name box is the one marked invalid.
+    await expect(page.getByLabel("Team name, team 2")).toHaveAttribute("aria-invalid", "true");
+    for (const [t, team] of TEAMS.entries()) {
+      for (const [m, member] of team.members.entries()) {
+        await expect(page.getByLabel(`Name, team ${t + 1} member ${m + 1}`)).toHaveValue(
+          member.name,
+        );
+        await expect(page.getByLabel(`Handicap, team ${t + 1} member ${m + 1}`)).toHaveValue(
+          member.handicap,
+        );
+      }
+    }
+    await expect(page.getByLabel("Team name, team 2")).toHaveValue("reds");
+  });
+
+  test("a member name repeated across teams is refused with that member's row highlighted", async () => {
+    await openTeamStage2();
+    await typeTeams([
+      TEAMS[0],
+      { ...TEAMS[1], members: [{ name: "ann", handicap: "35" }, TEAMS[1].members[1]] },
+      TEAMS[2],
+    ]);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByTestId("stage2-error")).toContainText("have the same name");
+    await expect(page).toHaveURL(/setup\/2$/);
+    const invalid = page.locator("[data-testid^=team-section-] tr[data-invalid=true]");
+    await expect(invalid).toHaveCount(1);
+    await expect(page.getByLabel("Name, team 2 member 1")).toHaveValue("ann");
+    await expect(page.getByLabel("Name, team 1 member 1")).toHaveValue("Ann");
+  });
+
+  test("valid teams are stored and Stage 3 opens", async () => {
+    await openTeamStage2();
+    await typeTeams(TEAMS);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/setup\/3$/, { timeout: 60_000 });
+  });
+
+  test("the phone layout shows one card per team and the updating control is hidden", async () => {
+    await openTeamStage2({ width: 390, height: 844 });
+    await expect(page.getByTestId("team-cards")).toBeVisible();
+    await expect(page.locator("[data-testid^=team-card-]")).toHaveCount(3);
+    await expect(page.getByTestId("team-sections")).toHaveCount(0);
+    await expect(page.getByText("Update handicaps during matches")).toHaveCount(0);
+  });
+
+  test("advanced setup adds target columns and still has no updating control", async () => {
+    const advanced = {
+      ...STAGE1_TEAMS,
+      id: "tr-adv",
+      setup: { ...(STAGE1_TEAMS.setup as object), setup_mode: "advanced" },
+    };
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("./");
+    await seed(page, { events: [advanced] });
+    await page.goto("./#/e/tr-adv/setup/2");
+    await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled({ timeout: 240_000 });
+    await expect(page.getByRole("combobox", { name: "Distance, team 1 member 1" })).toBeVisible();
+    await expect(page.getByText("Update handicaps during matches")).toHaveCount(0);
+  });
+});

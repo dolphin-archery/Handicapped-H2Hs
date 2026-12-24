@@ -24,7 +24,9 @@ import type { Options, SingleMatchDocument, Stage2Field, Stage2Row } from "../en
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
 import { bestBowstyle, startsWith } from "../setup/bowstyle";
+import { isTeamEvent } from "../app/teams";
 import { SetupShell } from "../setup/SetupShell";
+import { TeamStage2 } from "../setup/TeamStage2";
 
 /** Stage 2's draft: the two rows as typed. */
 export interface MatchStage2Draft {
@@ -90,6 +92,16 @@ function rowsFromDocument(doc: SingleMatchDocument): Stage2Row[] {
  * @returns The view.
  */
 export function MatchStage2({ doc }: { doc: SingleMatchDocument }) {
+  return isTeamEvent(doc) ? <TeamStage2 doc={doc} /> : <IndividualMatchStage2 doc={doc} />;
+}
+
+/**
+ * Stage 2 of a match between two archers.
+ *
+ * @param props.doc - The single match document.
+ * @returns The view.
+ */
+function IndividualMatchStage2({ doc }: { doc: SingleMatchDocument }) {
   const draft = useFormDraft<MatchStage2Draft>(doc.id, "stage2");
   const options = useBridgeQuery("options", {});
   let body: ReactNode;

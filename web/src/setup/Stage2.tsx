@@ -35,7 +35,9 @@ import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
 import { bestBowstyle, startsWith } from "./bowstyle";
 import { drawSeed } from "./drawSeed";
+import { isTeamEvent } from "../app/teams";
 import { SetupShell } from "./SetupShell";
+import { TeamStage2 } from "./TeamStage2";
 import { stage2FromDocument, type Stage2Draft } from "./stage2Draft";
 
 /** A rejected submit: the bridge message, and the row (0-based) and field it names. */
@@ -56,7 +58,9 @@ const EMPTY_ROW: Stage2Row = { name: "", bowstyle: "", handicap: "" };
  * @returns The rows and the updating parameters.
  */
 function initialValues(doc: RoundRobinDocument, draft: Stage2Draft | undefined): Stage2Draft {
-  const start = setupLocked(doc) ? stage2FromDocument(doc) : (draft ?? stage2FromDocument(doc));
+  // A draft of a team event (no `rows`) is no use to an individual event, and the other way round.
+  const usable = draft?.rows === undefined ? undefined : draft;
+  const start = setupLocked(doc) ? stage2FromDocument(doc) : (usable ?? stage2FromDocument(doc));
   const rows = Array.from({ length: doc.setup.n_archers }, (_, i) => start.rows[i] ?? EMPTY_ROW);
   return { rows, updating: start.updating };
 }
@@ -71,6 +75,16 @@ function initialValues(doc: RoundRobinDocument, draft: Stage2Draft | undefined):
  * @returns The view.
  */
 export function Stage2({ doc }: { doc: RoundRobinDocument }) {
+  return isTeamEvent(doc) ? <TeamStage2 doc={doc} /> : <IndividualStage2 doc={doc} />;
+}
+
+/**
+ * Stage 2 of an event of individuals.
+ *
+ * @param props.doc - The event document.
+ * @returns The view.
+ */
+function IndividualStage2({ doc }: { doc: RoundRobinDocument }) {
   const draft = useFormDraft<Stage2Draft>(doc.id, "stage2");
   const options = useBridgeQuery("options", {});
   const info = useBridgeQuery("stage2_info", { doc });

@@ -4950,3 +4950,23 @@ Issues and notes
 Assumptions
 - `k_touched` is true for an event whose Stage 1 was already submitted, so reopening it never resets the saved value.
 - A team size outside 2 to 6, or an empty total, does not call `team_arrows`; the last answer stays on screen and `apply_stage1` reports the problem.
+
+## UI-44 (2026-12-24) - DONE
+
+What changed
+- `setup/TeamStage2.tsx` (new, used by both formats): one bordered `Card` per team with a "Team name" input above its members. Desktop (from `sm`): a member table (#, Name, Bowstyle, Handicap, plus Face type, Face size and Distance in advanced setup) inside each team section. Below `sm`: one card per team with a nested card per member and stacked fields. Inputs are named for the screen reader "Name, team 2 member 1" and so on. Enter in a name moves to the next name box. The "Update handicaps during matches" control is not shown, and `updating` is sent as not updating. `apply_stage2` gets rows `{name, members}`; the error's `row`, `member` and `field` mark the team name input (no member) or highlight the member's table row or card (with the existing red outline), and a team-level error highlights the whole team section. Nothing typed is lost on an error (draft kept; the form state is untouched).
+- `Stage2.tsx` and `match/MatchStage2.tsx` now start with a switch on the event's competitors (individual forms renamed `IndividualStage2` and `IndividualMatchStage2`, otherwise unchanged); a draft of the other kind is ignored. `stage2Draft.ts` keeps a team event's teams in `teams` when Stage 1 changes. The setup stepper's second step reads "Teams" for a team round robin. A single match uses the same component: two teams, "Start match".
+- `e2e/routes.ts`: team review routes (team-stage1, team-stage2, team-stage2-advanced, tm-stage1, tm-stage2), so the screenshot and axe specs cover them.
+
+Verification
+- `e2e/teams.spec.ts` UI-44 tests (chromium): a repeated team name (case-insensitive) refused with the team section highlighted, the team name input invalid and every typed value kept; a member name repeated across teams refused with exactly one member row highlighted; valid teams reach Stage 3; at 390 px there is one card per team, no table, no updating control; advanced adds the target columns. All 9 tests of the file pass.
+- `e2e/a11y.spec.ts` for the five team routes: titles, axe (zero serious or critical), no sideways scroll at all widths, mobile targets: 5 passed.
+- typecheck, lint, format:check clean; Vitest 139 passed.
+- Screenshots (1440x900, 390x844, light and dark; team-stage2, team-stage2-advanced, tm-stage2): on desktop each team is a bordered section with the name field above a three-column member table (six columns with targets, still within the width, no horizontal scroll); on the phone each team is a card holding two member cards, with labelled fields at full width. Dark mode borders and placeholders are legible. The error highlight was checked through the test's `data-invalid` and `aria-invalid` attributes, not a screenshot.
+
+Issues and notes
+- Stage 3 for a team event opens but still shows individual wording until UI-45.
+
+Assumptions
+- A team name may equal a member name (the bridge allows it).
+- Stage 2's intro text for a team round robin reuses `stage2_info` for the round; a single match reads the round from the options list.
