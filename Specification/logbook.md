@@ -4346,3 +4346,35 @@ Assumptions:
 - Correcting the latest set or end is allowed even after the match is decided (it may reopen it), but
   not once a shoot-off has been entered (only the shoot-off is then correctable).
 - Score errors name the competitor: "Ann's set score must be a whole number from 0 to 30, got 31."
+
+## Task 79: Single match outputs and exports (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/match_outputs.py` (added to `BUNDLE_MODULES` and the whitelist test; it imports only
+  engine modules): `match_rows(match)` (set system: set, scores, percentiles, set points earned and
+  running; cumulative: end, scores, running totals, running total percentiles), `shoot_off_row`,
+  `match_handicap_texts`, `result_line` ("Ann won 6-2 on set points.", "Ann won on total percentile
+  (87.3% to 40.1%).", "Ann won on total score (...); the total percentiles were equal.", "Ann won the
+  shoot-off (higher percentile) after 5-5 on set points." / "... after equal totals."), `tally_text`
+  ("Ann 2 - 1 Ben"), `handicap_used_text`, `match_results_csv(series, now)` and `match_report_pdf(series,
+  now)`. Percentile text uses `outputs.percentile_pair_text`; the CSV, PDF table, stamp and Latin-1
+  helpers are those of `h2h.exports`; fpdf2 stays lazily imported.
+- CSV `match-results`: the header of AISpec 5.10; a row per competitor per set or end (percentile a
+  plain number as in the other CSVs; last column running set points or running total); `Shoot-off`
+  rows only for a match with one; `Match handicap` rows (individuals only) for a match with at least one
+  set or end.
+- PDF: title, stamp, settings line, the tally, then per match the handicaps used, the result line (or
+  "Not decided yet."), its table, any shoot-off line and the match handicaps.
+- `tests/test_match_outputs.py`: 11 tests (rows and result lines for 6-2, a shoot-off and cumulative,
+  CSV header and rows, shoot-off rows, empty series, PDF via pypdf, lazy fpdf2).
+
+Verification: `uv run python -m pytest`: 1052 passed; `npm run gate`: GATE PASSED; `npm test`: 112 passed.
+
+Spec discrepancies / assumptions:
+- AISpec says "decided_by: sets | total percentile | shoot-off"; the cumulative step after equal
+  percentiles is reported as "total score" (the amended Assumption 68 says it is decided by the higher
+  total).
+- The task's "6-5 match after a shoot-off" cannot occur (see task 77 note: set points differ by an even
+  number); the shoot-off case is tested from 5-5, which is when the shoot-off is shot.
+- The `Match handicap` row has the handicap in the `Score` column (empty for a total of 0); the
+  specification names no column for it.
