@@ -1,5 +1,6 @@
 import { Button, Collapse, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
+import { SimpleExplanation } from "../maths/SimpleExplanation";
 import { Tex } from "../maths/Tex";
 import { usePageTitle } from "../components/usePageTitle";
 
@@ -13,12 +14,16 @@ export function Maths() {
   usePageTitle("How it works");
   const [full, setFull] = useState(false);
   return (
-    <Stack maw={760} mx="auto" gap="md">
+    <Stack maw="42rem" mx="auto" gap="md">
       <Title order={1}>How it works</Title>
       <Text>
-        Each pass is won by the archer who shoots best for their own handicap, not by the higher raw
-        score.
+        Handicapped H2Hs runs fair head-to-head archery between archers of different ability. This
+        page explains how, in plain words first. The button after the explanation opens the full
+        mathematics, step by step.
       </Text>
+      <Stack gap="md" data-testid="simple-explanation">
+        <SimpleExplanation />
+      </Stack>
       <Button
         variant="default"
         w="fit-content"

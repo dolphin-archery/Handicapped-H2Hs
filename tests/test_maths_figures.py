@@ -1,0 +1,71 @@
+"""The committed data of the "How it works" figures is what `scripts/maths_figures.py` computes."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import math
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "scripts" / "maths_figures.py"
+
+
+def _load_script():
+    """Import `scripts/maths_figures.py` (it is not a package).
+
+    Returns
+    -------
+    module
+        The script's module.
+    """
+    spec = importlib.util.spec_from_file_location("maths_figures", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _same(a: object, b: object, path: str = "") -> None:
+    """Assert two JSON values are equal, floats to a relative 1e-9 (as the bridge fixtures do).
+
+    Parameters
+    ----------
+    a, b : object
+        Parsed JSON values.
+    path : str
+        Where in the document the values are, for the failure message.
+    """
+    if isinstance(a, dict):
+        assert isinstance(b, dict) and a.keys() == b.keys(), path
+        for key in a:
+            _same(a[key], b[key], f"{path}/{key}")
+    elif isinstance(a, list):
+        assert isinstance(b, list) and len(a) == len(b), path
+        for i, (x, y) in enumerate(zip(a, b, strict=True)):
+            _same(x, y, f"{path}[{i}]")
+    elif isinstance(a, float) or isinstance(b, float):
+        assert math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9), f"{path}: {a} != {b}"
+    else:
+        assert a == b, path
+
+
+def test_script_reproduces_the_committed_json() -> None:
+    """Running the script gives the committed figure data."""
+    committed = json.loads((ROOT / "web" / "src" / "maths" / "figures.json").read_text("utf-8"))
+    _same(_load_script().build_figures(), committed)
+
+
+def test_figures_match_the_engine_and_the_worked_example() -> None:
+    """The data has the facts the page's text quotes (mathsExplained.md 7.2, 6.3)."""
+    data = _load_script().build_figures()
+    a, b = data["percentiles"]
+    assert (a["handicap"], a["score"], round(a["percentile"], 3)) == (30, 108, 0.189)
+    assert (b["handicap"], b["score"], round(b["percentile"], 3)) == (50, 95, 0.626)
+    low, high = data["curves"]
+    assert round(low["mean"], 2) == 110.85 and round(low["std"], 1) == 2.7
+    assert round(high["mean"], 1) == 93.6 and round(high["std"], 1) == 5.3
+    for curve in data["curves"]:
+        assert math.isclose(sum(p["y"] for p in curve["points"]), 1.0, abs_tol=1e-4)
+    for group in data["target"]["groups"]:
+        assert len(group["arrows"]) == 36
+    assert [g["sigma_r_cm"] for g in data["target"]["groups"]] == [3.316105, 6.598348]

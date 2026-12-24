@@ -4319,3 +4319,43 @@ Verification:
 Notes:
 - `npm ci` was run in `web/` as AGENTS.md says for dependency changes.
 - Files in the checkout use CRLF; edits keep each file's existing endings.
+
+## UI-32: Maths page, simple explanation and static figures (2026-12-24) - DONE
+
+What changed:
+- `scripts/maths_figures.py` (run with `uv run python scripts/maths_figures.py`, `--check` to verify)
+  computes the figure data through the engine (`h2h.models.RoundSetup`, `h2h.stats`,
+  `h2h.outputs.percentile_pair_text`) for WA 18m, 12 arrows, handicaps 30 and 50, scores 108 and 95, and
+  writes `web/src/maths/figures.json` (committed; added to `web/.prettierignore`). The target scatter is
+  deterministic (36 arrows per handicap at the Rayleigh quantiles, golden-angle placement), so no random
+  numbers. Display strings (means, percentiles, sigma) come from the script, so the page formats nothing.
+- Components in `web/src/maths/`: `StaticChart` (Chart.js lines, optional shaded area and dashed marker,
+  no interaction, themed from the scheme, canvas with `role="img"` and `aria-label`), `TargetDiagram`
+  (hand-drawn SVG face with arrow dots, `role="img"`), `Figure` (`figure` and `figcaption`),
+  `SimpleExplanation` (the text and four figures: arrow scatter, the two pass distributions, the two
+  distributions moved to the same average, the percentile shading in two panels).
+- Sections: What a handicap is; A handicap predicts a spread of scores; Why adding points does not work;
+  The percentile method; Ties; Updating handicaps. No equations. Single matches and teams are not yet
+  mentioned (those features do not exist yet; UI-41 and UI-47 add them). The live demo section is UI-34.
+- Page width is now `42rem` (about 75 characters a line) for readable text.
+
+Verification:
+- pytest 1014 passed (new `tests/test_maths_figures.py`: the script reproduces the committed JSON to a
+  relative 1e-9, and the data match the worked example in `mathsExplained.md` 7.2 and 6.3). Typecheck, lint,
+  format check clean; Vitest 115 passed.
+- Playwright chromium `maths.spec.ts`: 4 passed (and 4 screenshot tests with SCREENSHOT_DIR): each of the 4
+  figures is visible with a non-empty caption and drawings with an accessible name; canvases have a size;
+  the simple section has no `.katex` element; no off-site requests.
+- Screenshots (1440x900 and 390x844, light and dark; I looked at desktop-light and phone-dark, full page):
+  the text column is centred at a readable width; the two target faces show a tight blue scatter and a
+  wider red scatter; both distribution charts read clearly with legends, axis titles and light fills; the
+  percentile figure shows the area up to the score shaded with a dashed marker, side by side on desktop and
+  stacked on the phone; captions are legible. In dark mode the chart text and grid are light and the
+  figures remain readable; the target faces stay light grey (fixed colours) with coloured dots visible.
+  Minor: in the desktop percentile figure the left panel's top y ticks (0.17, 0.15) sit close together.
+
+Spec discrepancies and notes:
+- `mathsExplained.md` quotes the handicap 30 pass mean as 110.85 (6.2) and 110.9 (7.1, 7.2); the engine
+  gives 110.847, which one decimal place shows as 110.8. The page quotes the engine's text (110.8).
+- The caption text of the first figure says "about two thirds of arrows" land within sigma_r (the
+  Rayleigh tail 1 - e^-1 = 63%).

@@ -6,3 +6,5 @@ playwright-report
 test-results
 # UI-1 Pyodide gate, kept exactly as committed (golden.json is written by scenario.py).
 scripts/pyodide-gate
+# Written by scripts/maths_figures.py (UI-32).
+src/maths/figures.json

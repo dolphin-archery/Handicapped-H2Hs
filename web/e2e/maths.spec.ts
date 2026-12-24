@@ -19,6 +19,40 @@ test("the navbar opens the page and the full explanation shows and hides", async
   await expect(full).toBeHidden();
 });
 
+test("every figure of the simple explanation has a caption and an accessible name", async ({
+  page,
+}) => {
+  await page.goto("./#/maths");
+  const simple = page.getByTestId("simple-explanation");
+  const figures = simple.locator("figure");
+  await expect(figures).toHaveCount(4);
+  for (const figure of await figures.all()) {
+    await figure.scrollIntoViewIfNeeded();
+    await expect(figure).toBeVisible();
+    await expect(figure.locator("figcaption")).toBeVisible();
+    await expect(figure.locator("figcaption")).not.toHaveText("");
+    const drawings = figure.locator('[role="img"]');
+    expect(await drawings.count()).toBeGreaterThan(0);
+    for (const drawing of await drawings.all()) {
+      await expect(drawing).toBeVisible();
+      expect(((await drawing.getAttribute("aria-label")) ?? "").length).toBeGreaterThan(20);
+    }
+  }
+  // The charts are drawn (not blank canvases): each canvas has a non-zero size.
+  for (const canvas of await simple.locator("canvas").all()) {
+    const box = await canvas.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(100);
+    expect(box?.height ?? 0).toBeGreaterThan(60);
+  }
+});
+
+test("the simple explanation has no equations and no code names", async ({ page }) => {
+  await page.goto("./#/maths");
+  const simple = page.getByTestId("simple-explanation");
+  await expect(simple.getByRole("heading", { name: "The percentile method" })).toBeVisible();
+  await expect(simple.locator(".katex")).toHaveCount(0);
+});
+
 test("the page makes no request outside the site apart from Pyodide and PyPI", async ({
   page,
   baseURL,
