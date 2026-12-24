@@ -3888,3 +3888,36 @@ Spec discrepancies:
 - **`pyproject.toml` still lists `flask`,** now unused, and `notebook`. They are unchanged, as UI-22 and decision
   D16 require. Removing `flask` is the owner's call; `THIRD_PARTY_NOTICES.md` would then need regenerating.
 - Pre-existing, not changed: `tests/test_pair_chart_data.py` imports `METRE` without using it.
+
+## UI-22 sign-off and unused dependencies removed (2026-12-24) - DONE
+
+- The owner signed off UI-22 in chat ("Signed off"). `UI-prd.json`: UI-22 marked completed, so all 23 UI
+  tasks are now complete.
+- The owner asked for unnecessary dependencies to be removed and the notices updated. Each was checked
+  by searching for imports in `h2h/`, `tests/`, `scripts/`, `web/` and `Initial Testing/examples.ipynb`.
+  - `pyproject.toml`:
+    - `flask`, `pandas` and `scipy` removed: nothing imports them now the Flask UI is gone.
+    - `notebook` moved from the project dependencies to the `dev` group. Only the exploration notebook
+      `Initial Testing/examples.ipynb` needs it, and `uv sync` still installs it by default.
+    - `pyproject.toml` was edited by hand and re-locked with `uv lock`. Every remaining package kept its
+      locked version; `uv.lock` only loses entries (111 to 104 packages). A first attempt with
+      `uv remove`/`uv add` re-resolved the Jupyter packages to newer versions, so it was reverted.
+  - `web/package.json`:
+    - `@mantine/form` removed (production, never imported), with its dependencies `@standard-schema/spec`,
+      `fast-deep-equal` and `klona`.
+    - `@testing-library/user-event` removed (dev, never imported).
+    - `@testing-library/dom` stays: it is a required peer of `@testing-library/react`.
+  - `THIRD_PARTY_NOTICES.md` regenerated after a clean `npm ci`. It loses exactly the four packages above,
+    and `--check` passes. The Python part is unchanged: the browser's packages (archeryutils, numpy,
+    fpdf2 and fpdf2's dependencies) did not change.
+- Verification:
+  - `uv run pytest`: 978 passed. The Pyodide gate passed.
+  - `web/`: `typecheck`, `lint`, Vitest (110 passed) and `build` all clean.
+  - Playwright chromium with `CI=1`: 108 passed in 3.8 min.
+- Notes:
+  - On this Windows machine the repository is in a folder where uv cannot hardlink from its cache ("The
+    cloud operation cannot be performed on a file with incompatible hardlinks"). Installs that add packages
+    need `UV_LINK_MODE=copy`. A failed install had left `jsonpointer` half-installed in `.venv`; it was
+    reinstalled.
+  - `Specification/deploymentConstrains.md` section 2 still lists pandas and scipy among the packages tested
+    in Pyodide on 2026-10-03. That is a record of a test, so it is left unchanged.
