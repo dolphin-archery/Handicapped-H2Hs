@@ -25,7 +25,7 @@ test("every figure of the simple explanation has a caption and an accessible nam
 }) => {
   await page.goto("./#/maths");
   const simple = page.getByTestId("simple-explanation");
-  const figures = simple.locator("figure");
+  const figures = simple.locator(":scope > figure");
   await expect(figures).toHaveCount(4);
   for (const figure of await figures.all()) {
     await figure.scrollIntoViewIfNeeded();
@@ -95,6 +95,46 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("the page text is readable before the engine has loaded", async ({ page }) => {
+  // The engine's runtime comes from the Pyodide CDN: with it blocked the engine never starts.
+  await page.route("**://cdn.jsdelivr.net/**", (route) => route.abort());
+  await page.goto("./#/maths");
+  await expect(page.getByRole("heading", { name: "The percentile method" })).toBeVisible();
+  await expect(page.getByText("A higher percentile means a better pass")).toBeVisible();
+  await expect(page.getByRole("status", { name: "Loading the demo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show the full explanation" })).toBeEnabled();
+  await page.getByRole("button", { name: "Show the full explanation" }).click();
+  await expect(page.getByRole("heading", { name: "12. References" })).toBeVisible();
+});
+
+test("the live demo: changing a handicap moves the curve and the percentile text", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto("./#/maths");
+  const demo = page.getByTestId("maths-demo");
+  await expect(demo.getByTestId("demo-results")).toBeVisible({ timeout: 200_000 });
+  await expect(demo.getByTestId("demo-mean-a")).toContainText("handicap 30: average");
+  // The round is chosen from the Stage 1 list.
+  await demo.getByRole("combobox", { name: "Round" }).click();
+  await page.getByRole("option", { name: "WA 18m", exact: true }).click();
+  await expect(demo.getByTestId("demo-mean-a")).toContainText("average 110.8");
+  const peaks = async () => demo.locator("canvas").getAttribute("data-peaks");
+  const before = await peaks();
+  await demo.getByLabel("Archer A score (optional)").fill("108");
+  await demo.getByLabel("Archer B score (optional)").fill("95");
+  await expect(demo.getByTestId("demo-mean-a")).toContainText("percentile");
+  const text = await demo.getByTestId("demo-results").innerText();
+  expect(text).toContain("at percentile 18.9%");
+  expect(text).toContain("at percentile 62.6%");
+  await expect(demo.getByTestId("demo-winner")).toHaveText("B wins on percentile.");
+  await demo.getByLabel("Archer B handicap").fill("40");
+  await expect(demo.getByTestId("demo-mean-b")).toContainText("handicap 40");
+  await expect.poll(peaks).not.toBe(before);
+  const after = await demo.getByTestId("demo-results").innerText();
+  expect(after).not.toContain("62.6%");
+});
+
 test("the page makes no request outside the site apart from Pyodide and PyPI", async ({
   page,
   baseURL,
@@ -133,7 +173,15 @@ for (const viewport of [
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("./#/maths");
       await page.getByRole("heading", { level: 1, name: "How it works" }).waitFor();
+      const demo = page.getByTestId("maths-demo");
+      await expect(demo.getByTestId("demo-results")).toBeVisible({ timeout: 200_000 });
+      await demo.getByRole("combobox", { name: "Round" }).click();
+      await page.getByRole("option", { name: "WA 18m", exact: true }).click();
+      await demo.getByLabel("Archer A score (optional)").fill("108");
+      await demo.getByLabel("Archer B score (optional)").fill("95");
+      await expect(demo.getByTestId("demo-winner")).toBeVisible();
       await page.waitForLoadState("networkidle");
+      await demo.screenshot({ path: `${dir}/maths-demo-${viewport.name}-${scheme}.png` });
       await page.screenshot({
         path: `${dir}/maths-closed-${viewport.name}-${scheme}.png`,
         fullPage: true,

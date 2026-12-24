@@ -64,7 +64,7 @@ def test_the_scenarios_cover_what_their_names_say():
     assert any(not s["result"]["ok"] and s["result"]["error"]["code"] == "tiebreak_required"
                for s in steps("tie_break", "record_match"))
     assert steps("complete_event", "validate_document")[0]["result"]["ok"] is True
-    for name in set(SCENARIOS) - {"calculator"}:
+    for name in set(SCENARIOS) - {"calculator", "maths_demo"}:
         last = [s for s in _committed(name)["steps"] if s["command"] == "record_match" and s["result"]["ok"]][-1]
         assert last["result"]["data"]["document"]["status"] == "complete", name
     results = [s["result"] for s in steps("calculator", "calculator")]
@@ -74,7 +74,7 @@ def test_the_scenarios_cover_what_their_names_say():
 
 def test_every_scenario_exports_all_three_files_with_the_fixed_time():
     """Each event fixture holds both CSVs (with the fixed export time) and the PDF summary."""
-    for name in set(SCENARIOS) - {"calculator"}:
+    for name in set(SCENARIOS) - {"calculator", "maths_demo"}:
         exports = {s["payload"]["kind"]: s["result"]["data"] for s in _committed(name)["steps"] if s["command"] == "export"}
         assert exports["leaderboard_csv"]["filename"] == "leaderboard_20261004-153012.csv"
         assert "2026-10-04 15:30:12" in exports["archer_results_csv"]["content"]

@@ -1,4 +1,5 @@
 import { SimpleGrid, Text, Title } from "@mantine/core";
+import type { ReactNode } from "react";
 import { Figure } from "./Figure";
 import data from "./figures.json";
 import { StaticChart } from "./StaticChart";
@@ -23,9 +24,11 @@ const CENTRED_SERIES = [
  * no equations. The figures draw the committed data of `figures.json` (decision D20); the numbers
  * quoted in the text come from the same file.
  *
+ * @param props.demo - The live demo, placed after the percentile method (it needs the engine, so
+ *   the page supplies it and the text and figures here never wait for it).
  * @returns The sections, to sit inside the page's `Stack`.
  */
-export function SimpleExplanation() {
+export function SimpleExplanation({ demo }: { demo?: ReactNode }) {
   return (
     <>
       <Title order={2}>What a handicap is</Title>
@@ -139,6 +142,18 @@ export function SimpleExplanation() {
         winning, however different the handicaps are. A pass is won by doing better than your own
         handicap expects, not by having the better handicap.
       </Text>
+
+      {demo !== undefined && (
+        <>
+          <Title order={2}>Try it yourself</Title>
+          <Text>
+            Pick a round and two handicaps, and see both curves, each archer&apos;s average and who
+            would win. Enter the two scores to see their percentiles. The curves are worked out by
+            the same engine that scores your events, here in your browser.
+          </Text>
+          {demo}
+        </>
+      )}
 
       <Title order={2}>Ties</Title>
       <Text>

@@ -1,5 +1,6 @@
 import { Button, Collapse, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
+import { Demo } from "../maths/Demo";
 import { FullExplanation } from "../maths/FullExplanation";
 import { SimpleExplanation } from "../maths/SimpleExplanation";
 import { usePageTitle } from "../components/usePageTitle";
@@ -22,7 +23,7 @@ export function Maths() {
         mathematics, step by step.
       </Text>
       <Stack gap="md" data-testid="simple-explanation">
-        <SimpleExplanation />
+        <SimpleExplanation demo={<Demo />} />
       </Stack>
       <Button
         variant="default"

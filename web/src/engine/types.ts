@@ -350,6 +350,34 @@ export interface PairChart {
   shared_passes: number[];
 }
 
+/** One archer of the How it works demo (bridge `maths_demo`). */
+export interface DemoArcher {
+  handicap: number;
+  mean: number;
+  /** The mean pass score to one decimal place. */
+  mean_text: string;
+  distribution: { x: number; y: number }[];
+  score: number | null;
+  /** A fraction, null without a score. */
+  percentile: number | null;
+  percentile_text: string | null;
+}
+
+/** `maths_demo`: two handicaps on one round, with optional scores. */
+export interface MathsDemo {
+  round: string;
+  n_arrows: number;
+  max_score: number;
+  x_min: number;
+  x_max: number;
+  y_max: number;
+  a: DemoArcher;
+  b: DemoArcher;
+  /** Set when both scores are given. */
+  winner: "a" | "b" | "tie" | null;
+  summary: string | null;
+}
+
 export interface ExportFile {
   filename: string;
   mime_type: string;
@@ -399,6 +427,17 @@ export interface Commands {
   calculator: {
     payload: { kind: CalculatorKind; round_codename: string; compound: boolean; score: FormValue };
     result: CalculatorResult;
+  };
+  maths_demo: {
+    payload: {
+      round_codename: string;
+      handicap_a: number;
+      handicap_b: number;
+      n_arrows: number;
+      score_a: number | null;
+      score_b: number | null;
+    };
+    result: MathsDemo;
   };
   validate_document: { payload: { raw: unknown }; result: EventDocument };
 }

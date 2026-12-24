@@ -1915,6 +1915,176 @@ def calculator(kind: str, round_codename: str, compound: bool, score: object) ->
     return _ok({"handicap": rounded, "text": str(rounded)})
 
 
+def _demo_handicap(value: object, label: str) -> float | dict:
+    """Check one handicap given to `maths_demo`.
+
+    Parameters
+    ----------
+    value : object
+        The handicap: a JSON number (not a boolean).
+    label : str
+        "first" or "second", for the message.
+
+    Returns
+    -------
+    float | dict
+        The handicap, or a `validation` error envelope.
+    """
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or not MIN_HANDICAP <= value <= MAX_HANDICAP
+    ):
+        return _error(
+            VALIDATION,
+            f"The {label} handicap must be a number from {MIN_HANDICAP} to {MAX_HANDICAP}.",
+        )
+    return float(value)
+
+
+def _demo_archer(
+    handicap: float, score: int | None, target: object, n_arrows: int
+) -> tuple[dict[float, float], float | None]:
+    """One archer's pass distribution and, if a score was given, its percentile.
+
+    Parameters
+    ----------
+    handicap : float
+        The handicap.
+    score : int | None
+        The pass score, or None.
+    target : archeryutils.targets.Target
+        The round's target.
+    n_arrows : int
+        Arrows in the pass.
+
+    Returns
+    -------
+    tuple[dict[float, float], float | None]
+        The distribution (`stats.n_pass_score_distribution`) and `stats.percentile` of the
+        score, or None without a score.
+    """
+    distribution = stats.n_pass_score_distribution(stats.per_arrow_pmf(handicap, target), n_arrows)
+    return distribution, None if score is None else stats.percentile(distribution, score)
+
+
+def maths_demo(
+    round_codename: str,
+    handicap_a: object,
+    handicap_b: object,
+    n_arrows: object,
+    score_a: object = None,
+    score_b: object = None,
+) -> dict:
+    """The live demo of the How it works page (Feedback 9): two handicaps on one round.
+
+    Nothing is stored. Both archers shoot the round's own target (as in simple setup, without the
+    compound variant). Uses the engine's own functions, so the numbers are those of an event.
+
+    Parameters
+    ----------
+    round_codename : str
+        A round from `options()["rounds"]`.
+    handicap_a, handicap_b : object
+        The two handicaps, JSON numbers from 0 to 150.
+    n_arrows : object
+        Arrows in the pass, a whole number from 1 to the number of arrows in the round.
+    score_a, score_b : object, default=None
+        Optional pass scores, whole numbers from 0 to the most the pass can score. The percentile
+        and the winner are given only when both are present; a single score gives just its
+        percentile.
+
+    Returns
+    -------
+    dict
+        Envelope whose data has `round` (name), `n_arrows`, `max_score`, `x_min`, `x_max`, `y_max`
+        (the plot's ranges, covering both curves and any score) and, for `a` and `b`: `handicap`,
+        `mean`, `mean_text` (one decimal place), `distribution` (`[{"x": score, "y":
+        probability}]` for each whole score in the range), `score`, `percentile` (a fraction) and
+        `percentile_text` (a percentage, both archers' told apart, `outputs.percentile_pair_text`),
+        the last three None without a score. Also `winner` ("a", "b", "tie" or None) and `summary`
+        (a sentence, e.g. "B wins on percentile.", or None). A `validation` error otherwise.
+    """
+    try:
+        setup = RoundSetup(round_codename)
+    except (ValueError, TypeError):
+        return _error(VALIDATION, "Choose one of the listed rounds.")
+    round_arrows = int(setup.round.n_arrows)
+    if type(n_arrows) is not int or not 1 <= n_arrows <= round_arrows:
+        return _error(VALIDATION, f"Arrows in the pass must be a whole number from 1 to {round_arrows}.")
+    handicaps = []
+    for value, label in ((handicap_a, "first"), (handicap_b, "second")):
+        checked = _demo_handicap(value, label)
+        if isinstance(checked, dict):
+            return checked
+        handicaps.append(checked)
+    target = setup.target
+    max_score = int(max(target.face_spec.values())) * n_arrows
+    scores = []
+    for value, label in ((score_a, "first"), (score_b, "second")):
+        if value is not None and (type(value) is not int or not 0 <= value <= max_score):
+            return _error(VALIDATION, f"The {label} score must be a whole number from 0 to {max_score}.")
+        scores.append(value)
+
+    dists, pcts = zip(
+        *(_demo_archer(h, sc, target, n_arrows) for h, sc in zip(handicaps, scores, strict=True)),
+        strict=True,
+    )
+    x_min, x_max = chart_data._display_range(dists[0], dists[1], max_score)  # noqa: SLF001
+    shot = [sc for sc in scores if sc is not None]
+    if shot:
+        x_min = max(0, min(x_min, min(shot) - 1))
+        x_max = min(max_score, max(x_max, max(shot) + 1))
+    if all(p is not None for p in pcts):
+        texts = outputs.percentile_pair_text(pcts[0], pcts[1])
+    else:
+        texts = tuple(None if p is None else f"{p * 100:.1f}%" for p in pcts)
+
+    def archer(i: int) -> dict:
+        mean = sum(score * p for score, p in dists[i].items())
+        return {
+            "handicap": handicaps[i],
+            "mean": mean,
+            "mean_text": f"{mean:.1f}",
+            "distribution": [
+                {"x": x, "y": dists[i].get(float(x), 0.0)} for x in range(x_min, x_max + 1)
+            ],
+            "score": scores[i],
+            "percentile": pcts[i],
+            "percentile_text": texts[i],
+        }
+
+    winner = summary = None
+    if all(p is not None for p in pcts):
+        try:
+            decision = stats.decide_pass_winner(pcts[0], scores[0], pcts[1], scores[1])
+        except stats.TieBreakRequired:
+            winner = "tie"
+            summary = (
+                "Tied on percentile and score: the archer whose arrow is closest to the middle "
+                "would win."
+            )
+        else:
+            winner = decision.winner
+            reason = {"percentile": "percentile", "score": "raw score"}[decision.decided_by]
+            summary = f"{winner.upper()} wins on {reason}."
+    return _ok(
+        {
+            "round": setup.round.name,
+            "n_arrows": n_arrows,
+            "max_score": max_score,
+            "x_min": x_min,
+            "x_max": x_max,
+            "y_max": max(max(d.values()) for d in dists) * 1.15,
+            "a": archer(0),
+            "b": archer(1),
+            "winner": winner,
+            "summary": summary,
+        }
+    )
+
+
 _COMMANDS = {
     "options": options,
     "new_document": new_document,
@@ -1933,6 +2103,7 @@ _COMMANDS = {
     "pair_chart": pair_chart,
     "export": export,
     "calculator": calculator,
+    "maths_demo": maths_demo,
     "validate_document": validate_document,
 }
 

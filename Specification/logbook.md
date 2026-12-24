@@ -4411,3 +4411,55 @@ Spec discrepancies and notes:
   (computed with one decimal place by the engine's rounding). I suggest correcting 7.1 in the markdown.
 - The page cites "Archery Geekery" for the equations (reference 2) but the simple explanation does not link
   it, per the spec that the page be complete without any link.
+
+## UI-34: Maths page, live demo (2026-12-24) - DONE
+
+What changed:
+- `h2h/bridge.py`: new command `maths_demo(round_codename, handicap_a, handicap_b, n_arrows, score_a=None,
+  score_b=None)` (numpy-style docstrings, helpers `_demo_handicap` and `_demo_archer`), registered in
+  `_COMMANDS`. It uses `RoundSetup(...).target`, `stats.per_arrow_pmf`, `n_pass_score_distribution`,
+  `percentile`, `decide_pass_winner` and `outputs.percentile_pair_text`, so the numbers are an event's.
+  Returns the plot ranges (`chart_data._display_range`, widened to include a score), each archer's
+  `handicap`, `mean`, `mean_text`, `distribution`, `score`, `percentile`, `percentile_text`, plus
+  `winner` ("a", "b", "tie") and `summary` ("B wins on percentile.", "A wins on raw score." or the tie
+  sentence). Validation errors: unknown round, handicap not a number in 0 to 150 (booleans, text and NaN
+  refused), arrows not a whole number from 1 to the round's arrows, scores not whole numbers from 0 to
+  the pass maximum. The compound variant is not used (the demo is not about bowstyle).
+- `web/src/maths/Demo.tsx`: round `Select` (the Stage 1 list from `options`), two handicap inputs, two
+  optional score inputs, arrows in the pass; the chart (reusing `StaticChart`, shaded areas and markers
+  when scores are given), the averages and percentiles as text, and the winner `Alert`. While `options`
+  or the answer is loading it shows a status line or skeleton; the rest of the page does not use the
+  engine. `SimpleExplanation` takes the demo as a slot (heading "Try it yourself"), so its text never
+  waits and Vitest renders it without the engine. Types added to `web/src/engine/types.ts`.
+- `StaticChart` sets `data-peaks` on its canvas (the x of each curve's highest point) for the tests.
+- Fixtures: `tests/bridge_fixtures.py` gained a `maths_demo` scenario (8 steps: no scores, one, both, a
+  perfect tie, another round with a decimal handicap, three invalid inputs) and
+  `tests/fixtures/bridge/maths_demo.json` was generated. The other fixtures were regenerated to check
+  nothing else changed (only line endings differed) and restored from git. `test_bridge.py` (the round trip
+  and the command list) and `test_bridge_fixtures.py` (the scenario lists that are for events) were
+  updated, as the command-coverage tests require every command to appear.
+- `Demo` loading text avoids the phrase "Getting the scoring engine ready", which the review-route helper
+  waits for by exact text (a duplicate made it fail; found by `a11y.spec.ts`).
+
+Verification:
+- pytest 1031 passed (new `tests/test_maths_demo.py`: 16 tests; equality with `stats` called directly for
+  distributions, means and percentiles, the worked example 18.9% and 62.6%, no scores, one score, a tie, 12
+  invalid inputs, the JSON entry point). Typecheck, lint and format check clean; Vitest 118 passed (the
+  bridge-fixture parity test now includes `maths_demo`).
+- Playwright chromium `maths.spec.ts` (10 passed, plus the a11y spec's maths route): with the CDN for
+  Pyodide blocked (engine never starts) the headings, text, the full explanation and its References are
+  readable and the demo shows "Loading the demo"; with the engine, choosing WA 18m and entering scores 108
+  and 95 gives "at percentile 18.9%" and "62.6%" and "B wins on percentile."; changing archer B's handicap
+  to 40 changes `data-peaks` and removes 62.6%; no off-site requests.
+- Screenshots (demo element, then whole page closed and open, 1440x900 and 390x844, light and dark); I
+  looked at the demo on desktop-dark and phone-light. Desktop: the two inputs per row, the chart with
+  both curves, shaded areas to 108 (blue) and 95 (red) and dashed markers, caption, the two result lines
+  and the blue winner alert. Phone: single column inputs of normal height, the chart readable at 358 px
+  with the legend stacked, the results and alert wrap cleanly; no horizontal scroll.
+
+Notes and assumptions:
+- Handicap inputs allow one decimal place (the app elsewhere works with decimals); arrows are capped at
+  the round's arrows; a larger value typed is clamped by the field.
+- The default round is the app's default simple round (Portsmouth), so the default demo curves differ from
+  the WA 18m figures above it; choosing WA 18m reproduces those figures exactly.
+- The demo does not store anything.

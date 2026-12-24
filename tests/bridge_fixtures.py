@@ -360,6 +360,19 @@ def calculator(rec: _Recorder) -> None:
     rec("calculator", kind="indoor", round_codename="portsmouth", compound=False, score="abc")
 
 
+def maths_demo(rec: _Recorder) -> None:
+    """The How it works demo: two handicaps with no scores, one score, both scores, a tie and invalid input."""
+    base = {"round_codename": "wa18", "handicap_a": 30, "handicap_b": 50, "n_arrows": 12}
+    rec("maths_demo", **base)
+    rec("maths_demo", **base, score_a=108)
+    rec("maths_demo", **base, score_a=108, score_b=95)
+    rec("maths_demo", **base, score_a=120, score_b=120)
+    rec("maths_demo", **{**base, "round_codename": "portsmouth", "handicap_a": 12.5}, score_a=500, score_b=450)
+    rec("maths_demo", **{**base, "handicap_a": 200})
+    rec("maths_demo", **{**base, "round_codename": "no_such_round"})
+    rec("maths_demo", **base, score_a=121)
+
+
 SCENARIOS = {
     "simple": simple,
     "advanced": advanced,
@@ -369,6 +382,7 @@ SCENARIOS = {
     "tie_break": tie_break,
     "complete_event": complete_event,
     "calculator": calculator,
+    "maths_demo": maths_demo,
 }
 
 

@@ -114,6 +114,10 @@ export function StaticChart({
       ticks: { color: axis.text },
       grid: { color: axis.grid },
     });
+    // The curves' peaks, for the browser tests to see that a curve moved.
+    canvas.current.dataset.peaks = JSON.stringify(
+      series.map((s) => s.points.reduce((best, p) => (p.y > best.y ? p : best), s.points[0]).x),
+    );
     const chart = new Chart(canvas.current, {
       type: "line",
       data: { datasets },

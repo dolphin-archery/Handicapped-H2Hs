@@ -1333,10 +1333,11 @@ def test_every_command_round_trips_through_call_as_json():
     for kind in ("leaderboard_csv", "archer_results_csv", "results_pdf"):
         call("export", doc=doc, kind=kind, now_iso=NOW)
     call("calculator", kind="indoor", round_codename="portsmouth", compound=False, score=500)
+    call("maths_demo", round_codename="wa18", handicap_a=30, handicap_b=50, n_arrows=12, score_a=108, score_b=95)
     spec_commands = {
         "options", "new_document", "apply_stage1", "apply_stage2", "redraw", "pairings", "start_event", "overview",
         "match", "record_match", "advance", "results", "archer_results", "pair_chart", "export", "calculator",
-        "validate_document",
+        "validate_document", "maths_demo",
     }  # every command of UISpec.md 5.4
     spec_commands.add("stage2_info")  # added at the owner's request after the UI-9 review
     assert called == set(bridge._COMMANDS) == spec_commands
