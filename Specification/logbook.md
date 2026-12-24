@@ -4128,3 +4128,42 @@ commit whose Stage 1 cannot submit.
     pass only) is still covered by `chart.spec.ts`.
 - Verification: Vitest 112 passed; chromium `results` and `chart` specs passed; typecheck, lint and
   Prettier clean.
+
+## UI-30: Feedback 8 review (2026-12-24) - AWAITING OWNER REVIEW
+
+- Checks:
+  - `uv run pytest` 1012 passed; Vitest 112 passed; typecheck, lint, Prettier clean; build (via
+    Playwright) succeeded.
+  - Pyodide gate: first failed with 8 mismatches, all intended changes from tasks 75 and 76 (the "End
+    handicap" CSV headers, the PDF hashes, the new `shared_passes` key); all 492 floats bit-identical.
+    `golden.json` regenerated with `uv run web/scripts/pyodide-gate/scenario.py`; the gate now passes.
+  - Full Playwright suite (chromium, webkit, mobile): the first run had 3 failures, fixed in the tests
+    (see below). The second run: 348 passed, 1 failed. The failure was the mobile Graph view reload test,
+    where the app reported "The engine took too long to start" after the reload, under the load of the
+    full parallel run. Alone, `chart.spec.ts` on mobile passed 12 of 12 (`--repeat-each=3`). CI runs
+    each browser in its own job.
+- Test fixes (no behaviour change):
+  - `stage1.spec.ts` "typed values survive a reload": the round assertion after the reload now allows
+    240 s, like the others, as the round list comes from the restarted engine.
+  - `stage1.spec.ts` `chooseRound`: on webkit and mobile, the round dropdown flips above the field just
+    after filtering; clicking before it settles made Playwright scroll the page, and Mantine then hid
+    the detached dropdown. The helper now waits until the option is in the viewport. `stage1.spec.ts` on
+    webkit and mobile: 60 of 60 passed (`--repeat-each=3`).
+  - `chart.spec.ts` chip reload test: settings are written to IndexedDB without waiting, so the test
+    polls the stored `graph_view` before reloading.
+  - `routes.ts`: the Results chart route no longer ticks "Show previous passes' scores too", so the review
+    screenshot shows the shared-pass default.
+- Screenshots (1440x900 and 390x844, light and dark, plus 1280 and 768 from the screenshot spec):
+  - Stage 1: a grouped Round select showing Portsmouth with the explanatory text; Total arrows 36.
+  - Stage 2: the duplicate-name alert ("Rows 1 and 4 have the same name ('ann')...") with row 4
+    outlined in red. On the phone, typing "b" in a bowstyle card leaves only Barebow, highlighted.
+  - Stage 3: the five-archer draw (byes sat out) shows Sitting out; the four-archer event shows only
+    Pass and Matches.
+  - Match page: the Graph view chip sits beside the colour-scheme button, outlined when off and
+    checked (tick, blue outline) when on. Winner Yes in green, No in red, readable in both schemes.
+  - Results: the complete event's leaderboard says "End handicap"; Ann and Ben met only in pass 3, so
+    their chart shows P3 for each with the checkbox unticked; the Passes tab colours the winners.
+- Notes for the owner:
+  - On the phone the header is tighter: the event name truncates ("Finish...") beside the chip, as it did
+    with the old switch.
+  - UI-30 stays `completed: false` until the owner has reviewed it.

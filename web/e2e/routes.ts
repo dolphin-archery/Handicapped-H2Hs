@@ -83,7 +83,9 @@ export async function openRoute(page: Page, route: ReviewRoute): Promise<void> {
         .getByRole("button", { name: /^View chart/ })
         .first()
         .click();
-    await page.getByRole("checkbox", { name: "Show previous passes' scores too" }).check();
+    // The Results chart shows the pair's shared passes by default (Feedback 8); keep that view.
+    if (!route.openChart)
+      await page.getByRole("checkbox", { name: "Show previous passes' scores too" }).check();
     await page.getByTestId("pair-chart").waitFor();
     await page.waitForTimeout(500); // let a modal finish fading in
   }
