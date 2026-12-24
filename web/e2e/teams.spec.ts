@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { fixtureDoc, seed } from "./seed";
+import { fixtureDoc, fixtureSteps, seed } from "./seed";
 
 /**
  * Feedback 11 (UI-43 to UI-46) through the real engine, on one shared page (serial); each test
@@ -50,6 +51,8 @@ test.describe("Stage 1 of a team round robin (UI-43)", () => {
     await expect(page.getByLabel("Number of archers")).toBeVisible();
     await page.getByText("Teams", { exact: true }).click();
     await expect(page.getByLabel("Number of teams")).toBeVisible();
+    // The valid values come from the engine, which may still be starting.
+    await expect(summary()).toBeVisible({ timeout: 240_000 });
     await expect(page.getByLabel("Team size (2 to 6)")).toHaveValue("2");
     await expect(page.getByLabel("Total arrows (whole team)")).toHaveValue("60");
 
@@ -252,5 +255,81 @@ test.describe("Stage 2 of a team round robin (UI-44)", () => {
     await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled({ timeout: 240_000 });
     await expect(page.getByRole("combobox", { name: "Distance, team 1 member 1" })).toBeVisible();
     await expect(page.getByText("Update handicaps during matches")).toHaveCount(0);
+  });
+});
+
+/** No heading or column header of the page may say "Archer" or name a handicap (AISpec 5.11). */
+async function expectTeamWording() {
+  const headers = await page.locator("th, h1, h2, h3, h4").allTextContents();
+  const bad = headers.filter((text) => /\barchers?\b|handicap/i.test(text));
+  expect(bad, `headings and column headers: ${headers.join(" | ")}`).toEqual([]);
+}
+
+test.describe("A team round robin (UI-45)", () => {
+  test("three teams run to completion with team wording and no handicap columns", async () => {
+    test.setTimeout(600_000);
+    await openTeamStage2();
+    await typeTeams(TEAMS);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/setup\/3$/, { timeout: 60_000 });
+    await expect(page.getByTestId("team-members")).toContainText("Reds: Ann (handicap 30)");
+    await expectTeamWording();
+    await page.getByRole("button", { name: "Confirm pairings and start event" }).click();
+    await expect(page).toHaveURL(/\/pass$/);
+    await expect(page.getByText("6 team arrows per pass (3 per archer, teams of 2)")).toBeVisible();
+
+    for (let pass = 1; pass <= 6; pass++) {
+      await expect(page.getByRole("heading", { name: `Pass ${pass} of 6` })).toBeVisible();
+      await expectTeamWording();
+      for (let match = 0; match < 2; match++) {
+        await page.getByRole("link", { name: "Enter scores" }).first().click();
+        const inputs = page.getByLabel(/score \(0-\d+\)$/);
+        await expect(inputs.first()).toBeEditable();
+        await inputs.nth(0).fill(String(50 + match));
+        if ((await inputs.count()) > 1) await inputs.nth(1).fill(String(30 - pass));
+        await page.getByRole("button", { name: "Save scores" }).click();
+        await expect(page.getByTestId("match-saved")).toBeVisible();
+        if (match === 0) await expectTeamWording();
+        await page.getByRole("link", { name: "Back to overview" }).first().click();
+      }
+      await expect(page.getByTestId("scored-count")).toHaveText("2 of 2 matches scored");
+      if (pass < 6) {
+        await page.getByRole("button", { name: "Advance to next pass" }).click();
+        await page.getByRole("dialog").getByRole("button", { name: "Advance" }).click();
+      }
+    }
+    await expect(page.getByTestId("completion")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Team results (CSV)" })).toBeVisible();
+
+    for (const tab of ["leaderboard", "pairwise", "passes", "archers"]) {
+      await page.goto(`./#/e/${(page.url().match(/\/e\/([^/]+)/) ?? [])[1]}/results/${tab}`);
+      await expect(page.getByRole("heading", { name: "Event results" })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Teams" })).toBeVisible();
+      await expectTeamWording();
+    }
+  });
+
+  test("the CSV downloads have the fixtures' headers and the team file name", async () => {
+    const done = fixtureDoc("record_match@-1", { id: "tr-done", name: "Done" }, "team_round_robin");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("./");
+    await seed(page, { events: [done] });
+    await page.goto("./#/e/tr-done/results/leaderboard");
+    await expect(page.getByTestId("leaderboard-table")).toBeVisible({ timeout: 240_000 });
+    const exports = fixtureSteps("team_round_robin", "export");
+    for (const [label, kind, name] of [
+      ["Leaderboard (CSV)", "leaderboard_csv", /^leaderboard_\d{8}-\d{6}\.csv$/],
+      ["Team results (CSV)", "archer_results_csv", /^team-results_\d{8}-\d{6}\.csv$/],
+    ] as const) {
+      await page.getByRole("button", { name: "Download" }).click();
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 200_000 }),
+        page.getByRole("menuitem", { name: label }).click(),
+      ]);
+      expect(download.suggestedFilename()).toMatch(name);
+      const text = readFileSync(await download.path(), "utf-8");
+      const expected = exports.find((s) => s.payload.kind === kind)?.result.data?.content as string;
+      expect(text.split("\n")[0].trim()).toBe(expected.split("\n")[0].trim());
+    }
   });
 });

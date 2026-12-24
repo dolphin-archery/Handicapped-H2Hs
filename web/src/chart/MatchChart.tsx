@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { EventDocument, PairChart } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
+import { isTeamEvent } from "../app/teams";
 import {
   markerLabels,
   pairDatasets,
@@ -188,14 +189,17 @@ export function PairChartPanel({
           <Accordion.Control>How the winner is decided</Accordion.Control>
           <Accordion.Panel>
             <Text size="sm" mb="xs">
-              An archer&apos;s handicap sets how well they are expected to shoot. The coloured
-              curves show the scores each archer is expected to shoot, and the dashed vertical lines
-              show the scores they actually shot.
+              {isTeamEvent(doc)
+                ? "A team's score is the total of all its members' arrows, and their handicaps set how well the team is expected to shoot. The coloured curves show the scores each team is expected to shoot, and the dashed vertical lines show the scores they actually shot."
+                : "An archer's handicap sets how well they are expected to shoot. The coloured curves show the scores each archer is expected to shoot, and the dashed vertical lines show the scores they actually shot."}
             </Text>
             <Text size="sm">
-              A <strong>percentile</strong> says how good a score is for that archer&apos;s
-              handicap: it is the chance of scoring that much or less. Whoever has the higher
-              percentile did better for their handicap and wins the pass.
+              A <strong>percentile</strong> says how good a score is for{" "}
+              {isTeamEvent(doc)
+                ? "that team, given its members' handicaps"
+                : "that archer's handicap"}
+              : it is the chance of scoring that much or less. Whoever has the higher percentile did
+              better for their handicap{isTeamEvent(doc) ? "s" : ""} and wins the pass.
             </Text>
             <Text size="sm" mt="xs">
               <Anchor component={Link} to="/maths" size="sm">

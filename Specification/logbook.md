@@ -4970,3 +4970,23 @@ Issues and notes
 Assumptions
 - A team name may equal a member name (the bridge allows it).
 - Stage 2's intro text for a team round robin reuses `stage2_info` for the round; a single match reads the round from the options list.
+
+## UI-45 (2026-12-24) - DONE
+
+What changed
+- Wording and tables for a team round robin, all from the bridge's team views (no handicap values are shown or computed): `PassTable` takes `team` (heading "Team", no handicap columns); Stage 3 lists "Team members" under the pairings (each team's members with their starting handicaps, from `pairings.members`, named through the document's assignment); the Current pass subtitle reads "6 team arrows per pass (3 per archer, teams of 2)"; the match page labels each score box with the team, adds "Team total of Ann, Abe", and the tie-break text says team; Results: the leaderboard has Rank, Team, Points, Passes decided; Pairwise reads Team A / Team B; the Passes tab uses the team table; the "Archers" tab is "Teams" (route value unchanged, page title "Results: Teams"), each card listing "Members: Ann (starting handicap 30), ..." and the passes table without handicap columns; downloads read "Team results (CSV)" (`TEAM_EXPORTS`, `exportsFor`); Home shows "3 teams"; the chart's "How the winner is decided" text speaks of teams. Types in `engine/types.ts` made handicap fields optional and added `TeamMember`, `members`, `competitors`, `team_size`, `arrows_per_archer`.
+- `e2e/routes.ts`: team review routes (stage 3, pass, match new, match saved, match chart, four results tabs).
+- Fix found while testing: `competitors` is a top-level key of a view command's data, not of `match`, so the match page uses the event document (`isTeamEvent`) rather than the view.
+
+Verification
+- `e2e/teams.spec.ts` (chromium): a 3-team round robin is driven from Stage 2 (teams entered) through Stage 3, six passes of two matches (one bye), the completion alert, and the four results tabs; on every page type the headings and column headers contain neither "Archer" nor "handicap". The CSV test downloads the leaderboard and team results from the Download menu of a completed team event: file names `leaderboard_*.csv` and `team-results_*.csv`, first (header) line equal to the fixture's (`Rank,Team,Members,...`, `Team,Members,Pass,...`). 11 tests in the file pass.
+- `e2e/a11y.spec.ts` for the team routes (14 incl. the earlier five): titles, axe zero serious or critical, no sideways scroll, mobile targets: passed. Existing stage1, stage2, stage3, match, overview, results specs (individuals): passed. Vitest 139 passed (an existing `exports` test passes a document without `setup`; `exportsFor` reads `setup?.competitors`), typecheck, lint, format clean, pytest 1221 passed.
+- Screenshots (1440x900 and 390x844, light and dark): Stage 3 shows the pairings table (Archers A vs Cadets C with byes) and a "Team members" list below with the starting handicaps; the pass overview, match page (two team score boxes with the "Team total of ..." hint, graph view off note), saved match ("This pass" table with Team, Score, Percentile, Winner only), chart (curves labelled "Archers A (handicaps 30, 45)"), leaderboard (four columns, fits the phone without scrolling), pairwise, passes and the Teams cards were all read: no "Archer" heading or handicap column appears, tables fit at 390 px (the Teams cards' tables are narrow), dark mode legible. Found and fixed: the Teams card said "36 arrows per member"; the bridge's `arrows_shot` is the team's arrows, now "36 team arrows".
+
+Issues and notes
+- The Stage 2 and match page intro sentences still say "Compound archers shoot ..." (prose, not a heading).
+- A first run of the Stage 1 test failed because the engine was still starting ("none" shown); the control now shows "..." while the engine has not answered, and the test waits for the summary.
+
+Assumptions
+- Stage 3 and the Teams cards show members' starting handicaps (the bridge supplies them for that purpose, AISpec 5.11); no table has a handicap column.
+- The Results route value `archers` is kept; only the label and page title change.

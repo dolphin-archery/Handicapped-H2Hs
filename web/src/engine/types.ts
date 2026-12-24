@@ -299,6 +299,8 @@ export interface SingleMatchView {
     name: string;
     /** Individuals: the handicap as shown. */
     handicap?: string;
+    /** Teams: the members and their handicaps as entered. */
+    members?: TeamMember[];
     max_end_score: number;
     max_shoot_off_score: number;
   }[];
@@ -419,6 +421,10 @@ export interface Stage2Info {
 }
 
 export interface Pairings {
+  /** Feedback 11: every view command reports the kind of competitors. */
+  competitors?: CompetitorKind;
+  /** Teams: per schedule position, the team's members with their starting handicaps (text). */
+  members?: TeamMember[][];
   passes: {
     pass_number: number;
     /** `b` is null for a bye (the archer shoots alone). */
@@ -426,6 +432,12 @@ export interface Pairings {
     sitting_out: string[];
   }[];
   started: boolean;
+}
+
+/** A team member as the views show them: the name and the handicap as entered (text). */
+export interface TeamMember {
+  name: string;
+  handicap: string;
 }
 
 export interface OverviewMatch {
@@ -442,6 +454,10 @@ export interface OverviewMatch {
 }
 
 export interface Overview {
+  competitors?: CompetitorKind;
+  /** Teams: members per team, and arrows each shoots in a pass (`n_pass` is the whole team's). */
+  team_size?: number;
+  arrows_per_archer?: number;
   pass_index: number;
   pass_number: number;
   n_passes: number;
@@ -460,19 +476,28 @@ export interface PassTableRow {
   archer: string;
   score: string;
   percentile: string;
-  start_handicap: string;
-  handicap: string;
+  /** Absent for teams, which have no handicap column. */
+  start_handicap?: string;
+  handicap?: string;
   /** "Yes", "No", or "-" for a bye. */
   winner: string;
 }
 
 export interface MatchView {
+  competitors?: CompetitorKind;
   pass_index: number;
   pass_number: number;
   n_passes: number;
   match_index: number;
   bye: boolean;
-  archers: { position: number; name: string; max_score: number; score: number | null }[];
+  archers: {
+    position: number;
+    name: string;
+    max_score: number;
+    score: number | null;
+    /** Teams only. */
+    members?: TeamMember[];
+  }[];
   scored: boolean;
   rows: PassTableRow[];
   show_start_handicap: boolean;
@@ -493,8 +518,9 @@ export interface LeaderboardRow {
   name: string;
   points: string;
   passes_decided: string;
-  starting_handicap: string;
-  to_date_handicap: string;
+  /** Absent for teams. */
+  starting_handicap?: string;
+  to_date_handicap?: string;
 }
 
 export interface PairwiseRow {
@@ -510,6 +536,7 @@ export interface PairwiseRow {
 }
 
 export interface Results {
+  competitors?: CompetitorKind;
   leaderboard: LeaderboardRow[];
   pairwise: PairwiseRow[];
   passes: { pass_index: number; pass_number: number; groups: PassTableRow[][] }[];
@@ -526,21 +553,30 @@ export interface ArcherResultRow {
   opponent: string;
   score: string;
   percentile: string;
-  start_handicap: string;
-  handicap: string;
+  start_handicap?: string;
+  handicap?: string;
 }
 
 export interface ArcherSection {
   archer_index: number;
   name: string;
   total_score: string;
-  starting_handicap: string;
-  to_date_handicap: string;
+  /** Teams: the members and their starting handicaps, in place of the handicaps below. */
+  members?: TeamMember[];
+  arrows_shot?: string;
+  starting_handicap?: string;
+  to_date_handicap?: string;
   rows: ArcherResultRow[];
-  average: { score: string; percentile: string; start_handicap: string; handicap: string } | null;
+  average: {
+    score: string;
+    percentile: string;
+    start_handicap?: string;
+    handicap?: string;
+  } | null;
 }
 
 export interface ArcherResults {
+  competitors?: CompetitorKind;
   sections: ArcherSection[];
   completed_passes: number;
   n_passes: number;

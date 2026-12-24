@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Group, Loader, Stack, Table, Text } from "@mantine/core";
+import { Alert, Anchor, Button, Group, Loader, Stack, Table, Text, Title } from "@mantine/core";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useCurrentEvent } from "../app/currentEvent";
@@ -69,7 +69,7 @@ function Stage3Body({ doc, pairings }: { doc: RoundRobinDocument; pairings: Pair
     }
   }
 
-  // Feedback 8: the column only when some pass has an archer sitting out.
+  // Feedback 8: the column only when some pass has an archer (or team) sitting out.
   const anySittingOut = pairings.passes.some((pass) => pass.sitting_out.length > 0);
 
   return (
@@ -118,6 +118,23 @@ function Stage3Body({ doc, pairings }: { doc: RoundRobinDocument; pairings: Pair
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      {pairings.members !== undefined && (
+        <Stack gap="xs" data-testid="team-members">
+          <Title order={2} size="h4">
+            Team members
+          </Title>
+          {pairings.members.map((members, position) => (
+            <Text size="sm" key={position}>
+              <Text span fw={600}>
+                {doc.teams?.[doc.assignment?.[position] ?? position]?.name ??
+                  `Team ${position + 1}`}
+                :
+              </Text>{" "}
+              {members.map((member) => `${member.name} (handicap ${member.handicap})`).join(", ")}
+            </Text>
+          ))}
+        </Stack>
+      )}
       <Group>
         <Anchor component={Link} to={setupPath(doc.id, 2)} size="sm">
           Back to Stage 2

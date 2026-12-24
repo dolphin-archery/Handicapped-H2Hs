@@ -335,7 +335,7 @@ function Stage1Fields({
           <Text size="sm" fw={500} id="n-pass-label">
             {team ? "Arrows per archer per pass" : "Arrows per pass"}:{" "}
             <Text span fw={700} data-testid="n-pass-value">
-              {shown ?? "none"}
+              {shown ?? (team && teamData === null ? "..." : "none")}
             </Text>
           </Text>
           <Text size="xs" c="dimmed" mb="xs">

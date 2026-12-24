@@ -11,6 +11,13 @@ export const EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "results_pdf", label: "Full report (PDF)" },
 ];
 
+/** A team round robin's downloads: the archer results file is the team results (Feedback 11). */
+export const TEAM_EXPORTS: { kind: ExportKind; label: string }[] = [
+  { kind: "leaderboard_csv", label: "Leaderboard (CSV)" },
+  { kind: "archer_results_csv", label: "Team results (CSV)" },
+  { kind: "results_pdf", label: "Full report (PDF)" },
+];
+
 /** A single match event's downloads (Feedback 10). */
 export const MATCH_EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "match_results_csv", label: "Match results (CSV)" },
@@ -21,10 +28,12 @@ export const MATCH_EXPORTS: { kind: ExportKind; label: string }[] = [
  * The downloads an event offers.
  *
  * @param doc - The event document.
- * @returns The match exports for a single match, else the round robin's three.
+ * @returns The match exports for a single match, else the round robin's three (team results for
+ *   a team event).
  */
 export function exportsFor(doc: EventDocument): { kind: ExportKind; label: string }[] {
-  return doc.format === "single_match" ? MATCH_EXPORTS : EXPORTS;
+  if (doc.format === "single_match") return MATCH_EXPORTS;
+  return doc.setup?.competitors === "team" ? TEAM_EXPORTS : EXPORTS;
 }
 
 /**

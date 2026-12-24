@@ -17,6 +17,7 @@ import { Link } from "react-router";
 import { useCurrentEvent } from "../app/currentEvent";
 import { useServices } from "../app/services";
 import { useSettings } from "../app/settings";
+import { isTeamEvent } from "../app/teams";
 import { useFormDraft, type FormDraft } from "../app/useFormDraft";
 import { usePageTitle } from "../components/usePageTitle";
 import { EngineError } from "../engine/client";
@@ -101,6 +102,7 @@ function MatchBody({
   const id = encodeURIComponent(doc.id);
   const overview = `/e/${id}/pass`;
   const [a, b] = view.archers;
+  const team = isTeamEvent(doc);
 
   function change(next: Partial<MatchDraft>) {
     const merged = { ...values, ...next };
@@ -155,6 +157,11 @@ function MatchBody({
             <NumberInput
               key={archer.position}
               label={`${archer.name} score (0-${archer.max_score})`}
+              description={
+                archer.members === undefined
+                  ? undefined
+                  : `Team total of ${archer.members.map((m) => m.name).join(", ")}`
+              }
               inputMode="numeric"
               hideControls
               clampBehavior="none"
@@ -169,7 +176,7 @@ function MatchBody({
           {!view.bye && values.tiebreak && b !== undefined && (
             <Radio.Group
               label="Tie-break: closest to the middle"
-              description="The percentile and the score are tied, so the pass is decided by whose arrow was closest to the middle of the target. Choose that one archer: they win the pass."
+              description={`The percentile and the score are tied, so the pass is decided by whose arrow was closest to the middle of the target. Choose that one ${team ? "team" : "archer"}: they win the pass.`}
               value={values.closest === null ? null : String(values.closest)}
               onChange={(value) => change({ closest: Number(value) })}
               data-testid="tiebreak"
@@ -229,7 +236,7 @@ function MatchBody({
       <Title order={2} size="h3">
         This pass
       </Title>
-      <PassTable groups={[view.rows]} showStartHandicap={view.show_start_handicap} />
+      <PassTable groups={[view.rows]} showStartHandicap={view.show_start_handicap} team={team} />
       {view.decided_by_closest && (
         <Text size="xs" c="dimmed">
           Percentile and score were tied; decided by closest to the middle.
@@ -274,8 +281,8 @@ function MatchBody({
               </Paper>
             ) : (
               <Text size="sm" c="dimmed" data-testid="graph-view-off">
-                Graph view is off. Turn it on in the header to compare the two archers&apos; score
-                distributions.
+                Graph view is off. Turn it on in the header to compare the two{" "}
+                {team ? "teams" : "archers"}&apos; score distributions.
               </Text>
             )}
           </Grid.Col>

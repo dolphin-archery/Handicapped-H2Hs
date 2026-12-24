@@ -113,7 +113,10 @@ function OverviewBody({ doc, overview }: { doc: RoundRobinDocument; overview: Ov
           Pass {overview.pass_number} of {overview.n_passes}
         </Title>
         <Text size="sm" c="dimmed">
-          {overview.n_pass} arrows per pass. Open each match to enter its scores.
+          {overview.competitors === "team"
+            ? `${overview.n_pass} team arrows per pass (${overview.arrows_per_archer} per archer, teams of ${overview.team_size}).`
+            : `${overview.n_pass} arrows per pass.`}{" "}
+          Open each match to enter its scores.
         </Text>
       </div>
       <div>

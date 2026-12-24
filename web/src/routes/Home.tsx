@@ -67,10 +67,12 @@ function progressText(doc: EventDocument): string {
  * The event's size in words.
  *
  * @param doc - The event document.
- * @returns e.g. "4 archers", or "2 competitors" for a single match.
+ * @returns e.g. "4 archers", "3 teams", or "2 competitors" for a single match.
  */
 function sizeText(doc: EventDocument): string {
-  return doc.format === "single_match" ? "2 competitors" : `${doc.setup.n_archers} archers`;
+  const teams = doc.setup.competitors === "team";
+  if (doc.format === "single_match") return teams ? "2 teams" : "2 competitors";
+  return `${doc.setup.n_archers} ${teams ? "teams" : "archers"}`;
 }
 
 /**
