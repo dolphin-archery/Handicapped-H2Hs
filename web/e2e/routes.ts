@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { fixtureDoc, seed, setGraphView } from "./seed";
+import { fixtureDoc, fixtureSteps, seed, setGraphView } from "./seed";
 
 /**
  * Every view the app has, with the seeded events that reach them, for the review screenshots and
@@ -13,6 +13,8 @@ export interface ReviewRoute {
   title: string;
   graph?: boolean;
   openChart?: boolean;
+  /** Turn Graph view on and wait for a single match's chart. */
+  matchGraph?: boolean;
 }
 
 export const ROUTES: ReviewRoute[] = [
@@ -45,11 +47,56 @@ export const ROUTES: ReviewRoute[] = [
   { name: "results-passes", hash: "#/e/ev-done/results/passes", title: "Results: Passes" },
   { name: "results-archers", hash: "#/e/ev-done/results/archers", title: "Results: Archers" },
   { name: "results-archers-none", hash: "#/e/ev-run/results/archers", title: "Results: Archers" },
+  { name: "sm-stage1", hash: "#/e/sm-new/setup/1", title: "Stage 1" },
+  { name: "sm-stage2", hash: "#/e/sm-setup/setup/2", title: "Stage 2" },
+  { name: "sm-stage2-advanced", hash: "#/e/sm-adv/setup/2", title: "Stage 2" },
+  { name: "sm-scoring", hash: "#/e/sm-play/match", title: "Match" },
+  { name: "sm-shoot-off", hash: "#/e/sm-so/match", title: "Match" },
+  { name: "sm-decided", hash: "#/e/sm-level/match", title: "Match" },
+  { name: "sm-cumulative", hash: "#/e/sm-cum/match", title: "Match" },
+  { name: "sm-chart", hash: "#/e/sm-play/match", title: "Match", matchGraph: true },
+  { name: "sm-series", hash: "#/e/sm-series/series", title: "Results" },
   { name: "calculator", hash: "#/calculator", title: "Handicap calculator" },
   { name: "about", hash: "#/about", title: "About" },
   { name: "maths", hash: "#/maths", title: "How it works" },
   { name: "not-found", hash: "#/e/missing/pass", title: "Event not found" },
 ];
+
+/** The sets of the fixture's match that reaches 5-5 on set points (Ann, Ben). */
+const LEVEL_SETS = [
+  [28, 26],
+  [26, 28],
+  [27, 27],
+  [27, 27],
+  [27, 27],
+];
+
+/**
+ * A single match event for the review: a started match of the bridge fixture with sets entered.
+ *
+ * @param id - The event id.
+ * @param name - The event name.
+ * @param sets - Ann's and Ben's score for each set.
+ * @param shootOff - The shoot-off, if there is one.
+ * @param scenario - The fixture scenario.
+ * @returns The document.
+ */
+function matchEvent(
+  id: string,
+  name: string,
+  sets: number[][],
+  shootOff: unknown = null,
+  scenario = "single_match",
+): Record<string, unknown> {
+  const started = fixtureDoc("apply_stage2@-1", { id, name }, scenario);
+  const series = started.series as Record<string, unknown>[];
+  return {
+    ...started,
+    series: [
+      { ...series[0], ends: sets.map(([a, b]) => ({ "0": a, "1": b })), shoot_off: shootOff },
+    ],
+  };
+}
 
 /**
  * Seed the review events, open a route and wait until it has settled (engine ready, nothing
@@ -68,6 +115,28 @@ export async function openRoute(page: Page, route: ReviewRoute): Promise<void> {
       fixtureDoc("redraw", { id: "ev-odd", name: "Five archers" }, "byes_sat_out"),
       fixtureDoc("record_match@-1", { id: "ev-done", name: "Finished night" }),
       fixtureDoc("record_match@4", { id: "ev-chart", name: "Chart night" }),
+      fixtureDoc("new_document", { id: "sm-new", name: "Club final" }, "single_match"),
+      fixtureDoc("apply_match_setup@-1", { id: "sm-setup", name: "Club final" }, "single_match"),
+      fixtureDoc(
+        "apply_match_setup",
+        { id: "sm-adv", name: "Long range final" },
+        "single_match_cumulative",
+      ),
+      matchEvent("sm-play", "Club final", [
+        [28, 26],
+        [26, 28],
+      ]),
+      matchEvent("sm-so", "Level final", LEVEL_SETS),
+      matchEvent("sm-level", "Decided final", LEVEL_SETS, {
+        scores: { "0": 9, "1": 9 },
+        closest: 1,
+      }),
+      matchEvent("sm-cum", "Cumulative final", [[24, 20]], null, "single_match_cumulative"),
+      {
+        ...(fixtureSteps("single_match", "validate_document")[0].payload.raw as object),
+        id: "sm-series",
+        name: "Series",
+      },
     ],
   });
   await page.goto(`./${route.hash}`);
@@ -77,6 +146,11 @@ export async function openRoute(page: Page, route: ReviewRoute): Promise<void> {
     .getByText("Getting the scoring engine ready")
     .waitFor({ state: "detached", timeout: 200_000 });
   await expect(page.locator('[aria-label^="Loading"]:visible')).toHaveCount(0, { timeout: 60_000 });
+  if (route.matchGraph) {
+    await setGraphView(page, true);
+    await page.getByTestId("match-chart").waitFor();
+    await page.waitForTimeout(500);
+  }
   if (route.graph) {
     await setGraphView(page, true);
     if (route.openChart)

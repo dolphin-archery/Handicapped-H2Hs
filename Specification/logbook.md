@@ -4867,3 +4867,47 @@ Notes
   5. Team results CSVs gain a column listing the team's members.
   6. Task 77's test of "5-4 then a drawn set gives 6-5" uses scores that cannot happen with real sets (set points always differ by an even number); replace it with reachable values.
 - Implementation order unchanged: UI-36 onwards (Feedback 10, 11, 12) continue.
+
+## UI-36 (2026-12-24) - DONE
+
+What changed: `EventDocument` is now a union (`RoundRobinDocument | SingleMatchDocument`) with the match types in `engine/types.ts`. New "What kind of event?" modal (`NewEventModal`, testids `format-round_robin`, `format-single_match`) opened by New event; the Home cards and Resume card show a format badge. Guards redirect across formats (match events use `/match` and `/series`, two setup stages); navbar and setup shell show Setup/Match/Results and two steps for a single match. IndexedDB accepts match documents (no `n_archers`). `Stage2` bowstyle helpers moved to `setup/bowstyle.ts`; round robin screens narrowed to `RoundRobinDocument`. Playwright config honours `E2E_PORT`.
+Verification: Vitest guards, storage-db and storage-backup tests added; typecheck, lint, format clean; existing e2e specs (engine, full-event, resilience) updated to click `format-round_robin` after New event and pass.
+Issues and notes: found and fixed a bug in `storage/backup.ts`: a bare event document with a `format` key was treated as a backup file; the accepted formats are now listed explicitly (test added).
+Assumptions: `E2E_PORT` is a test-tooling addition so two agents can run Playwright at once.
+Spec discrepancies: none.
+Note: the UI-36 to UI-41 commits are not individually buildable (shared types and routes); the final tree is verified.
+
+## UI-37 (2026-12-24) - DONE
+
+What changed: `match/MatchStage1.tsx` (scoring system with no default, arrows per set / set points to win / ends from the engine defaults 3 / 6 / 5, simple or advanced round setup, draft "stage1", `apply_match_setup` with `competitors: "individual"`) and `match/MatchStage2.tsx` (two competitor cards, "Start match" via `apply_stage2`, seed 0, handicaps not updated).
+Verification: `e2e/single-match.spec.ts` stage tests; screenshots reviewed (below).
+Assumptions: Stage 2 uses two cards at every width rather than the round robin table. Bridge errors read "Row 2: ..." for the second competitor (engine wording, left as is). Teams are not built here: `competitors` is always "individual".
+
+## UI-38 (2026-12-24) - DONE
+
+What changed: `match/SingleMatchPage.tsx` and `match/MatchTable.tsx`: entry card (set or end), set-by-set or end-by-end table with percentiles, Edit on the latest row, shoot-off alert with closest-to-the-middle radio, result alert, "Handicaps this match" line and the set-points line.
+Verification: single-match.spec (entry, validation, edit, shoot-off, decided, cumulative equal totals). Inputs are `readOnly` while a save is in flight (a fast fill during the previous save lost a value).
+Issues and notes: the bridge prints out-of-range scores as "got 31.0" (engine float formatting); left unchanged, for the owner.
+
+## UI-39 (2026-12-24) - DONE
+
+What changed: `DistributionChart` extracted from `MatchChart`; `matchDatasets` in `chartSetup.ts`; `chart/MatchChartPanel.tsx` shows the set or end distributions with dashed lines for each shot, under the existing Graph view toggle, with a caption and "How the match is decided" collapsible.
+Verification: `chart.test.ts` new tests; e2e chart test; chart screenshot reviewed.
+
+## UI-40 (2026-12-24) - DONE
+
+What changed: `match/RematchPanel.tsx` (same or updated handicaps, handicap previews shown as text under each button, no confirm modal), `match/SeriesResultsPage.tsx` (tally, one card per match latest first, Download menu), `MATCH_EXPORTS` / `exportsFor` for match CSV and PDF.
+Verification: downloads test in single-match.spec (CSV, PDF). Fixed a real bug in `engine/host.ts`: `needsPdf` was true only for the round robin PDF, so the match PDF failed with "No module named 'fpdf'".
+Issues and notes: the series test fixtures contain extreme values (for example a handicap 150 with a 0 score) because they come from engine fixtures, not real play.
+
+## UI-41 (2026-12-24) - DONE
+
+What changed: a "Single matches" section in the simple explanation (with a set figure, so five figures) and "10. Single matches" in the full explanation with a worked example; symbols added (n_e, M, N, W, x_A); Table of symbols, Limitations and References renumbered 11, 12, 13. `scripts/maths_figures.py` builds the set figure (3-arrow sets, A hcp 30 scores 27 = 40.8%, B hcp 50 scores 25 = 77.4%, B wins); `figures.json` regenerated; `mathsExplained.md` section 7.7 added with the same content.
+Verification: pytest `test_maths_figures` (new), maths.spec updated (figures 4 to 5, "13. References", new single match section test; not weakened), Vitest symbol test.
+
+## UI-42 (2026-12-24) - REVIEW
+
+Checks run on the final tree: `uv run python -m pytest` 1221 passed; typecheck, lint, format:check clean; Vitest 136 passed; `npm run build` ok; `npm run gate` PASSED (940 floats, largest relative difference 2.2e-16); Playwright chromium `single-match`, `maths`, `a11y` (including every `sm-*` route, axe and no sideways scroll), `exports`: 65 passed, 4 skipped (screenshot tests without SCREENSHOT_DIR). Webkit and mobile are left to CI.
+Screenshots (1440x900 and 390x844, light and dark; reviewed: modal, stage 1, stage 2, scoring, shoot-off, decided, cumulative, chart, series, maths): the modal shows two clear option cards on both widths. Stage 1 is a single card with the segmented system control, number inputs and Continue. Stage 2 stacks two competitor cards on the phone. The scoring page shows the entry card, with the table below it and the chart panel to the right on desktop (stacked on the phone). The shoot-off alert is orange and legible in dark mode; the decided page shows the green result alert and both rematch buttons with handicap previews. The chart shows two distributions with dashed set markers and legend. On the phone the tables are horizontally scrollable inside their cards (the last column is clipped until scrolled; no page-level sideways scroll, per the a11y spec). Series cards are latest first and readable in both themes. The maths page renders the new section; the full-page phone capture is too long to read in detail, the section is covered by maths.spec.
+Open points for the owner: (1) the "got 31.0" wording; (2) in the series fixture a card showed "Ben -" as the final match handicap, from the extreme fixture values; I did not trace it further; (3) teams (UI-43 onwards) are not built.
+Spec discrepancies: none beyond the assumptions above. UI-42 is left `completed: false` for the owner's review.

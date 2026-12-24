@@ -653,7 +653,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-37",
@@ -669,7 +669,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-38",
@@ -686,7 +686,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-39",
@@ -702,7 +702,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-40",
@@ -718,7 +718,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-41",
@@ -733,7 +733,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-42",
