@@ -3731,3 +3731,22 @@ Assumptions:
    repository, so there was no need to drop WebKit or mobile from pushes to branches.
 2. **Workers left at Playwright's default** (half the cores, so 2 on the runner). More workers on 4
    vCPUs, each starting its own Pyodide, would likely make the WebKit engine-start timeouts worse.
+
+First CI run of `fix-ci` (run 51574845529): `checks` failed at pytest, 7 failed and 1263 passed.
+- The failures were `test_regenerating_a_fixture_reproduces_the_committed_file` for every scenario
+  except `calculator`. Floats in the regenerated fixtures differed from the committed files in the
+  last one or two digits, e.g. `0.05444999997020001` against `0.0544499999702` (relative difference
+  about 1e-16).
+- The same test passed in GitHub Actions on 2026-10-05, and passes locally. The likely cause is a
+  change of runner CPU or image (Ubuntu 26 from 2026-10-19): NumPy picks different SIMD code for
+  different CPUs, which can change the last bit of a float.
+- The test demanded exact equality, but UISpec 8 sets a relative tolerance of 1e-9 for these
+  fixtures, which the web parity tests already use (`REL_TOLERANCE`, `web/tests/bridgeFixtures.ts`).
+- Fix:
+  - `tests/bridge_fixtures.py` gains `compare_json` and `REL_TOLERANCE = 1e-9`, a port of the web
+    tests' `compareJson`. Integers, strings, booleans and None must be equal; non-integer numbers may
+    differ by 1e-9 relative.
+  - The test compares the regenerated fixture with the committed one through it. It still checks that
+    the committed file is exactly `fixture_text` of its contents, so the file format cannot drift.
+  - New test `test_compare_json_allows_float_noise_but_catches_real_differences`.
+- Local: pytest 1271 passed.
