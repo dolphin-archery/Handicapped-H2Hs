@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixtureDoc, seed } from "./seed";
+import { fixtureDoc, seed, setGraphView } from "./seed";
 
 /**
  * UI-16: the pair chart in the match view, through the real engine (shared page, serial). The
@@ -31,7 +31,7 @@ async function openMatch() {
   });
 }
 
-const graphView = () => page.getByRole("switch", { name: "Graph view" });
+const graphView = () => page.getByRole("checkbox", { name: "Graph view" });
 const labels = async () =>
   JSON.parse((await page.getByTestId("pair-chart").getAttribute("data-marker-labels")) ?? "[]") as {
     text: string;
@@ -41,18 +41,30 @@ test("with Graph view on the match view shows the chart; off, the muted hint", a
   await openMatch();
   await expect(page.getByTestId("graph-view-off")).toBeVisible();
   await expect(page.getByTestId("pair-chart")).toHaveCount(0);
-  await graphView().check();
+  await setGraphView(page, true);
   await expect(page.getByTestId("pair-chart")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Score distributions" })).toBeVisible();
   await expect(page.getByTestId("graph-view-off")).toHaveCount(0);
-  await graphView().uncheck();
+  await setGraphView(page, false);
   await expect(page.getByTestId("pair-chart")).toHaveCount(0);
   await expect(page.getByTestId("graph-view-off")).toBeVisible();
 });
 
+test("the Graph view toggle is an outlined chip whose setting survives a reload (Feedback 8)", async () => {
+  await openMatch();
+  await expect(page.locator("label", { hasText: /^Graph view$/ })).toBeVisible();
+  await setGraphView(page, true);
+  await expect(graphView()).toBeChecked();
+  await page.reload();
+  await expect(graphView()).toBeChecked({ timeout: 240_000 });
+  await expect(page.getByTestId("pair-chart")).toBeVisible({ timeout: 240_000 });
+  await setGraphView(page, false);
+  await expect(graphView()).not.toBeChecked();
+});
+
 test("the previous-passes checkbox adds earlier passes' markers", async () => {
   await openMatch();
-  await graphView().check();
+  await setGraphView(page, true);
   await expect.poll(async () => (await labels()).map((l) => l.text)).toEqual(["P2", "P2"]);
   await page.getByRole("checkbox", { name: "Show previous passes' scores too" }).check();
   await expect
@@ -60,13 +72,13 @@ test("the previous-passes checkbox adds earlier passes' markers", async () => {
     .toEqual(["P1", "P1", "P2", "P2"]);
   await page.getByRole("checkbox", { name: "Show previous passes' scores too" }).uncheck();
   await expect.poll(async () => (await labels()).length).toBe(2);
-  await graphView().uncheck();
+  await setGraphView(page, false);
 });
 
 test("the explanation opens from 'How the winner is decided'", async () => {
   await openMatch();
-  await graphView().check();
+  await setGraphView(page, true);
   await page.getByRole("button", { name: "How the winner is decided" }).click();
   await expect(page.getByText(/Whoever has the higher percentile/)).toBeVisible();
-  await graphView().uncheck();
+  await setGraphView(page, false);
 });

@@ -1,4 +1,4 @@
-import { Anchor, Burger, Button, Group, Menu, Switch, Text } from "@mantine/core";
+import { Anchor, Burger, Button, Chip, Group, Menu, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { Link, useNavigate } from "react-router";
 import { useCurrentEvent } from "../app/currentEvent";
@@ -62,27 +62,32 @@ function EventMenu() {
 }
 
 /**
- * The Graph view switch (decision D5: a device setting), shown while an event is running.
+ * The Graph view toggle (decision D5: a device setting), shown while an event is running. An
+ * outlined chip rather than a bare switch, so it reads as its own control and is not mistaken for
+ * part of the colour scheme menu beside it (Feedback 8). It is a checkbox for assistive technology.
  *
- * @returns The switch, or nothing.
+ * @returns The toggle, or nothing.
  */
 function GraphViewSwitch() {
   const { state, routeId } = useCurrentEvent();
   const { settings, update } = useSettings();
   if (routeId === null || state.kind !== "found" || state.doc.status === "setup") return null;
   return (
-    <Switch
-      label="Graph view"
+    <Chip
       checked={settings.graph_view}
-      onChange={(event) => update({ graph_view: event.currentTarget.checked })}
+      onChange={(checked) => update({ graph_view: checked })}
       size="sm"
+      variant="outline"
       styles={{ label: { whiteSpace: "nowrap" } }}
-    />
+      data-testid="graph-view-toggle"
+    >
+      Graph view
+    </Chip>
   );
 }
 
 /**
- * The slim header: menu button (phones), app title, event menu, save indicator, Graph view switch
+ * The slim header: menu button (phones), app title, event menu, save indicator, Graph view toggle
  * and colour scheme (UISpec.md 7.1).
  *
  * @param props.navOpened - Whether the phone navigation drawer is open.

@@ -5,14 +5,11 @@ import type { PassTableRow } from "../engine/types";
 const MATCH_SEPARATOR = { borderTop: "3px double var(--mantine-color-default-border)" };
 
 /**
- * The Winner cell's colour (Feedback 8): green "Yes", red "No", using the theme's text colours,
- * which Mantine adjusts for light and dark mode. The text stays, so colour is not the only signal;
- * a bye's "-" is not coloured.
+ * The Winner cell's class (Feedback 8): green "Yes", red "No", with colours in `styles.css` chosen
+ * for contrast in light and dark mode. The text stays, so colour is not the only signal; a bye's
+ * "-" has no class.
  */
-const WINNER_STYLE: Record<string, { color: string; fontWeight: number }> = {
-  Yes: { color: "var(--mantine-color-green-text)", fontWeight: 600 },
-  No: { color: "var(--mantine-color-red-text)", fontWeight: 600 },
-};
+const WINNER_CLASS: Record<string, string> = { Yes: "winner-yes", No: "winner-no" };
 
 /**
  * A pass results table (the Flask `_pass_table.html`): one group of rows per match, separated by
@@ -52,7 +49,7 @@ export function PassTable({
                 <Table.Td>{row.percentile}</Table.Td>
                 {showStartHandicap && <Table.Td>{row.start_handicap}</Table.Td>}
                 <Table.Td>{row.handicap}</Table.Td>
-                <Table.Td style={WINNER_STYLE[row.winner]} data-winner={row.winner}>
+                <Table.Td className={WINNER_CLASS[row.winner]} data-winner={row.winner}>
                   {row.winner}
                 </Table.Td>
               </Table.Tr>

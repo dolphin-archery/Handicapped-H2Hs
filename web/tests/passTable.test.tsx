@@ -34,8 +34,8 @@ describe("PassTable", () => {
     const yes = within(table).getByText("Yes");
     const no = within(table).getByText("No");
     const bye = within(table).getByText("-");
-    expect(yes.closest("td")).toHaveStyle({ color: "var(--mantine-color-green-text)" });
-    expect(no.closest("td")).toHaveStyle({ color: "var(--mantine-color-red-text)" });
-    expect(bye.closest("td")?.getAttribute("style") ?? "").not.toContain("color");
+    expect(yes.closest("td")).toHaveClass("winner-yes");
+    expect(no.closest("td")).toHaveClass("winner-no");
+    expect(bye.closest("td")?.className).not.toMatch(/winner-/);
   });
 });

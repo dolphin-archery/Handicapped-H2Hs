@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { fixtureDoc, seed } from "./seed";
+import { fixtureDoc, seed, setGraphView } from "./seed";
 
 /**
  * Every view the app has, with the seeded events that reach them, for the review screenshots and
@@ -77,7 +77,7 @@ export async function openRoute(page: Page, route: ReviewRoute): Promise<void> {
     .waitFor({ state: "detached", timeout: 200_000 });
   await expect(page.locator('[aria-label^="Loading"]:visible')).toHaveCount(0, { timeout: 60_000 });
   if (route.graph) {
-    await page.getByRole("switch", { name: "Graph view" }).check();
+    await setGraphView(page, true);
     if (route.openChart)
       await page
         .getByRole("button", { name: /^View chart/ })

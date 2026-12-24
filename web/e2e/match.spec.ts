@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { fixtureDoc, fixtureSteps, readStored, seed } from "./seed";
+import { fixtureDoc, fixtureSteps, readStored, seed, setGraphView } from "./seed";
 
 /**
  * UI-15: the match view through the real engine, on one shared page (serial). The tie-break
@@ -181,9 +181,9 @@ test("a bye match shows one input, no winner and no chart panel", async () => {
   expect(await winners()).toEqual(["-"]);
   await expect(page.getByTestId("chart-column")).toHaveCount(0);
   await expect(page.getByTestId("graph-view-off")).toHaveCount(0);
-  await page.getByRole("switch", { name: "Graph view" }).check();
+  await setGraphView(page, true);
   await expect(page.getByTestId("chart-panel")).toHaveCount(0);
-  await page.getByRole("switch", { name: "Graph view" }).uncheck();
+  await setGraphView(page, false);
 });
 
 test("reloading mid-entry restores the typed scores from the draft", async () => {

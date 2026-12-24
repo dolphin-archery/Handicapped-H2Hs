@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 const FIXTURES = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -139,4 +139,20 @@ export async function seed(
     { events, index: index ?? null, sessions, raws },
   );
   await page.reload();
+}
+
+/**
+ * Turn the header's Graph view toggle on or off, as a user does: by clicking the chip (its
+ * checkbox input is visually hidden, so Playwright's `check()` cannot click it).
+ *
+ * @param page - The page.
+ * @param on - The wanted state.
+ */
+export async function setGraphView(page: Page, on: boolean) {
+  const box = page.getByRole("checkbox", { name: "Graph view" });
+  if ((await box.isChecked()) !== on) {
+    await page.locator("label", { hasText: /^Graph view$/ }).click();
+  }
+  if (on) await expect(box).toBeChecked();
+  else await expect(box).not.toBeChecked();
 }
