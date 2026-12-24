@@ -4469,3 +4469,22 @@ Spec discrepancies and assumptions:
 - The match handicap row of the CSV puts the value in the `Score` column (task 79).
 - TypeScript types in `web/src/engine/types.ts` still say `schema_version: 1 | 2` and have no `format` or new
   command types: the UI agent's task.
+## Task 82: Team score distributions (2026-12-24) - COMPLETE
+
+- What changed: `h2h/stats.py` gains `team_score_distribution(members, n_pass)` and
+  `team_max_score(members, n_pass)`. `members` is a list of `(handicap, target)` pairs. Each member's
+  total is `n_pass_score_distribution(per_arrow_pmf(handicap, target), n_pass)`; the members' totals are
+  convolved with `numpy.convolve`. The result is a `{score: probability}` dict, so `percentile` works on
+  it unchanged. The maximum is the sum of each member's `n_pass` times their best arrow score. No new
+  module, so `BUNDLE_MODULES` is unchanged (`stats` is already bundled). `models.py` and `bridge.py`
+  are untouched.
+- Tests (`tests/test_stats.py`): a team of one equals the archer's pass distribution; the team mean and
+  variance equal the sums over three members on two faces (rel 1e-9); two members on different faces
+  (compound and recurve WA 18) equal the explicit convolution and the maximum is the sum of maxima;
+  an empty team and a non-positive arrow count raise `ValueError`.
+- Verification: `uv run python -m pytest`: 1015 passed, 1 failed on the first run
+  (`test_every_command_round_trips_through_call_as_json`, a PDF byte comparison); it passes alone, with
+  and without this change, so it is timing-dependent (the PDF filename timestamp), not caused by this task.
+  The Pyodide gate, Vitest and Playwright were not run: the change only adds functions to `stats.py`.
+- Assumptions: scores per arrow are whole numbers (as in `n_pass_score_distribution`).
+- Note: the worktree was created from `main`; I fast-forwarded it to `feedback-9-12-spec` before starting.

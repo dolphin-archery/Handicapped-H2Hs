@@ -1138,7 +1138,7 @@
       "Two members on different targets (one compound face) give the convolution of their own distributions, and the maximum is the sum of their maxima.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 83,
