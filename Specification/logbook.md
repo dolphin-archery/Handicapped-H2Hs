@@ -5150,3 +5150,27 @@ Open questions for the owner (from the logbook entries UI-35 to UI-51, and this 
 13. `.gitignore` has an uncommitted `.claude/*` line that is not part of this work; I left it alone.
 
 UI-52 is left `completed: false` for the owner's review.
+
+## Owner decisions after the Feedback 10 to 12 build, and score wording (2026-12-24) - DONE
+
+Owner answers to the UI-52 review questions, plus one wording fix.
+
+**Change: out-of-range scores show whole numbers**
+- New helper `format_number` in `h2h/models.py` (whole-number floats print without ".0"; 30.5 and nan are unchanged).
+- Used in `h2h/single_match.py` for the set, end and shoot-off score message ("... from 0 to 30, got 31.") and for the single match handicap range message (a whole-number handicap such as 151.0 had the same problem).
+- Not changed: round robin `record_match` and `_validate_score` already receive integers or print fractional values; the bridge setup-row handicap message quotes the typed text; the calculator and team entry go through the same single match message.
+- Fixtures regenerated: `single_match`, `single_match_cumulative`, `team_single_match` (messages only; other fixtures restored, line endings only).
+- AISpec section 7 assumption 82 added.
+
+**Verification**
+- `uv run python -m pytest`: 1222 passed (new assertions in `tests/test_single_match.py`, exact-end assertions in `tests/test_bridge_single_match.py`).
+- `npm run gate` passed (the golden does not contain these strings); `npm test` 139 passed; `npm run typecheck` and `npm run lint` clean.
+- No web test or Playwright spec asserts the old "got 31.0" text, so no spec was changed or run.
+
+**Owner decisions recorded**
+1. Out-of-range score messages show whole numbers (above).
+2. Members' starting handicaps stay in the Stage 3 and Teams results sentences.
+3. The individual arrows-per-pass control keeps taking the smaller value on a tie; only the team control takes the larger.
+4. The "Compound archers shoot ..." intro text stays as it is for teams.
+5. The Help chip stays off the results pages.
+6. Stage 2's repeated fields stay explained once in the help panel.

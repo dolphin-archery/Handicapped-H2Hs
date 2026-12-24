@@ -449,7 +449,7 @@
     "ok": false,
     "error": {
      "code": "validation",
-     "message": "Reds's set score must be a whole number from 0 to 40, got 41.0."
+     "message": "Reds's set score must be a whole number from 0 to 40, got 41."
     }
    }
   },
@@ -1967,7 +1967,7 @@
     "ok": false,
     "error": {
      "code": "validation",
-     "message": "Reds's shoot-off score must be a whole number from 0 to 20, got 21.0."
+     "message": "Reds's shoot-off score must be a whole number from 0 to 20, got 21."
     }
    }
   },

@@ -1506,3 +1506,6 @@ Assumption 33.
 81. **"total score" as a decided-by value (owner-approved wording, 2026-12-24).** A cumulative match whose total percentiles are equal and which is settled on the
     higher total reports `decided_by` "total score", distinct from "total percentile" and
     "shoot-off" (§5.10).
+82. **Whole-number scores in validation messages (owner-approved, 2026-12-24).** An out-of-range
+    score or handicap is quoted as a whole number when it is one ("got 31", not "got 31.0"); a
+    fractional value is quoted as entered ("got 30.5").

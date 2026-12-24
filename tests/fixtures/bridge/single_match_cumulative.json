@@ -497,7 +497,7 @@
     "ok": false,
     "error": {
      "code": "validation",
-     "message": "Ben's end score must be a whole number from 0 to 27, got 28.0."
+     "message": "Ben's end score must be a whole number from 0 to 27, got 28."
     }
    }
   },

@@ -69,6 +69,10 @@ def test_exactly_two_competitors_and_valid_handicaps():
 def test_scores_above_the_maximum_or_not_whole_are_refused():
     """A set score is 0 to arrows times the maximum per arrow (30 for 3 arrows on a 10-zone face)."""
     match = set_match()
+    with pytest.raises(ValueError, match="to 30, got 31\\.$"):
+        match.record_end([31.0, 20])
+    with pytest.raises(ValueError, match="to 30, got 30.5\\.$"):
+        match.record_end([30.5, 20])
     with pytest.raises(ValueError, match="Ann's set score must be a whole number from 0 to 30, got 31"):
         match.record_end([31, 20])
     with pytest.raises(ValueError, match="Ben's set score"):

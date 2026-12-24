@@ -157,7 +157,7 @@ def test_apply_match_setup_cumulative_labels_and_limits():
     """Cumulative says "Arrows per end" and "Number of ends"."""
     doc = data(bridge.new_document("e1", NOW, "single_match"))
     assert "Arrows per end must be" in error(bridge.apply_match_setup(doc, {**CUMULATIVE_FORM, "arrows_per_end": 99}), "validation")
-    assert "Number of ends must be a whole number from 1 to 30, got 31" in error(
+    assert "Number of ends must be a whole number from 1 to 30, got 31." in error(
         bridge.apply_match_setup(doc, {**CUMULATIVE_FORM, "n_ends": 31}), "validation"
     )
 
@@ -237,7 +237,7 @@ def test_record_end_validation_state_and_correction():
     """Bad scores are validation errors, wrong indexes and entries after the end are state errors, nothing changes."""
     doc = started()
     before = copy.deepcopy(doc)
-    assert "Ann's set score must be a whole number from 0 to 30, got 31" in error(
+    assert "Ann's set score must be a whole number from 0 to 30, got 31." in error(
         bridge.record_end(doc, None, pair(31, 20)), "validation")
     assert error(bridge.record_end(doc, None, pair("x", 20)), "validation") == "Ann's score must be a number."
     assert error(bridge.record_end(doc, None, {"0": 20}), "validation") == "Ben's score must be a number."

@@ -23,6 +23,7 @@ from .models import (
     RoundSetup,
     TargetSetup,
     Team,
+    format_number,
     max_arrow_score,
     resolve_target,
 )
@@ -275,7 +276,7 @@ class SingleMatch:
         for value in used:
             for single in value if self.is_team else (value,):
                 if not MIN_HANDICAP <= single <= MAX_HANDICAP:  # also rejects nan
-                    msg = f"Handicap must be between {MIN_HANDICAP} and {MAX_HANDICAP}, got {single}."
+                    msg = f"Handicap must be between {MIN_HANDICAP} and {MAX_HANDICAP}, got {format_number(single)}."
                     raise ValueError(msg)
         self.settings = settings
         self.archers = list(archers)
@@ -496,7 +497,7 @@ class SingleMatch:
         for i in (0, 1):
             value = scores[i]
             if isinstance(value, bool) or not float(value).is_integer() or not 0 <= value <= limits[i]:
-                msg = f"{self.archers[i].name}'s {what} score must be a whole number from 0 to {limits[i]}, got {value}."
+                msg = f"{self.archers[i].name}'s {what} score must be a whole number from 0 to {limits[i]}, got {format_number(value)}."
                 raise ValueError(msg)
             checked.append(int(value))
         return checked[0], checked[1]

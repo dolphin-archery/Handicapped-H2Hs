@@ -43,6 +43,24 @@ def max_arrow_score(target: targets.Target) -> int:
     return int(max(target.face_spec.values()))
 
 
+def format_number(value: float) -> str:
+    """Format a number for a message, showing a whole number without ".0".
+
+    Parameters
+    ----------
+    value : float
+        The number to show.
+
+    Returns
+    -------
+    str
+        `31` for `31.0`; any other value (`30.5`, `nan`) as Python prints it.
+    """
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 def _validate_score(score: float, n_pass: int, max_arrow: int, max_score: int | None = None) -> int:
     """Validate a raw pass score and coerce it to an in-range integer.
 
