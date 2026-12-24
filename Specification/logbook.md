@@ -4463,3 +4463,44 @@ Notes and assumptions:
 - The default round is the app's default simple round (Portsmouth), so the default demo curves differ from
   the WA 18m figures above it; choosing WA 18m reproduces those figures exactly.
 - The demo does not store anything.
+
+## UI-35: Feedback 9 review (2026-12-24) - AWAITING OWNER REVIEW
+
+Checks (all on this branch, after UI-34):
+- `uv run python -m pytest`: 1031 passed. `npm run typecheck`, `npm run lint`, `npm run format:check`:
+  clean. `npm test`: 118 passed. `npm run build`: succeeded; KaTeX is only in the maths chunk
+  (`Maths-*.js` 314 kB, 96 kB gzip, with its own CSS and fonts), the main `index-*.js` is 501 kB.
+- Pyodide gate (`npm run gate`): GATE PASSED, 492 floats compared, largest relative difference 0.
+- `THIRD_PARTY_NOTICES.md --check` and `scripts/maths_figures.py --check`: both up to date.
+- Playwright, chromium, `maths.spec.ts`, `shell.spec.ts`, `chart.spec.ts`, `calculator.spec.ts`,
+  `smoke.spec.ts`: 31 passed (the 4 screenshot tests are skipped without SCREENSHOT_DIR). The a11y spec's
+  maths route also passed. webkit and mobile are left to CI after the owner pushes.
+- Screenshots of the maths page at 1440x900 and 390x844, light and dark, with the full explanation closed
+  and open, and of the demo, were taken (outside the repo, not committed) and reviewed across UI-31 to
+  UI-34; what they showed is in those entries. In summary: the simple explanation reads as a single
+  centred column with four figures and the demo; the full explanation opens below the button with
+  centred equations, bordered tables and the symbol table; at 390 px nothing scrolls the page sideways
+  (wide equations and tables scroll inside their own box); dark mode keeps charts and text legible.
+
+What the owner should review (the content):
+1. The wording of the simple explanation, especially "Why adding points does not work" (the argument is
+   that the same points above or below average mean different things for archers with different
+   spreads) and the claims "about twice as widely" and "3.5% wider per handicap point".
+2. The full explanation's depth and the optional derivation in section 3; whether the tables of worked
+   numbers (sections 2, 5, 6, 7) are too many for a phone.
+3. The symbol table (43 rows) and the symbol renames against `mathsExplained.md` (tau for the per-direction
+   spread, q_k for the tail probability).
+4. The References (four entries, URLs checked, recorded in the UI-33 entry); the page links
+   archerygeekery.co.uk only in the reference list.
+5. Behaviour of the demo: default round Portsmouth, one-decimal handicaps, optional scores; the tie
+   message ("the archer whose arrow is closest to the middle would win").
+6. Not yet on the page (they do not exist yet): single match systems and team distributions (UI-41,
+   UI-47); the simple explanation does not mention them.
+
+Open items and discrepancies:
+- `mathsExplained.md` 7.1 says "about 99.9%"; the engine gives 99.84% (the page says "more than 99.8%").
+  The same file shows the handicap 30 mean as 110.85/110.9; the page says 110.85 in the full explanation
+  and 110.8 in the simple explanation (from the engine, one decimal place of 110.8497). Suggest correcting
+  the markdown.
+- The UISpec asks for "about 70 characters" a line; the page is `42rem` wide (about 75 characters).
+- To see it: `cd web; npm run dev`, then open `#/maths`.
