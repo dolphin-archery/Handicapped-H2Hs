@@ -65,6 +65,7 @@ describe("round trips", () => {
     expect(await getSettings(store)).toEqual({
       color_scheme: "auto",
       graph_view: false,
+      help: false,
       last_event_id: null,
     });
     expect(await updateSettings(store, { graph_view: true })).toEqual({
@@ -77,6 +78,7 @@ describe("round trips", () => {
     expect(await getSettings(reopened)).toEqual({
       color_scheme: "dark",
       graph_view: true,
+      help: false,
       last_event_id: "e1",
     });
     reopened.close();
@@ -86,6 +88,7 @@ describe("round trips", () => {
     await store.putValue(SETTINGS_KEY, {
       color_scheme: "purple",
       graph_view: "yes",
+      help: "on",
       last_event_id: 5,
     });
     expect(await getSettings(store)).toEqual(DEFAULT_SETTINGS);

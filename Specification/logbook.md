@@ -4930,3 +4930,24 @@ Issues and notes
 
 Assumptions
 - In the match CSV the "Competitor" column is the team column, so `Members` follows it.
+
+## UI-49 Help toggle (2026-12-24) - DONE
+
+What changed
+- `web/src/storage/autosave.ts`: new device setting `help: boolean` (default false, ill-typed values fall back to the default), beside `graph_view`. No schema or migration change (settings are a free-form record).
+- `web/src/components/Header.tsx`: `HelpSwitch`, an outlined `Chip` "Help" like Graph view, placed before it. Shown on pages that take input only.
+- `web/src/help/useHelp.ts` (new): `isInputPage(pathname)` (Home, calculator, maths, setup stages, pass overview, match pages, single match, series; not About or results) and `useHelp()` returning the boolean. UI-50 reads `useHelp()` to show its panels and field descriptions; no help content or panel yet.
+- Tests: `web/tests/storage-autosave.test.ts` updated for the new field; `web/e2e/help-about.spec.ts` (new): default off, toggles on, setting polled in IndexedDB then reload keeps it; chip present on Home, calculator, maths and setup stage 2, absent on About.
+
+Verification
+- `uv run python -m pytest`: 1221 passed. `typecheck`, `lint`, `format:check` clean; `npm test`: 136 passed; `npm run build` OK.
+- Playwright chromium: `help-about`, `shell`, `chart`, `a11y`, `single-match` all passed (a11y axe and 390 px target checks included).
+- Screenshots (1440x900 and 390x844, light and dark) in C:\Users\yy21473\AppData\Local\Temp\claude\s\763333866257\scratchpad\shots12\, named `ui49-*`: Home and pass overview with Help on. The Help chip, outlined and ticked when on, sits left of the Graph view chip and the colour scheme button. At 390 px the burger, event menu, Help, Graph view and colour scheme button all fit on one row without clipping (the app title is already hidden there inside an event). Home has Help alone (no Graph view, no event running). Dark mode: outline and tick keep clear contrast.
+
+Issues and notes
+- UI-49 lists UI-48 in `depends_on`; ignored as instructed (built in parallel).
+- The Help chip is hidden on the results pages and About (no input). The Home chip also covers the New event dialog, which opens over Home.
+- The About test in `help-about.spec.ts` belongs to UI-51 and is committed with it.
+
+Assumptions
+- Series (rematch) pages count as input pages.
