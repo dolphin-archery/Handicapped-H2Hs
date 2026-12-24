@@ -432,5 +432,128 @@
     "gate": false,
     "needs_review": false,
     "completed": true
+  },
+  {
+    "id": "UI-23",
+    "name": "Winner highlight",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "UISpec 7.3 (Match, Results Passes; Feedback 8): in `web/src/scoring/PassTable.tsx` show the Winner column's \"Yes\" in green and \"No\" in red, using theme colours readable in both colour schemes. The text is unchanged, so colour is not the only signal.",
+    "depends_on": ["UI-22"],
+    "tests": [
+      "Vitest: the Yes cell is rendered green and the No cell red, with the text unchanged; a bye row's empty winner is not coloured.",
+      "Playwright: after saving a match, the This pass table shows the coloured Yes and No.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and recorded in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-24",
+    "name": "Stage 3 Sitting out column only when needed",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "UISpec 7.3 (Stage 3; Feedback 8): leave out the Sitting out column (header and cells) when no pass has anyone sitting out.",
+    "depends_on": ["UI-22"],
+    "tests": [
+      "Playwright: a 4-archer event's Stage 3 has no Sitting out column; a 5-archer event with byes sat out has it.",
+      "Screenshots of both reviewed.",
+      "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-25",
+    "name": "Graph view toggle button",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "UISpec 7.1 (Feedback 8): replace the header's Graph view switch with an outlined toggle button (Mantine `Chip`, checked when on), so it is not confused with the colour scheme control. Check the `Chip` API with the Mantine MCP server. Update the Playwright tests that use the switch.",
+    "depends_on": ["UI-22"],
+    "tests": [
+      "Playwright: clicking the toggle on a match page shows the chart, clicking again hides it, and the setting survives a reload.",
+      "It has an accessible name 'Graph view' and exposes its checked state.",
+      "Screenshots of the header at 1440x900 and 390x844 in light and dark mode reviewed.",
+      "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-26",
+    "name": "Bowstyle by typing",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "UISpec 7.3 (Stage 2; Feedback 8): make the bowstyle `Select` searchable with a filter that matches options by their start, and select the first match on Enter (Mantine `selectFirstOptionOnChange` or equivalent; check with the Mantine MCP server).",
+    "depends_on": ["UI-22"],
+    "tests": [
+      "Playwright: in a bowstyle field, typing 'R' then Enter chooses Recurve; 'c', 'B' and 'L' choose Compound, Barebow and Longbow; in the desktop table and in the phone cards.",
+      "Choosing with the mouse still works and the value survives a reload (draft).",
+      "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-27",
+    "name": "Stage 1 round",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "UISpec 7.3 (Stage 1) and 7.2; AISpec 5.1 (Feedback 8). In Simple mode replace the Distance and Face size selects with a grouped, searchable Round select from `options().rounds`; choosing a round sets Total arrows from `options().round_arrows`; send `round` to `apply_stage1`; Stage 2's description names the round and says whether Compound archers get its compound version (from `stage2_info`). A legacy target is shown read-only on a started event; on an unstarted one the select starts empty with a note naming the old target. Depends on prd task 73.",
+    "depends_on": ["UI-22"],
+    "tests": [
+      "Playwright: choosing 'WA 18m Triple' sets Total arrows to 60; changing Total arrows to 36 keeps the round; Continue stores it and Stage 2's text names WA 18m Triple.",
+      "Playwright: the draft (round and total) survives a reload.",
+      "Vitest or Playwright: a legacy (schema 1) started event shows its distance and face size read-only on Stage 1.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed.",
+      "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-28",
+    "name": "End handicap labels",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "UISpec 7.3 (Results; Feedback 8): the leaderboard column header and the archer headings say 'End handicap' / 'end handicap' when `results.event_complete` is true, and 'To-date' otherwise. Depends on prd task 75.",
+    "depends_on": ["UI-22"],
+    "tests": [
+      "Playwright: a running event shows 'To-date handicap'; after the last pass is scored the leaderboard and archer headings show 'End handicap' and no 'To-date'.",
+      "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-29",
+    "name": "Pairwise chart shows shared passes by default",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "UISpec 7.3 (Results, Pairwise); AISpec 5.6 and Assumption 63 (Feedback 8). The Results pair chart's default markers are `pair_chart.shared_passes`; the match page's stay the current pass; the checkbox still shows every scored pass. Depends on prd task 76.",
+    "depends_on": ["UI-22"],
+    "tests": [
+      "Vitest: `pairDatasets` with the shared-pass default draws markers for exactly the shared passes of both archers.",
+      "Playwright: a pair that met twice shows four markers (two per archer) in the Results chart without ticking the checkbox; the match page shows only the current pass by default.",
+      "Run pytest, typecheck, lint, Vitest, build and the relevant Playwright specs."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-30",
+    "name": "Feedback 8 review",
+    "phase": "Phase 8 - Feedback 8",
+    "description": "Run the full verification for Feedback 8: pytest, the Pyodide gate, typecheck, lint, format check, Vitest, build and the full Playwright suite (chromium, webkit, mobile). Take screenshots at 1440x900 and 390x844 in light and dark mode of every view Feedback 8 changed (Stage 1, Stage 2 with a duplicate-name error, Stage 3, a match page with the toggle and the coloured table, the Results leaderboard of a complete event and a pairwise chart), review them and record what was seen in the logbook. Then stop for the owner's review.",
+    "depends_on": ["UI-23", "UI-24", "UI-25", "UI-26", "UI-27", "UI-28", "UI-29"],
+    "tests": [
+      "All the listed checks pass.",
+      "The screenshots are reviewed and described in the logbook.",
+      "The owner reviews the result."
+    ],
+    "gate": false,
+    "needs_review": true,
+    "completed": false
   }
 ]

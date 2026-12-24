@@ -1013,5 +1013,55 @@
       "The full suite passes, README.md describes the new behaviour and Specification/logbook.md has a Feedback 7 section."
     ],
     "completed": true
+  },
+  {
+    "id": 73,
+    "name": "Simple setup by archeryutils round (Feedback 8)",
+    "description": "Implement AISpec 5.1 (Simple), 5.2a and Assumptions 56 to 60. In `h2h/models.py` build, from `archeryutils.load_rounds`, the list of single-target rounds (every pass shares one distance, diameter and scoring system) grouped by round set, with compound twins (codename with `_compound` inserted, same distance and diameter) hidden and recorded against their base round; resolve a Compound archer to the twin's target and everyone else to the round's own target, each exactly as `archeryutils` defines it (distance, diameter, scoring system, indoor). In `h2h/bridge.py`: schema version 2, where a simple target is `{\"round\": codename}`; a schema 1 document (target `{\"distance_key\", \"face_cm\"}`) is migrated by changing only its version and keeps computing exactly as before; `options()` gains `rounds` (`[{\"group\", \"items\": [{\"value\", \"label\"}]}]`) and `round_arrows` (`{codename: n_arrows}`) and the default round `portsmouth`; `new_document` defaults to Portsmouth; `apply_stage1` reads `round` in simple setup, rejecting an unknown or hidden codename with a clear message; `stage2_info` describes the round (name, distance label, face size, indoor, whether Compound archers get a compound version). Add `h2h` tests, update `tests/test_bridge*.py`, regenerate the bridge fixtures, and update the web types and any web code the new payload breaks (the Stage 1 control itself is UI-27).",
+    "tests": [
+      "The round list contains Portsmouth, WA 18m Triple, Worcester, Stafford, WA 70m and WA 50m Compound, and none of Portsmouth Compound, WA 18m Compound Triple, York or WA 1440 (90m).",
+      "For every listed round, a Recurve archer's resolved target equals that round's `archeryutils` target (distance, diameter, scoring system, indoor), and a Compound archer's equals the compound twin's where one exists and the round's own otherwise.",
+      "A Portsmouth event computes the same distributions, percentiles and handicaps as the same event stored with the legacy target 20yd / 60 cm, for Recurve and Compound archers.",
+      "A Stafford event uses the indoor arrow diameter (its `archeryutils` indoor flag), unlike the legacy 30 m target.",
+      "`validate_document` accepts a schema 1 document, returns it as schema 2 with nothing else changed, and the replayed event's results equal the original's; a schema 2 document with an unknown round is rejected.",
+      "`apply_stage1` with `round: \"portsmouth_compound\"` or an unknown codename returns a validation error; with `round: \"wa18_triple\"` stores `{\"round\": \"wa18_triple\"}`.",
+      "`options()` lists the rounds grouped and gives `round_arrows[\"portsmouth\"] == 60`; every value passes `json.dumps(allow_nan=False)`.",
+      "pytest, the bridge fixtures test, the Pyodide gate, typecheck, lint, Vitest and build all pass."
+    ],
+    "completed": false
+  },
+  {
+    "id": 74,
+    "name": "Stage 2 rejects names that cannot be told apart (Feedback 8)",
+    "description": "Implement AISpec 5.2 (names) and Assumption 61 in `apply_stage2`: after each row's own checks, two rows whose names are equal after trimming and ignoring case are rejected with the message \"Rows i and j have the same name ('Name'). Use names that tell the archers apart, e.g. 'Alex W' and 'Alex T'.\", reported with the later row and field `name`. Nothing is stored.",
+    "tests": [
+      "Names 'Alex' and 'alex ' in rows 1 and 3 give a validation error naming rows 1 and 3, with row 2 (0-based) and field 'name'; the document is unchanged.",
+      "Names 'Alex W' and 'Alex T' are accepted.",
+      "A row with a missing handicap before a duplicate name reports the missing handicap first (row checks run first).",
+      "A Playwright test of Stage 2 shows the message and highlights the later row, and keeps every typed value."
+    ],
+    "completed": false
+  },
+  {
+    "id": 75,
+    "name": "End handicap once the event is complete (Feedback 8)",
+    "description": "Implement AISpec 5.4a (end handicap) and Assumption 62 in `h2h/exports.py`: when `event.is_complete`, the CSV headers say `End handicap` instead of `To-date handicap`, and the PDF says \"End handicap\" / \"end handicap\" where it said to-date. Values unchanged. Update the fixtures if they include a complete event's exports. (The page labels are UI-28, from `results.event_complete`.)",
+    "tests": [
+      "Leaderboard and archer-results CSVs of a complete event have an `End handicap` header and no `To-date handicap`; those of a running event are unchanged.",
+      "The PDF text of a complete event contains 'End handicap' and not 'To-date handicap' (pypdf); a running event's still says to-date.",
+      "pytest and the bridge fixtures test pass."
+    ],
+    "completed": false
+  },
+  {
+    "id": 76,
+    "name": "Pair chart lists the passes the pair shared (Feedback 8)",
+    "description": "Implement AISpec 5.6 (score markers) and Assumption 63 in `h2h/chart_data.py`: the pair chart payload gains `shared_passes`, the indices (ascending) of the scored passes in which the two archers were each other's opponents. Nothing else in the payload changes. Regenerate the bridge fixtures and add the field to the web types. (Using it as the Results chart's default is UI-29.)",
+    "tests": [
+      "A pair that met in passes 1 and 4 (0-based 0 and 3), both scored, gives `shared_passes == [0, 3]`; before pass 4 is scored it gives `[0]`.",
+      "A pair that never met gives `[]`, and a pass where one of them had a bye is not included.",
+      "pytest, the bridge fixtures test and Vitest pass."
+    ],
+    "completed": false
   }
 ]
