@@ -3771,3 +3771,37 @@ Result (2026-12-24):
 - UI-21 in `UI-prd.json` is left incomplete. Its CI item is now met, and Pages deploys from `main`.
   Still to do: the owner checks that the deployed site runs a full event, exports files and survives a
   reload, and the first-load size and time on the deployed site are recorded here.
+
+## UI-21: CI and GitHub Pages, GitHub part (2026-12-24) - DONE
+
+Completes the UI-21 entry of 2026-10-05; the CI fix entry above covers the `ci.yml` part.
+
+What changed:
+- No application change. `UI-prd.json`: UI-21 marked completed.
+
+Verification against the deployed site, https://dolphin-archery.github.io/Handicapped-H2Hs/ (deploy run
+51579729518, commit 64d3ae8):
+- Method: `e2e/full-event.spec.ts`, `e2e/engine.spec.ts` and a timing spec, run from this machine with
+  `baseURL` set to the Pages URL and no local server. Each test uses a fresh browser context, so nothing
+  was cached. The temporary config and timing spec were deleted afterwards.
+- All 9 tests passed: 3 specs on each of chromium, webkit and mobile (iPhone 13 emulation).
+  - On each project, the full event (New event, Stages 1 to 3, every match of three passes, a reload
+    part-way, Advance, the completion alert's CSV and PDF downloads, a reload of the finished event)
+    passed.
+  - "New event" through the engine passed, with no page errors and no fpdf2 in the first load.
+- First load: 9.7 MB in 15 requests on every project, the same as the local build.
+- First-load time (desktop, owner's network, nothing cached):
+
+  | Project | App visible (s) | Engine ready, Stage 1 open (s) |
+  |---|---|---|
+  | chromium | 3.7 | 9.2 |
+  | webkit | 0.5 | 5.1 |
+  | mobile | 0.4 | 5.0 |
+
+  Chromium ran first and paid the first DNS and TLS set-up to github.io and jsDelivr. The timings are
+  from one run each and will vary with the network.
+
+Issues and notes:
+- A real iPhone or Safari check (deploymentConstrains 8, item 4) has still not been done. WebKit under
+  Playwright is the closest stand-in.
+- `pages.yml` still deploys without waiting for `ci.yml` (see the CI fix entry).
