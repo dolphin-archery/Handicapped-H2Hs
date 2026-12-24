@@ -68,6 +68,10 @@ These are assumptions; each is easy to reverse and the owner may overrule them.
 | D16 | No dependency changes to `pyproject.toml` in this plan. The `fpdf` import in `exports.py` is lazy (inside `results_pdf`, approved by the owner after the UI-9 review): the engine host installs fpdf2 on the first `export` with kind `results_pdf`, not at start-up. | Dependency changes need owner approval (section 11, section 12). The lazy import cuts the first load by about 2.5 MB at the cost of a few seconds on the first PDF export. |
 | D17 | The Stage 3 draw moves into a new module `h2h/draw.py` (whitelisted for the browser) that both `state.py` and `bridge.py` import. | Keeps the core modules (`stats`, `models`, `outputs`, `rotation`) untouched, keeps the draw available after `state.py` is retired (UI-22), and lets UI-2 and UI-3 edit different files. |
 | D18 | Backup import rejects files larger than 10 MB. | Section 6, rule 7 asked for a size limit without a value; one event document is a few tens of kB, so 10 MB holds hundreds of events. |
+| D19 | KaTeX (pinned, from npm) typesets the maths page's equations. It is bundled, loaded only with the maths page (a lazy route), and fetches nothing from a third party. The owner approved the dependency on 2026-12-24 (Feedback 9). | Reliable rendering in all three test browsers; hand-written MathML is verbose and renders inconsistently. |
+| D20 | Maths page figures (Feedback 9, the owner's choice): static charts drawn with Chart.js from data computed once by a script (`scripts/maths_figures.py`, run with `uv`, through the engine) and committed as JSON, plus hand-drawn SVG diagrams, plus **one live demo** computed by the engine in the browser. | The page reads instantly and stays correct (the figures come from the same engine); only the demo waits for the engine. Charts drawn in the app follow the colour scheme, unlike pre-rendered images. |
+| D21 | "Show help" (Feedback 12) is a device-level display preference like graph view (D5): a header toggle, stored in settings, off by default, not part of the event. | Help is about the person using the device, not the event. |
+| D22 | The event format (round robin or single match, Feedback 10) is chosen in a modal when "New event" is pressed, before the event document is created. | The format decides which setup stages exist, so it comes first (AISpec 5.9). |
 
 ## 4. Target architecture
 
@@ -181,6 +185,11 @@ Notes the agent must respect:
 - `graph_view` is not in the document (decision D5).
 - Persist only inputs, never computed results. Anything computed (percentiles, handicaps, winners) is derived on demand, so a code fix can never leave stale numbers in storage.
 
+**Schema versions 3 and 4 (Feedbacks 10 and 11; indicative, finalised by prd tasks 81 and 86).**
+
+- Version 3 (single match) adds `"format": "round_robin" | "single_match"` (a version 2 document is migrated by setting `round_robin`). A single match document has `setup.match` (`system`, `arrows_per_end`, `set_points_to_win`, `n_ends`), no `n_archers`, `total_arrows`, `n_pass`, `shoot_byes`, `assignment`, `scores` or `current_pass`, and a `series` list: one entry per match, `{ "handicap_mode": "start" | "same" | "updated", "ends": [ {"0": 27, "1": 25} ], "shoot_off": null | { "scores": {"0": 9, "1": 9}, "closest": 0 | 1 | null } }`. Handicaps for a rematch are derived on replay, never stored.
+- Version 4 (teams) adds `setup.competitors` (`individual` | `team`) and `setup.team_size`; a team document replaces `archers` with `teams: [ { "name": "...", "members": [ <archer as above> ] } ]`, and in a round robin `n_pass` holds the arrows per archer per pass. A version 3 document is migrated by setting `individual`.
+
 ### 5.3 Rebuild rule (replay)
 
 `rebuild_event(doc) -> Event`:
@@ -214,6 +223,17 @@ All take the document (except where noted) and return `ok/data` or `ok/error`.
 | `export(doc, kind, now_iso)` | `kind` is `leaderboard_csv`, `archer_results_csv` or `results_pdf`; returns text or base64 bytes plus the file name | `export_*` routes |
 | `calculator(kind, round, compound, score)` | Handicap rounded to 1 decimal | `handicap_calculator_submit` |
 | `validate_document(raw)` | Checks and migrates an imported or stored document; never trusts input | New (backup import, schema upgrades) |
+| `new_document(id, now_iso, format)` | Feedback 10: as above, with the chosen format (AISpec 5.9) | (extends `new_document`) |
+| `apply_match_setup(doc, form)` | Single match Stage 1: competitors, scoring system, match length, setup mode and target (AISpec 5.10) | New (Feedback 10) |
+| `single_match(doc)` | The current match: competitor names, maxima, set or end rows, set points or running totals, whether a shoot-off or the closest-to-the-middle choice is needed, the result, the series tally and the rematch handicap preview | New (Feedback 10) |
+| `record_end(doc, index, scores)` | Records the next set or end, or corrects the latest (`index`); refuses anything else | New (Feedback 10) |
+| `record_shoot_off(doc, scores, closest)` | Records the shoot-off; `tiebreak_required` if percentile and score tie and `closest` is missing | New (Feedback 10) |
+| `rematch(doc, mode)` | `mode` is `same` or `updated` (individuals only); appends a new match | New (Feedback 10) |
+| `series_results(doc)` | Series tally and every match's handicaps, result and table | New (Feedback 10) |
+| `match_chart(doc, match_index)` | Single match chart payload (AISpec 5.10, graph view) | New (Feedback 10) |
+| `maths_demo(payload)` | Feedback 9 live demo: for a round, two handicaps, a number of arrows and optional scores, the two pass distributions, means and the scores' percentiles | New (Feedback 9) |
+
+Feedback 10 adds export kinds `match_results_csv` and `match_report_pdf`; Feedback 11 extends `apply_stage1`, `apply_match_setup` and `apply_stage2` with the team fields, and every view command reports `competitors` so the UI can say "Team".
 
 Pass the export time in as an ISO string from JavaScript (`now_iso`); do not rely on `datetime.now()` in the browser. Use the repository's `exports.filename_stamp` and timestamp helpers unchanged.
 
@@ -248,9 +268,9 @@ Failure modes to handle explicitly: IndexedDB unavailable (private mode), quota 
 
 Desktop (Mantine `md` breakpoint and up, about 992 px): `AppShell` with a **left navbar** (always visible), a slim **header**, and a content area with a maximum width of about 1200 px. Below `md`: the navbar collapses into a burger-triggered drawer; content is single column; primary actions move to a sticky bottom bar.
 
-Header contents: app title, event name (editable via a small menu), save indicator, Graph view toggle (visible when an event is running), colour scheme toggle, event menu (Download backup, Delete event). Feedback 8: the Graph view toggle is a toggle button with its own outline (a Mantine `Chip` labelled "Graph view", checked when on), not a bare switch, so it cannot be mistaken for part of the colour scheme control beside it.
+Header contents: app title, event name (editable via a small menu), save indicator, Graph view toggle (visible when an event is running), colour scheme toggle, event menu (Download backup, Delete event). Feedback 8: the Graph view toggle is a toggle button with its own outline (a Mantine `Chip` labelled "Graph view", checked when on), not a bare switch, so it cannot be mistaken for part of the colour scheme control beside it. Feedback 12: a "Help" toggle (a `Chip` like Graph view, D21) sits beside Graph view on every page that takes input (Home's New event dialog, the setup stages, match pages, the calculator and the maths demo); when on, those pages show their help (section 7.3, Help).
 
-Navbar items: Home; for the current event: Setup (with stage progress), Current pass, Results; then Handicap calculator and About. Items that are not yet reachable are disabled (not hidden) with a tooltip saying why.
+Navbar items: Home; for the current event: Setup (with stage progress), Current pass, Results; then Handicap calculator and About. Items that are not yet reachable are disabled (not hidden) with a tooltip saying why. Feedback 9 adds "How it works" (the maths page) after Handicap calculator. For a single match event (Feedback 10) the event items are Setup, Match and Results.
 
 Footer / About: one line stating that all data stays in this browser, and a backup reminder.
 
@@ -265,6 +285,9 @@ Footer / About: one line stating that all data stays in this browser, and a back
 | `#/e/:id/results/:tab` | Results tabs: `leaderboard`, `pairwise`, `passes`, `archers` | running or complete |
 | `#/calculator` | Standalone handicap calculator | none |
 | `#/about` | Privacy, storage, backup help | none |
+| `#/maths` | How it works (maths explanation, Feedback 9) | none |
+| `#/e/:id/match` | Single match scoring, the current match (Feedback 10) | format `single_match`; running or complete |
+| `#/e/:id/series` | Single match results: tally and every match (Feedback 10) | format `single_match`; running or complete |
 | anything else | Redirect to `#/` | |
 
 Also provide a root `404.html` for invalid real URLs (friendly message and link to the app).
@@ -309,6 +332,25 @@ All views: Mantine components, no custom CSS beyond theme tokens and small utili
 - Show the same Download menu on this view's header.
 
 **Calculator.** `SegmentedControl` Indoor / Outdoor, searchable `Select` of rounds, compound `Checkbox` (indoor only, with the explanation), `NumberInput` score, "Calculate" button; result shown prominently ("Handicap: 49.3"). Invalid input shows the existing message.
+
+**New event (Feedback 10, D22).** "New event" opens a modal: "What kind of event?" with two large choices, **Round robin** ("A group of archers or teams, each shooting against every other in turn") and **Single match** ("Two archers or teams in a one-off match, with optional rematches"); no default. The Home list shows a format badge on each event. Events saved earlier are round robins.
+
+**Single match setup (Feedback 10).** The `Stepper` has two steps (Match, Competitors). Stage 1: Competitors (`SegmentedControl` Individuals / Teams, Feedback 11), Scoring system (`SegmentedControl` Set system / Cumulative system, required, each with a one-line description), match length fields (`NumberInput`s prefilled with the defaults for the chosen competitors, AISpec 5.10: arrows per set or end, then set points to win or number of ends depending on the system), and Simple / Advanced with the round `Select` as round robin Stage 1. Stage 2: the two competitors in the round robin Stage 2 layout (or the team layout, below); submit "Start match". No Stage 3.
+
+**Single match scoring (Feedback 10).** Route `#/e/:id/match`. Header "Match 2 of the series: Alice vs Bob" with the tally when there is more than one match. Left column: a card with one score `NumberInput` per competitor for the next set or end ("Set 3" / "End 4"; label "<name> score (0-<max>)"), Enter saves; when the latest entry can be corrected, an "Edit" action on its row. Below it the match table: set system `Set | <A> score | <A> percentile | <B> score | <B> percentile | Set points` (running, e.g. "4-2"); cumulative `End | <A> end | <A> total | <A> total percentile | <B> end | <B> total | <B> total percentile`. When a shoot-off is due, an `Alert` says so and the card asks for one arrow per competitor (one per member for teams, entered as the team total), with the closest-to-the-middle tick boxes only when needed, as on the round robin match page. When the match is decided: a result `Alert` ("Alice wins 6-4 on sets" / "Bob wins on total percentile (71.3% - 58.0%)" / "Alice wins the shoot-off"), the match handicaps (individuals), and two buttons "Rematch, same handicaps" and "Rematch, updated handicaps" (individuals only, showing the new handicaps in the button's description or a confirm modal). Right column: the chart when Graph view is on (AISpec 5.10). Mobile: single column, chart below.
+
+**Single match results (Feedback 10).** Route `#/e/:id/series`: the tally, then one `Card` per match (latest first): handicaps used, result line, the match table, and for individuals the match handicaps; the Download menu offers Match results CSV and Match report PDF.
+
+**Teams (Feedback 11).** Stage 1 (both formats): Competitors `SegmentedControl` Individuals / Teams; with Teams, Team size (`NumberInput`, 2 to 6) and, in a round robin, "Arrows per archer per pass" in place of "Arrows per pass" (the same divisor slider), its default following the team size (3 for 2, else 2) until the user changes it; "Number of archers" reads "Number of teams". Stage 2 with teams: desktop, one bordered section per team with a Team name input above a member table (Name, Bowstyle, Handicap, plus advanced target columns); below `sm`, one `Card` per team with stacked member fields. The "Update handicaps during matches" control is hidden for teams. Everywhere else in a team event the UI shows "Team" for "Archer", the team names, and leaves out handicap columns, as the bridge reports (AISpec 5.11); the Results "Archers" tab becomes "Teams", each card listing the members with their starting handicaps. Stage 3 lists each team's members under the pairings table.
+
+**How it works (Feedback 9).** Route `#/maths`, in the navbar as "How it works", also linked from the chart's "How the winner is decided" text, the About page and Home's empty state. One page, centred, readable line length (about 70 characters), headings in order.
+- **Simple explanation (always visible)**, with no equations and a figure for each idea where possible: what a handicap is and why it is useful; that a handicap predicts a spread of scores, not one score (figure: the pass score distributions of two handicaps); why adding a fixed number of points to the weaker archer's score does not work, because the spreads differ (figure: two distributions of different widths, shifted to the same average); how the percentile method compares each archer with their own expectation (figure: the shaded area under each curve up to the score shot); the live demo; and short notes on ties, updating handicaps, single matches and teams as those features exist.
+- **Full explanation**, hidden until the reader presses "Show the full explanation" (a `Button` that reveals it with `Collapse`; "Hide the full explanation" closes it; the state is not stored): a step-by-step derivation built from `mathsExplained.md`, from handicap to angular spread, to where an arrow lands (the Gaussian and Rayleigh model), to ring probabilities with the line-cutter rule, to the one-arrow score distribution, to the pass distribution by convolution, to percentiles and the tie-break chain, and the equivalent handicap. Then the rules the app adds: the moving-average handicap update; and, once built, the single match systems and team distributions. Every symbol is defined where it first appears and in a table of symbols; no step skips a calculation the reader cannot follow; equations are typeset with KaTeX (D19). It ends with **Limitations** (those of `mathsExplained.md` section 9, updated) and a numbered **References** list. It never names functions, files or modules of `archeryutils` or of this app; `archeryutils` appears only as a reference-list entry for the software that implements the AGB scheme.
+- [Archery Geekery](https://archerygeekery.co.uk/) is cited where its articles are the source or a good further read, but the page must be complete without following any link.
+- The content must match the app's current rules: the tie-break is percentile, then score, then closest to the middle (`mathsExplained.md` still describes a coin flip and is corrected in the same task).
+- **Figures**: static figures per D20, styled from the theme so they read in both colour schemes, each with a caption and alt text (`aria-label` on the canvas or a text description). **Live demo**: pick a round (the Stage 1 round list) and two handicaps (and optionally two scores); it shows both pass distributions, their averages and the scores' percentiles and who would win, using `maths_demo`; it shows a loading state until the engine is ready, and the rest of the page does not wait for the engine.
+
+**Help (Feedback 12).** With "Help" on (D21), each page that takes input shows a short **"How to use this page"** panel (a light `Alert` with an info icon, at the top of the content) saying what the page is for and what to do on it, step by step, and every input gains a `description` saying what it means and what to enter (including units and allowed ranges). With Help off, the page looks as it does without this feature (existing descriptions stay). Pages: the New event modal, the round robin and single match setup stages (including team entry), the pass overview, round robin and single match match pages (including tie-break and shoot-off), and the calculator and its drawer. All help text lives in one module (`web/src/help/`) so the owner can review and edit the wording in one place.
 
 **Delete event / reset.** Menu action with confirm modal naming the event ("This permanently deletes the event and all its scores from this browser").
 
@@ -396,6 +438,43 @@ Engine changes for this phase are `prd.json` tasks 73 to 76 (AISpec 5.1, 5.2, 5.
 - **UI-28 End handicap labels.** Leaderboard header and archer headings say "End handicap" when `event_complete`. Verify: Playwright on a running and a completed event.
 - **UI-29 Pairwise chart shared passes.** The Results pair chart's default markers are `shared_passes`. Verify: Vitest of `pairDatasets` with the default set; Playwright on a pair that met twice shows both markers without ticking the checkbox; the match page still shows only the current pass.
 - **UI-30 Feedback 8 review.** Full checks, Playwright suite, screenshots at 1440x900 and 390x844 in both colour schemes of every changed view, logbook. Needs the owner's review.
+
+**Phase 9 - Feedback 9 (maths explanation page)**
+
+- **UI-31 Maths page shell and KaTeX.** Add `katex` (pinned, D19), a lazily loaded `#/maths` route with the navbar item and links (chart explanation, About, Home empty state), the page skeleton (simple section, the show/hide full explanation button), and regenerate `THIRD_PARTY_NOTICES.md`. Verify: Playwright opens the page from the navbar, the full explanation is hidden until the button is pressed; a test equation renders with KaTeX; KaTeX is not in the main bundle chunk; no request leaves the site's origin except the existing Pyodide and PyPI ones.
+- **UI-32 Simple explanation and static figures.** `scripts/maths_figures.py` writes the figure data (JSON, committed); the simple section's text and figures. Verify: pytest checks the script's output matches the engine; Playwright sees every figure; screenshots reviewed.
+- **UI-33 Full explanation.** The derivation, symbol table, limitations and references; correct `mathsExplained.md`'s tie-break section. Verify: a Vitest check that every symbol used in an equation is in the symbol table; no text names an `archeryutils` or app function, file or module (a test greps the rendered text for known names); every reference has a working URL or DOI recorded in the logbook; screenshots reviewed.
+- **UI-34 Live demo.** The `maths_demo` bridge command and the demo panel. Verify: pytest of the command against `stats` directly; Playwright changes a handicap and sees the curve and the percentiles change; the page is usable before the engine has loaded.
+- **UI-35 Feedback 9 review.** Checks, screenshots at 1440x900 and 390x844 in both colour schemes with the full explanation open and closed, logbook. Needs the owner's review of the content.
+
+**Phase 10 - Feedback 10 (single match mode)**
+
+Engine changes are `prd.json` tasks 77 to 81 (AISpec 5.9, 5.10; Assumptions 64 to 74) and are done first.
+
+- **UI-36 Event format choice.** New event modal (D22), format badge on Home, routes and navbar by format. Verify: Playwright creates one of each format and lands on the right Stage 1; an old (schema 2) event opens as a round robin.
+- **UI-37 Single match setup.** Stage 1 and Stage 2 for a single match, defaults by system. Verify: Playwright: defaults 3 / 6 (sets) and 3 / 5 (cumulative); out-of-range values are refused; drafts survive a reload; Start match opens the match page.
+- **UI-38 Single match scoring.** Entry, table, correction of the latest entry, shoot-off with closest to the middle, result. Verify: Playwright plays a set match to 6-2, one to 5-5 and a shoot-off (including a tie needing closest to the middle), and a cumulative match won on percentile and one going to a shoot-off; values equal the bridge fixtures.
+- **UI-39 Single match chart.** Graph view chart for sets and cumulative. Verify: Vitest of the dataset builder; Playwright sees the markers S1..Sn and T.
+- **UI-40 Series and exports.** Rematch buttons with the updated-handicap preview, the results page, exports. Verify: Playwright plays two matches with an updated-handicap rematch and sees the tally and the new handicaps; downloads match the fixtures except the timestamp.
+- **UI-41 Maths page: single match.** Add the set and cumulative sections to both explanations. Verify: screenshots; owner review in UI-42.
+- **UI-42 Feedback 10 review.** Checks, screenshots of every new view in both widths and colour schemes, logbook. Needs the owner's review.
+
+**Phase 11 - Feedback 11 (teams)**
+
+Engine changes are `prd.json` tasks 82 to 86 (AISpec 5.11; Assumptions 75 to 78) and are done first.
+
+- **UI-43 Teams in Stage 1.** Competitors control, team size, arrows per archer per pass (round robin) and team match defaults (single match). Verify: Playwright: defaults 3 (size 2) and 2 (size 3 to 6) until edited; the divisor rule applies; "Number of teams" label.
+- **UI-44 Team entry in Stage 2.** Team sections and cards, distinct names, updating hidden. Verify: Playwright: a duplicate member name across teams and a duplicate team name are refused with the row highlighted; a rejected submit keeps every value; phone layout.
+- **UI-45 Team wording and tables.** "Team" throughout, no handicap columns, Teams results tab, Stage 3 members, exports. Verify: Playwright runs a 3-team round robin to completion; no "Archer" or handicap column appears; CSV headers match the fixtures.
+- **UI-46 Team single match.** Team defaults (2 per archer, first to 5, 4 ends), shoot-off as team total, same-handicaps rematch only. Verify: Playwright plays a team set match with a shoot-off; the updated-handicaps rematch is not offered.
+- **UI-47 Maths page: teams.** Add team distributions to both explanations. Verify: screenshots.
+- **UI-48 Feedback 11 review.** Checks, screenshots, logbook. Needs the owner's review.
+
+**Phase 12 - Feedback 12 (help)**
+
+- **UI-49 Help toggle.** Header `Chip` "Help" (D21) on input pages, stored in settings, off by default. Verify: Playwright toggles it, reloads (polling the stored setting first) and finds it still on; it is absent on pages without input.
+- **UI-50 Help content.** "How to use this page" panels and field descriptions on every page listed in section 7.3 (Help), from `web/src/help/`. Verify: Playwright visits each page with Help on and finds its panel, and with Help off finds none; axe scan still clean; screenshots.
+- **UI-51 Feedback 12 review.** Checks, screenshots, logbook. Needs the owner's review of the wording.
 
 ## 9. Testing strategy (summary)
 

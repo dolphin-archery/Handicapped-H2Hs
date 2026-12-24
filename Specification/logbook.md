@@ -4186,3 +4186,52 @@ commit whose Stage 1 cannot submit.
   Compound; the draft stores them; "r" then Tab in a phone card gives Recurve.
 - Verification: `stage2.spec.ts` on chromium, webkit and mobile, twice each: 72 passed. Vitest,
   typecheck, lint and Prettier clean.
+
+## Feedback 9 to 12 specification (2026-12-24) - DONE (spec only, nothing implemented)
+
+What changed:
+- Branch `feedback-9-12-spec`. Feedback 8 was already implemented and merged (PR #5), so this round
+  covers Feedbacks 9 to 12 only.
+- `AISpec.md`: section 1 and 3 updated; new 5.9 (event format), 5.10 (single match mode), 5.11
+  (teams); 5.1 points to them; section 6 gains `Team`, `MatchSettings`, `SingleMatch`, `Series`;
+  Assumptions 64 to 78. Feedbacks 9 and 12 are presentation only, so they are in `UISpec.md`.
+- `UISpec.md`: decisions D19 (KaTeX), D20 (maths figures), D21 (help preference), D22 (format modal);
+  schema versions 3 and 4 (indicative); new bridge commands; routes `#/maths`, `#/e/:id/match`,
+  `#/e/:id/series`; view specifications for New event, single match setup, scoring and results,
+  teams, How it works and Help; implementation plan Phases 9 to 12.
+- `prd.json`: tasks 77 to 81 (single match engine and bridge) and 82 to 86 (teams engine and bridge).
+- `UI-prd.json`: UI-31 to UI-35 (maths page), UI-36 to UI-42 (single match), UI-43 to UI-48
+  (teams), UI-49 to UI-51 (help). Order agreed with the owner: 9, 10, 11, 12. Each phase ends with
+  a review task that needs the owner.
+
+Owner's answers (2026-12-24), recorded as assumptions:
+- Set system: World Archery sets judged by percentile; drawn set only when percentile and score
+  are equal; 5-5 goes to a one-arrow shoot-off (percentile, score, closest to the middle).
+- Cumulative system: winner by percentile of the match total; equal percentiles go to a shoot-off.
+- Match length: World Archery defaults, editable.
+- Rematch with updated handicaps: the handicap of the previous match's arrows only (the owner
+  accepted that 15 arrows is noisy). Rematches form a series inside one event with a tally.
+- Teams in both formats; team sizes 2 to 6; arrows per archer are per pass, default 3 for a team
+  of 2 and 2 for larger teams; team single matches use World Archery team defaults (2 arrows per
+  archer, first to 5, 4 ends); no handicaps derived from team scores and no handicap updating.
+- Maths page: static figures plus one live demo; KaTeX approved as a new web dependency; covers
+  the current rules (and single match and teams as they land); `archeryutils` only in the
+  reference list.
+- Help: one header toggle, remembered, off by default.
+
+Assumptions made by the agent (owner may overrule):
+- No default format in the New event modal (Assumption 64); set or cumulative not tied to bowstyle
+  (65); only the latest set or end is correctable (70); a rematch keeps all settings (72); no
+  in-match handicap updating (73); match length limits 1 to 30 (74); member names distinct across
+  the event (78).
+- The cumulative tie goes straight to a shoot-off without comparing totals, as the owner chose;
+  this differs from the round robin, where score comes before closest to the middle (68).
+- Schema version 3 for single match and 4 for teams, so each round migrates separately.
+
+Spec discrepancies:
+- `mathsExplained.md` sections 7.4 and 9 still describe a coin flip; UI-33 corrects them.
+- `UISpec.md` decision D10 says names are not checked for uniqueness; Feedback 8 added the check
+  (AISpec 5.2). D10 is left as history; section 12 already notes the change.
+
+Verification: specification only. `prd.json` and `UI-prd.json` parse as JSON; existing entries are
+unchanged (diffs are insertions only); CRLF line endings kept in every edited file.
