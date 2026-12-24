@@ -118,15 +118,22 @@ function markerDataset(
 }
 
 /**
- * The chart's datasets: both curves, then one marker per score shot, for the current pass only or,
- * with `all`, for every pass of either archer (against any opponent).
+ * The chart's datasets: both curves, then one marker per score shot, for the current pass only (or,
+ * with `shared`, for every pass the two archers shot against each other) or, with `all`, for every
+ * pass of either archer (against any opponent).
  *
  * @param data - The bridge's `pair_chart` payload.
  * @param all - Include every pass's markers.
  * @param colors - The series colours.
+ * @param shared - Without `all`, mark the passes in `data.shared_passes` instead of the current pass.
  * @returns The datasets.
  */
-export function pairDatasets(data: PairChart, all: boolean, colors: SeriesColors): PairDataset[] {
+export function pairDatasets(
+  data: PairChart,
+  all: boolean,
+  colors: SeriesColors,
+  shared = false,
+): PairDataset[] {
   const datasets = [
     curveDataset(data.distribution_a, colors.a, data.archer_a.legend, "a"),
     curveDataset(data.distribution_b, colors.b, data.archer_b.legend, "b"),
@@ -136,7 +143,8 @@ export function pairDatasets(data: PairChart, all: boolean, colors: SeriesColors
     [data.archer_b, "b"],
   ] as const) {
     for (const p of archer.passes) {
-      if (all || p.index === data.current_pass) {
+      const marked = shared ? data.shared_passes.includes(p.index) : p.index === data.current_pass;
+      if (all || marked) {
         datasets.push(
           markerDataset(
             p.score,

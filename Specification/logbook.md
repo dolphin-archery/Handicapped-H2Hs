@@ -4058,3 +4058,73 @@ commit whose Stage 1 cannot submit.
     expects the column (it used to expect a "-" cell when byes were shot);
   - new test: a 4-archer event's headers are exactly Pass and Matches.
 - Verification: lint and typecheck clean; Playwright chromium `stage3.spec.ts` 6 passed. Screenshots in UI-30.
+
+## UI-23 follow-up: winner colours that pass the contrast check (2026-12-24) - DONE
+
+- The first UI-23 version used Mantine's `--mantine-color-green-text`, which is only 3.44:1 on white;
+  axe (4.5:1 needed) failed on the match-saved and results-passes pages. `PassTable.tsx` now sets the
+  classes `winner-yes` and `winner-no` (`styles.css`): semibold, #237032 and #c92a2a in light mode,
+  #69db7c and #ff8787 in dark mode (`[data-mantine-color-scheme="dark"]`), all above 4.5:1 on their
+  backgrounds.
+- `tests/passTable.test.tsx` now checks the classes; the bye cell has neither.
+- Verification: `a11y.spec.ts` passes on every route (chromium); `match.spec.ts` colour test passes.
+
+## UI-25: Graph view is a chip (2026-12-24) - DONE
+
+- `Header.tsx`: the Graph view `Switch` is now an outlined Mantine `Chip` ("Graph view", size sm), so it
+  reads as its own control rather than part of the header text. It still writes `graph_view` to the
+  settings.
+- Tests:
+  - Mantine's `Chip` renders a visually hidden checkbox, so Playwright's `check()` cannot act on it.
+    `e2e/seed.ts` gains `setGraphView(page, on)`, which clicks the visible label and asserts the
+    checkbox state; `chart`, `match`, `results` specs and `routes.ts` use it.
+  - New `chart.spec.ts` test: the chip is visible, its setting survives a reload, and the chart
+    follows it.
+- Verification: chromium `chart`, `match`, `results` and `a11y` specs passed (53 tests); lint,
+  typecheck clean.
+- Note: the chip's `data-testid` lands on the hidden input, so tests find the chip by its label.
+
+## UI-26: bowstyle by typing (2026-12-24) - DONE
+
+- `Stage2.tsx`: the bowstyle `Select` is `searchable` with a `startsWith` filter (option labels
+  starting with the typed text, ignoring case) and `selectFirstOptionOnChange`, so "R" leaves only
+  Recurve and Enter chooses it. The placeholder is "Choose or type...".
+- `autoSelectOnBlur` was tried and removed. With it, a blur within Mantine's 0 ms timer tick
+  re-clicked a stale highlighted option: it cleared a just-chosen bowstyle (allowDeselect) or replaced
+  it with Recurve. This showed up as intermittent failures of the existing "rejected submit" test.
+  The spec asks only for Enter, so typing a letter then Tab leaves the field unchanged.
+- Tests (`e2e/stage2.spec.ts`):
+  - typing R, c, B, L then Enter chooses each bowstyle in the table, and "b" then Enter in the phone
+    card layout; the draft stores them;
+  - new: tabbing into and out of a chosen bowstyle keeps it.
+  - The typing test pauses 50 ms after opening the field and after the highlight appears. Mantine
+    settles its keyboard index on 0 ms timers, and Playwright's keys arrive within that tick; a probe
+    with 50 ms gaps (as a person types) always worked.
+- Verification: `stage2.spec.ts` 11 tests passed twice in a row (`--repeat-each=2`); the bowstyle tests
+  passed 3 times each.
+
+## UI-28: End handicap on Results (2026-12-24) - DONE
+
+- `Results.tsx`: the leaderboard column is "End handicap" when `event_complete`, else "To-date
+  handicap"; the Archers tab headings say "end handicap" or "to-date handicap" likewise. Values are
+  unchanged.
+- `e2e/results.spec.ts`: the complete fixtures expect "End"; the `start_event` document expects
+  "To-date".
+- Verification: chromium `results.spec.ts` passed. Committed with UI-29, as both change
+  `results.spec.ts`.
+
+## UI-29: pairwise chart shows shared passes (2026-12-24) - DONE
+
+- `chartSetup.ts`: `pairDatasets` takes an optional `shared` flag. Without "Show previous passes'
+  scores too", it marks the passes in `pair_chart.shared_passes` instead of the current pass.
+  `MatchChart` and `PairChartPanel` pass it through (default off); Results' Pairwise "View chart"
+  sets it. The match page is unchanged.
+- Tests:
+  - Vitest (`tests/chart.test.ts`): for every fixture `pair_chart`, the shared default draws exactly
+    two markers per shared pass, with the right labels and scores; at least one fixture has more than
+    one shared pass.
+  - Playwright (`results.spec.ts`): in `handicap_updating`, Ann and Cat met in passes 1 and 4; their
+    Results chart shows P1, P1, P4, P4 with the checkbox unticked. The match page's default (current
+    pass only) is still covered by `chart.spec.ts`.
+- Verification: Vitest 112 passed; chromium `results` and `chart` specs passed; typecheck, lint and
+  Prettier clean.

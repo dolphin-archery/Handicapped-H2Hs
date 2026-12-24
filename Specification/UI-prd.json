@@ -478,7 +478,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-26",
@@ -493,7 +493,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-27",
@@ -524,7 +524,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-29",
@@ -539,7 +539,7 @@
     ],
     "gate": false,
     "needs_review": false,
-    "completed": false
+    "completed": true
   },
   {
     "id": "UI-30",

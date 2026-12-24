@@ -98,7 +98,7 @@ export function ResultsView({ doc, tab }: { doc: EventDocument; tab: ResultTab }
           <Passes data={data} />
         </Tabs.Panel>
         <Tabs.Panel value="archers" pt="md">
-          <Archers data={archers.data} />
+          <Archers data={archers.data} complete={data.event_complete} />
         </Tabs.Panel>
       </Tabs>
     </Stack>
@@ -129,7 +129,7 @@ function Leaderboard({ data }: { data: Results }) {
               <Table.Th>Points</Table.Th>
               <Table.Th>Passes decided</Table.Th>
               <Table.Th>Starting handicap</Table.Th>
-              <Table.Th>To-date handicap</Table.Th>
+              <Table.Th>{data.event_complete ? "End handicap" : "To-date handicap"}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -213,7 +213,7 @@ function Pairwise({ doc, rows }: { doc: EventDocument; rows: PairwiseRow[] }) {
         title={open ? `${open.name_a} and ${open.name_b}` : ""}
         size="xl"
       >
-        {open && <PairChartPanel doc={doc} a={open.archer_a} b={open.archer_b} />}
+        {open && <PairChartPanel doc={doc} a={open.archer_a} b={open.archer_b} shared />}
       </Modal>
     </Stack>
   );
@@ -247,9 +247,11 @@ function Passes({ data }: { data: Results }) {
  * the passes table with its Average row.
  *
  * @param props.data - The bridge's `archer_results`.
+ * @param props.complete - Whether the event is complete, when the to-date handicap is called the
+ *   end handicap (Feedback 8).
  * @returns The tab's content.
  */
-function Archers({ data }: { data: ArcherResults }) {
+function Archers({ data, complete }: { data: ArcherResults; complete: boolean }) {
   const start = data.show_start_handicap;
   return (
     <Stack gap="sm">
@@ -269,8 +271,8 @@ function Archers({ data }: { data: ArcherResults }) {
             {section.name}
           </Title>
           <Text size="sm" mb="xs" data-testid="archer-heading">
-            Total score {section.total_score} - starting handicap {section.starting_handicap} -
-            to-date handicap {section.to_date_handicap}
+            Total score {section.total_score} - starting handicap {section.starting_handicap} -{" "}
+            {complete ? "end" : "to-date"} handicap {section.to_date_handicap}
           </Text>
           {section.rows.length === 0 ? (
             <Text size="sm">No completed pass for {section.name} yet.</Text>

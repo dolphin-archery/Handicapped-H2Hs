@@ -186,6 +186,21 @@ describe("pairDatasets", () => {
     }
   });
 
+  it("with the shared default, marks exactly the passes the pair shot against each other", () => {
+    expect(charts.some(({ data }) => data.shared_passes.length > 1)).toBe(true);
+    for (const { data } of charts) {
+      const markers = pairDatasets(data, false, SERIES_COLORS.light, true).filter(
+        (d) => d.isMarker,
+      );
+      const shared = [...data.archer_a.passes, ...data.archer_b.passes].filter((p) =>
+        data.shared_passes.includes(p.index),
+      );
+      expect(markers.map((m) => m.passLabel)).toEqual(shared.map((p) => `P${p.index + 1}`));
+      expect(markers.map((m) => m.data[0].x)).toEqual(shared.map((p) => p.score));
+      expect(markers.length).toBe(2 * data.shared_passes.length);
+    }
+  });
+
   it("keeps the two series distinct in both colour schemes", () => {
     for (const colors of [SERIES_COLORS.light, SERIES_COLORS.dark]) {
       expect(colors.a).not.toBe(colors.b);
