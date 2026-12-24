@@ -1070,7 +1070,7 @@
     "description": "Implement the decision rules of AISpec 5.10 (Set system, Cumulative system, Shoot-off; Assumptions 66 to 68) as pure functions in a new module `h2h/match_play.py`, add it to `BUNDLE_MODULES`, and reuse `stats` for distributions, percentiles and the 1e-9 tolerance. Set: higher percentile wins 2 set points, then higher score, else a drawn set (1 point each); the match ends at `set_points_to_win`; a shoot-off is due when both have `set_points_to_win - 1`. Cumulative: higher percentile of the total wins; equal percentiles go to the higher total, and equal totals too go to a shoot-off (Assumption 68 as amended). Shoot-off: percentile in the one-arrow distribution, then score, then closest to the middle (raising `TieBreakRequired` when needed). Numpy-style docstrings.",
     "tests": [
       "A set where A's percentile is higher earns A 2 points even when B's score is higher; equal percentiles with different scores go to the higher score; equal percentile and score give 1 point each.",
-      "Sets 2-0, 2-0, 0-2, 2-0 give 6-2 and the match is over after the fourth set; with 6 to win, 4-4 then a drawn set gives 5-5 and a shoot-off is due; 5-4 then a drawn set gives 6-5 and A wins.",
+      "Sets 2-0, 2-0, 0-2, 2-0 give 6-2 and the match is over after the fourth set; with 6 to win, 4-4 then a drawn set gives 5-5 and a shoot-off is due; 5-3 (sets won by A, B, A, then a drawn set) then a second drawn set gives 6-4 and A wins, built from real set decisions.",
       "Cumulative: the higher total percentile wins even with the lower total; equal percentiles with different totals go to the higher total; equal percentiles and totals (e.g. two perfect totals on the same face) need a shoot-off.",
       "Shoot-off: percentile, then score, then closest; a full tie with no closest raises `TieBreakRequired`.",
       "The module imports no Flask, web or file code.",
@@ -1184,6 +1184,20 @@
       "A version 3 document validates as individuals and replays unchanged.",
       "A team round robin and a team single match replay from their documents equal the models built directly.",
       "Team validation errors carry the team and row so the UI can highlight them.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 87,
+    "name": "Owner decisions after the Feedback 9 review (Feedbacks 10 and 11)",
+    "description": "Apply the owner's decisions of 2026-12-24 on the single match and team engine. (1) Team arrows per archer default: when two valid k values are equally near the wanted default (3 for a pair, else 2) take the larger, so 60 arrows with teams of 4 (valid 1, 3, 5, 15) defaults to 3; change `nearest_team_arrows` and so `team_arrows`, `apply_stage1` and the options. (2) Record in AISpec section 7 that corrections reopening a decided match are accepted as built. (3) Add \"total score\" to the decided-by values in AISpec 5.10 (wording owner-approved 2026-12-24). (4) Document the `team_arrows` command in UISpec 5.4. (5) The team round robin leaderboard and results CSVs and the team single match results CSV gain a `Members` column (member names joined with \"; \" in team order) right after the Team (or Competitor) column; individual CSVs are unchanged. (6) Replace the task 77 test that used the unreachable 5-4 total with a reachable sequence built from real set decisions.",
+    "tests": [
+      "`nearest_team_arrows(60, 4, 2)` is 3 and `team_arrows(60, 4)` reports default 3 with valid [1, 3, 5, 15]; a pair with 60 arrows still defaults to 3, a team of 3 to 2, and a total with no valid k gives None.",
+      "The team leaderboard CSV header is `Rank,Team,Members,Points,Passes decided,Exported` and the team results CSV header is `Team,Members,Pass,Opponent,Score,Percentile (%),Exported`, each with the member names joined by \"; \" in team order; the team match results CSV is `Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported`.",
+      "The individual CSV headers are unchanged.",
+      "The task 77 test uses a reachable sequence (5-3 then a drawn set gives 6-4 and A wins) built from `decide_set` decisions.",
+      "AISpec section 5.10 lists \"total score\", section 5.11 and UISpec describe the Members column, UISpec 5.4 documents `team_arrows`, and AISpec section 7 records the owner's approval of reopening a decided match.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],
     "completed": true

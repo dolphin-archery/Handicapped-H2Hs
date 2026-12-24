@@ -4574,7 +4574,7 @@
      "filename": "match-results_20261004-153012.csv",
      "mime_type": "text/csv",
      "encoding": "utf-8",
-     "content": "Match,Competitor,Set/End,Score,Percentile (%),Set points/Running total,Exported\r\n1,Reds,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Blues,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Reds,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Blues,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Reds,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Blues,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Reds,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Blues,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Reds,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n1,Blues,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n2,Reds,1,32,0.0,2,2026-10-04 15:30:12\r\n2,Blues,1,28,0.0,0,2026-10-04 15:30:12\r\n"
+     "content": "Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported\r\n1,Reds,Rae; Rob,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Blues,Bex; Bill,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Reds,Rae; Rob,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Blues,Bex; Bill,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Reds,Rae; Rob,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Blues,Bex; Bill,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Reds,Rae; Rob,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Blues,Bex; Bill,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Reds,Rae; Rob,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n1,Blues,Bex; Bill,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n2,Reds,Rae; Rob,1,32,0.0,2,2026-10-04 15:30:12\r\n2,Blues,Bex; Bill,1,28,0.0,0,2026-10-04 15:30:12\r\n"
     }
    }
   },

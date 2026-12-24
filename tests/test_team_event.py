@@ -56,10 +56,10 @@ def test_valid_arrows_per_archer_are_those_whose_team_pass_divides_the_total():
     assert team_arrow_options(0, 2) == []
 
 
-def test_arrows_snap_to_the_nearest_valid_value_the_lower_on_a_tie():
-    """A team of 4 with 60 arrows snaps k = 2 to 1 (a tie between 1 and 3 goes to the smaller)."""
-    assert nearest_team_arrows(60, 4, 2) == 1
-    assert nearest_team_arrows(60, 4, 4) == 3
+def test_arrows_snap_to_the_nearest_valid_value_the_larger_on_a_tie():
+    """A team of 4 with 60 arrows snaps k = 2 to 3 (a tie between 1 and 3 goes to the larger, Task 87)."""
+    assert nearest_team_arrows(60, 4, 2) == 3
+    assert nearest_team_arrows(60, 4, 4) == 5  # 3 and 5 tie: the larger
     assert nearest_team_arrows(60, 2, 3) == 3
     assert nearest_team_arrows(7, 2, 3) is None
 

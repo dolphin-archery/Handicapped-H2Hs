@@ -4911,3 +4911,22 @@ Checks run on the final tree: `uv run python -m pytest` 1221 passed; typecheck, 
 Screenshots (1440x900 and 390x844, light and dark; reviewed: modal, stage 1, stage 2, scoring, shoot-off, decided, cumulative, chart, series, maths): the modal shows two clear option cards on both widths. Stage 1 is a single card with the segmented system control, number inputs and Continue. Stage 2 stacks two competitor cards on the phone. The scoring page shows the entry card, with the table below it and the chart panel to the right on desktop (stacked on the phone). The shoot-off alert is orange and legible in dark mode; the decided page shows the green result alert and both rematch buttons with handicap previews. The chart shows two distributions with dashed set markers and legend. On the phone the tables are horizontally scrollable inside their cards (the last column is clipped until scrolled; no page-level sideways scroll, per the a11y spec). Series cards are latest first and readable in both themes. The maths page renders the new section; the full-page phone capture is too long to read in detail, the section is covered by maths.spec.
 Open points for the owner: (1) the "got 31.0" wording; (2) in the series fixture a card showed "Ben -" as the final match handicap, from the extreme fixture values; I did not trace it further; (3) teams (UI-43 onwards) are not built.
 Spec discrepancies: none beyond the assumptions above. UI-42 is left `completed: false` for the owner's review.
+## Task 87: owner decisions on single match and teams (2026-12-24) - DONE
+
+What changed
+- Team arrows per archer default: `nearest_team_arrows` now takes the larger of two equally near valid values (60 arrows, teams of 4: valid 1, 3, 5, 15, default 3). `team_arrows`, the `options` defaults and Stage 1 snapping use it; no payload fields changed, only the `default` value.
+- Team CSVs gain a `Members` column (names joined with "; " in team order) right after the team column: leaderboard `Rank,Team,Members,Points,Passes decided,Exported`; team results `Team,Members,Pass,Opponent,Score,Percentile (%),Exported`; team match results `Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported`. Individual CSVs unchanged.
+- Task 77's test of "5-4 then a drawn set gives 6-5" replaced by 5-3 (sets A, B, A, then a drawn set) then a second drawn set gives 6-4 and A wins, built from `decide_set`; prd.json task 77 wording corrected.
+- Specification: AISpec 5.10 (decided-by "total score", owner-approved), 5.11 (larger on a tie, Members column), section 6 (`decided_by` list), Assumption 70 note and new Assumptions 79 to 81; UISpec 5.4 (`team_arrows` command and Members column). prd.json task 87 added.
+
+Verification
+- `uv run python -m pytest`: 1220 passed.
+- Bridge fixtures regenerated; diff is only `team_arrows` default 1 to 3 and the three team CSV contents (team_round_robin, team_single_match).
+- `npm run gate`: PASSED after regenerating golden.json (diff: only the three team CSV strings). `npm test` 122 passed; `typecheck`, `lint`, `format:check` clean. Playwright not run.
+
+Issues and notes
+- Decision 2 (corrections reopening a decided match) recorded as an assumption; no code change. Once a shoot-off is entered only the shoot-off is correctable.
+- `web/src/setup/divisors.ts` (individual arrows per pass snap) still takes the smaller on a tie; it is not a team control and was left unchanged.
+
+Assumptions
+- In the match CSV the "Competitor" column is the team column, so `Members` follows it.

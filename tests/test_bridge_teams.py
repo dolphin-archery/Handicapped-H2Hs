@@ -85,7 +85,7 @@ def team_complete():
 def test_team_arrows_lists_the_valid_values_and_snaps_the_default():
     """60 arrows: a team of 4 cannot use k = 2 (8 does not divide 60); the default snaps to the nearest valid k."""
     four = data(bridge.team_arrows(60, 4))
-    assert four["valid"] == [1, 3, 5, 15] and four["default_wanted"] == 2 and four["default"] == 1
+    assert four["valid"] == [1, 3, 5, 15] and four["default_wanted"] == 2 and four["default"] == 3
     assert four["passes"] == {"1": 15, "3": 5, "5": 3, "15": 1}
     pair = data(bridge.team_arrows("60", "2"))
     assert pair["valid"] == [1, 2, 3, 5, 6, 10, 15, 30] and pair["default"] == 3 and pair["passes"]["3"] == 10
@@ -308,10 +308,10 @@ def test_team_exports_say_team_and_list_the_members_in_the_pdf():
     doc = team_complete()
     board = data(bridge.export(doc, "leaderboard_csv", NOW))
     assert board["filename"] == "leaderboard_20261004-153012.csv"
-    assert board["content"].splitlines()[0] == "Rank,Team,Points,Passes decided,Exported"
+    assert board["content"].splitlines()[0] == "Rank,Team,Members,Points,Passes decided,Exported"
     results = data(bridge.export(doc, "archer_results_csv", NOW))
     assert results["filename"] == "team-results_20261004-153012.csv"
-    assert results["content"].splitlines()[0] == "Team,Pass,Opponent,Score,Percentile (%),Exported"
+    assert results["content"].splitlines()[0] == "Team,Members,Pass,Opponent,Score,Percentile (%),Exported"
     pdf = data(bridge.export(doc, "results_pdf", NOW))
     text = " ".join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(base64.b64decode(pdf["content"]))).pages)
     text = text.replace("\n", " ")
@@ -432,7 +432,7 @@ def test_team_match_exports_have_no_handicap_columns():
     doc = data(bridge.record_end(doc, None, {"0": 30, "1": 20}))["document"]
     csv_export = data(bridge.export(doc, "match_results_csv", NOW))
     lines = csv_export["content"].splitlines()
-    assert lines[0] == "Match,Competitor,Set/End,Score,Percentile (%),Set points/Running total,Exported"
+    assert lines[0] == "Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported"
     assert len(lines) == 3 and "andicap" not in csv_export["content"]
     pdf = data(bridge.export(doc, "match_report_pdf", NOW))
     text = " ".join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(base64.b64decode(pdf["content"]))).pages)

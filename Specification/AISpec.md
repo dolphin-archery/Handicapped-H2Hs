@@ -792,7 +792,9 @@ Assumption 33.
 - After the last end the match is decided by the **percentile of each competitor's total** in
   their own distribution of the match total: the higher percentile wins. If the two percentiles
   are equal, the higher total wins, as in the round robin's tie-break (§5.3); if the totals are
-  equal too, a **shoot-off** decides the match (Assumption 68).
+  equal too, a **shoot-off** decides the match (Assumption 68). A match settled on the higher
+  total after equal percentiles reports `decided_by` as "total score" (Assumption 81; wording
+  owner-approved 2026-12-24).
 
 #### Shoot-off
 
@@ -812,7 +814,7 @@ Assumption 33.
   later entries are only accepted once the match state allows them.
 - The match page shows a table of every set or end so far (scores, percentiles, and set points
   or running totals) and, once the match is decided, the winner and how it was decided (sets,
-  total percentile, or shoot-off).
+  total percentile, total score, or shoot-off).
 - **Match handicap** (individuals only): the handicap implied by the archer's total over all the
   set or end arrows they shot in the match (shoot-off excluded), on their own target, worked out
   as the "equivalent handicap" of §5.4a, to one decimal place, and "-" for a total of 0. Shown in
@@ -867,8 +869,10 @@ Assumption 33.
     `total_arrows / (team_size * k)` passes (10 for a 60-arrow round with a team of 2 and `k = 3`,
     or a team of 3 and `k = 2`). The default `k` is 3 for a team of 2 and 2 for larger teams,
     editable; the control offers only the values of `k` that satisfy the rule and snaps to the
-    nearest valid value, as the arrows-per-pass control does when the total changes (for
-    example a team of 4 with 60 arrows cannot use `k = 2`, since 8 does not divide 60).
+    nearest valid value, as the arrows-per-pass control does when the total changes; when two
+    valid values are equally near, the **larger** is taken (owner's decision, 2026-12-24,
+    Assumption 79). For example a team of 4 with 60 arrows cannot use `k = 2`, since 8 does not
+    divide 60: the valid values are 1, 3, 5 and 15, and the default is 3.
   - Single match: arrows per set or end are per archer (§5.10's team defaults).
   - In the round robin, "number of archers" becomes **number of teams** (at least 2), and the
     schedule, byes and sitting out (§5.3) apply to teams unchanged.
@@ -900,6 +904,13 @@ Assumption 33.
   team name. The archer results section becomes **team results**: per team, the team name and
   members (with their starting handicaps) and the team's per-pass table (Pass, Opponent, Score,
   Percentile, with the Average row).
+- The team CSV exports list the members: the team round robin leaderboard CSV
+  (`Rank,Team,Members,Points,Passes decided,Exported`), the team results CSV
+  (`Team,Members,Pass,Opponent,Score,Percentile (%),Exported`) and the team single match results
+  CSV (`Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported`)
+  have a `Members` column right after the team column, holding the member names joined with
+  "; " in team order, for example `Ann; Abe` (owner's decision, 2026-12-24, Assumption 80).
+  Individual CSVs are unchanged.
 - The chart legend names the team and its members' handicaps, e.g. "Archers A (handicaps 30, 45)".
 
 ## 6. Data model (indicative)
@@ -948,7 +959,7 @@ Assumption 33.
 - `SingleMatch`: the two competitors, the handicaps used, the entered set or end scores, an
   optional shoot-off (scores and closest), and derived results (per set or end percentiles,
   set points or running totals, winner and `decided_by`: `sets` | `total percentile` |
-  `shoot-off`).
+  `total score` | `shoot-off`).
 - `Series`: the `MatchSettings`, the competitors and their starting handicaps, and the list of
   matches with each rematch's handicap choice (`same` | `updated`); the tally is derived.
 
@@ -1446,7 +1457,9 @@ Assumption 33.
     the final total decides it.
 70. **Corrections.** Only the latest set or end (or the shoot-off) can be corrected, because an
     earlier correction could change when the match ended, which would invalidate later sets. The
-    whole latest match stays correctable in that way until a rematch starts.
+    whole latest match stays correctable in that way until a rematch starts. A correction can
+    reopen a match that had been decided, and the match is then judged afresh; the owner accepted
+    this as built (2026-12-24, Assumption 79 note).
 71. **Updated handicaps for a rematch (owner's choice).** "Rolling updated handicaps from how the
     archers show in the previous match": the handicap of the arrows shot in the previous match
     only (shoot-off excluded). The owner preferred this to reusing the round robin's weighted
@@ -1477,3 +1490,19 @@ Assumption 33.
     starting handicaps are used throughout.
 78. **Team and member names.** Team names must be distinct, as archer names (Assumption 61); member
     names must be distinct across the event, because one archer cannot shoot in two teams at once.
+79. **Corrections that reopen a decided match; larger default on a tie (owner-approved
+    2026-12-24).** (a) Correcting the latest set or end can reopen a match that had been decided
+    (for example a match won on set points, or one with a shoot-off due); the match is then
+    judged afresh from the corrected scores. Once a shoot-off has been entered, only the
+    shoot-off is correctable. The owner accepted this as built. (b) For the team default arrows
+    per archer (Assumption 75), when two valid values are equally near the wanted default the
+    larger is taken: 60 arrows with teams of 4 (valid 1, 3, 5, 15) default to 3, not 1. This
+    replaces the earlier "the smaller of two equally near".
+80. **Members column in team CSVs (owner's decision, 2026-12-24).** The team CSV exports carry a
+    `Members` column after the team column, with the member names joined with "; " in team order
+    (§5.11). A team's member names are distinct (Assumption 78) and cannot contain a line break,
+    and the CSV writer quotes a name containing a comma, so the cell is unambiguous for names
+    without "; ". Individual CSVs are unchanged.
+81. **"total score" as a decided-by value (owner-approved wording, 2026-12-24).** A cumulative match whose total percentiles are equal and which is settled on the
+    higher total reports `decided_by` "total score", distinct from "total percentile" and
+    "shoot-off" (§5.10).

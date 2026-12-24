@@ -231,9 +231,10 @@ All take the document (except where noted) and return `ok/data` or `ok/error`.
 | `rematch(doc, mode)` | `mode` is `same` or `updated` (individuals only); appends a new match | New (Feedback 10) |
 | `series_results(doc)` | Series tally and every match's handicaps, result and table | New (Feedback 10) |
 | `match_chart(doc, match_index)` | Single match chart payload (AISpec 5.10, graph view) | New (Feedback 10) |
+| `team_arrows(total_arrows, team_size)` | Team events: the arrows per archer per pass `k` that can be used, for the total arrows of the whole team and the team size (2 to 6); read-only, no document. Returns `{"valid": [k ascending, empty if none fits], "default": the valid k nearest the wanted default, the larger of two equally near, or null if none is valid, "default_wanted": 3 for a team of 2 else 2, "passes": {k as text: passes per team = total_arrows / (team_size * k)}}`; for 60 arrows and a team of 4: valid `[1, 3, 5, 15]`, default 3, passes `{"1": 15, "3": 5, "5": 3, "15": 1}`. A total that is not a positive whole number or a team size outside 2 to 6 is a `validation` error. The UI offers only `valid` and snaps to `default` when the total or the team size changes | New (Feedback 11, Task 87) |
 | `maths_demo(payload)` | Feedback 9 live demo: for a round, two handicaps, a number of arrows and optional scores, the two pass distributions, means and the scores' percentiles | New (Feedback 9) |
 
-Feedback 10 adds export kinds `match_results_csv` and `match_report_pdf`; Feedback 11 extends `apply_stage1`, `apply_match_setup` and `apply_stage2` with the team fields, and every view command reports `competitors` so the UI can say "Team".
+Feedback 10 adds export kinds `match_results_csv` and `match_report_pdf`; Feedback 11 extends `apply_stage1`, `apply_match_setup` and `apply_stage2` with the team fields, and every view command reports `competitors` so the UI can say "Team". The team CSV exports (leaderboard, team results, single match results) have a `Members` column right after the team (or competitor) column, with the member names joined with "; " in team order (AISpec 5.11, Assumption 80); individual CSVs are unchanged.
 
 Pass the export time in as an ISO string from JavaScript (`now_iso`); do not rely on `datetime.now()` in the browser. Use the repository's `exports.filename_stamp` and timestamp helpers unchanged.
 
