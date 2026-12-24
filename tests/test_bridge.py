@@ -138,7 +138,8 @@ def _document(setup, archers, assignment):
         A new document; its parts are deep copies.
     """
     return {
-        "schema_version": 2,
+        "schema_version": 3,
+        "format": "round_robin",
         "id": "event-1",
         "name": "Club night",
         "created_at": TIMESTAMP,
@@ -429,21 +430,45 @@ def _legacy_complete_document():
     state = _reference(LEGACY_SETUP, SIMPLE_ARCHERS)
     doc = _document(LEGACY_SETUP, SIMPLE_ARCHERS, state.assignment)
     doc["schema_version"] = 1
+    del doc["format"]  # a version 1 document has no format
     _play(state.event, doc, SIMPLE_SCORES)
     return state, doc
 
 
-def test_validate_document_migrates_a_schema_1_document_changing_only_its_version():
-    """A version 1 document comes back as version 2 with its legacy target and everything else
-    unchanged, and replays to the same event (AISpec Assumption 60)."""
+def test_validate_document_migrates_a_schema_1_document_to_a_round_robin():
+    """A version 1 document comes back as version 3 with its legacy target and format
+    "round_robin" and everything else unchanged, and replays to the same event (AISpec
+    Assumption 60)."""
     state, doc = _legacy_complete_document()
     result = bridge.validate_document(doc)
-    assert result == {"ok": True, "data": {**doc, "schema_version": 2}}
+    assert result == {"ok": True, "data": {**doc, "schema_version": 3, "format": "round_robin"}}
     assert doc["schema_version"] == 1  # the input is not mutated
     _assert_same_event(_replayed(result["data"]), state.event)
     assert bridge.stage2_info(result["data"])["data"]["target"] == {
         "round_name": None, "compound_round_name": None, "distance_label": "20 yd", "face_cm": 60, "indoor": True,
     }
+
+
+def test_validate_document_migrates_a_schema_2_document_to_a_round_robin():
+    """A version 2 document (no format) is read as a round robin and replays unchanged (task 81)."""
+    state, doc = _full_simple_event()
+    old = copy.deepcopy(doc)
+    old["schema_version"] = 2
+    del old["format"]
+    result = bridge.validate_document(old)
+    assert result == {"ok": True, "data": doc}
+    assert old["schema_version"] == 2 and "format" not in old  # the input is not mutated
+    _assert_same_event(_replayed(result["data"]), state.event)
+    for command in ("results", "archer_results", "overview"):
+        assert getattr(bridge, command)(result["data"]) == getattr(bridge, command)(doc)
+
+
+def test_a_round_robin_with_an_unknown_format_is_refused():
+    """Version 3 needs a known format."""
+    _, doc = _full_simple_event()
+    result = bridge.validate_document({**doc, "format": "ladder"})
+    assert result["error"]["message"].startswith("Invalid event document: format must be")
+    assert bridge.validate_document({k: v for k, v in doc.items() if k != "format"})["ok"] is False
 
 
 def test_a_portsmouth_round_event_computes_as_the_legacy_20yd_60cm_event():
@@ -457,13 +482,13 @@ def test_a_portsmouth_round_event_computes_as_the_legacy_20yd_60cm_event():
         assert getattr(bridge, path[0])(doc) == getattr(bridge, path[0])(legacy_doc)
 
 
-def test_apply_stage1_on_a_schema_1_document_stores_a_round_as_version_2():
+def test_apply_stage1_on_a_schema_1_document_stores_a_round_as_the_current_version():
     """Stored events are not migrated on load, so re-submitting Stage 1 of a version 1 event must
-    give a version 2 document, which alone may hold a round."""
+    give a current-version document, which alone may hold a round."""
     doc = {**_fresh_document(), "schema_version": 1}
     doc["setup"]["target"] = {"distance_key": "20yd", "face_cm": 60}
     new = _data(bridge.apply_stage1(doc, SIMPLE_FORM))["document"]
-    assert (new["schema_version"], new["setup"]["target"]) == (2, {"round": "portsmouth"})
+    assert (new["schema_version"], new["setup"]["target"]) == (3, {"round": "portsmouth"})
     assert bridge.validate_document(new)["ok"]
 
 
@@ -511,7 +536,7 @@ def _first_match_scores(doc, value):
 
 
 INVALID_RUNNING = [
-    ("schema-3", _set(("schema_version",), 3), "schema version 3 is not supported"),
+    ("schema-4", _set(("schema_version",), 4), "schema version 4 is not supported"),
     ("schema-bool", _set(("schema_version",), True), "schema version True is not supported"),
     ("missing-scores", _drop("scores"), "is missing scores"),
     ("blank-id", _set(("id",), ""), "id must be non-empty text"),
@@ -1333,10 +1358,25 @@ def test_every_command_round_trips_through_call_as_json():
     for kind in ("leaderboard_csv", "archer_results_csv", "results_pdf"):
         call("export", doc=doc, kind=kind, now_iso=NOW)
     call("calculator", kind="indoor", round_codename="portsmouth", compound=False, score=500)
+    match_doc = call("new_document", event_id="e2", now_iso=NOW, format="single_match")["data"]
+    match_doc = call("apply_match_setup", doc=match_doc, form={
+        "system": "sets", "arrows_per_end": 3, "set_points_to_win": 6, "setup_mode": "simple", "round": "portsmouth",
+    })["data"]["document"]
+    match_doc = call("apply_stage2", doc=match_doc, archers=SIMPLE_ROWS[:2], updating=NO_UPDATING, seed=4)["data"]["document"]
+    for scores in ({"0": 28, "1": 20},) * 3:
+        match_doc = call("record_end", doc=match_doc, index=None, scores=scores)["data"]["document"]
+    call("record_shoot_off", doc=match_doc, scores={"0": 9, "1": 9}, closest=None)  # refused: no shoot-off is due
+    call("single_match", doc=match_doc)
+    match_doc = call("rematch", doc=match_doc, mode="same")["data"]["document"]
+    call("series_results", doc=match_doc)
+    call("match_chart", doc=match_doc, match_index=0)
+    for kind in ("match_results_csv", "match_report_pdf"):
+        call("export", doc=match_doc, kind=kind, now_iso=NOW)
     spec_commands = {
         "options", "new_document", "apply_stage1", "apply_stage2", "redraw", "pairings", "start_event", "overview",
         "match", "record_match", "advance", "results", "archer_results", "pair_chart", "export", "calculator",
-        "validate_document",
+        "validate_document", "apply_match_setup", "single_match", "record_end", "record_shoot_off", "rematch",
+        "series_results", "match_chart",
     }  # every command of UISpec.md 5.4
     spec_commands.add("stage2_info")  # added at the owner's request after the UI-9 review
     assert called == set(bridge._COMMANDS) == spec_commands

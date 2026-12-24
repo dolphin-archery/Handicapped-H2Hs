@@ -4401,3 +4401,71 @@ What changed:
 Verification: `uv run python -m pytest`: 1056 passed; `npm run gate`: GATE PASSED (after that fix); `npm test`: 112 passed.
 
 Notes: a shoot-off has no chart (AISpec 5.10); the payload ignores it.
+
+## Task 81: Bridge: single match documents and commands (2026-12-24) - COMPLETE
+
+What changed (`h2h/bridge.py`):
+- Schema version 3 (`SCHEMA_VERSION = 3`, readable 1 to 3). Every document has `format`
+  ("round_robin" | "single_match"); `validate_document` migrates a version 1 or 2 document to
+  version 3 with `format` "round_robin", nothing else changed (the web storage migrations are
+  untouched). A version 3 document needs a known `format`.
+- Single match document: `setup` has only `stage` (0 to 2), `setup_mode`, `target` and `match`
+  (`system`, `arrows_per_end`, `set_points_to_win`, `n_ends`; None before Stage 1); `archers` (the two
+  competitors, empty before Stage 2) and `series` (empty before Stage 2, then one entry per match:
+  `handicap_mode` "start" | "same" | "updated", `ends` as `[{"0": int, "1": int}]`, `shoot_off` None or
+  `{"scores", "closest"}`). Rematch handicaps are never stored: `rebuild_series` replays the series, calling
+  `Series.rematch` in the stored mode. Status: "setup" below stage 2, otherwise "complete" while the
+  latest match is decided and "running" otherwise; `validate_document` replays and enforces this.
+- Commands (all through `call`, ok/error envelope, `allow_nan=False`; the existing round robin commands are
+  unchanged apart from refusing a single match document with a `state` error, and the reverse):
+  `new_document(event_id, now_iso, format="round_robin")`, `apply_match_setup(doc, form)`,
+  `apply_stage2(doc, archers, updating, seed)` (for a single match: two rows, `updating` and `seed`
+  ignored, submitting starts the first match), `single_match(doc)`, `record_end(doc, index, scores)`,
+  `record_shoot_off(doc, scores, closest)`, `rematch(doc, mode)`, `series_results(doc)`,
+  `match_chart(doc, match_index)`, and the export kinds `match_results_csv` and `match_report_pdf`
+  (`match-results_<stamp>.csv`, `match-report_<stamp>.pdf`). `options()` gained `formats` and `match`
+  (systems, length limits 1 to 30, defaults 3 / 6 / 5).
+- Errors: score and setting problems are `validation`; entries refused by the match state (decided, shoot-off
+  due or entered, wrong index, rematch of an undecided match, no shoot-off due) are `state`; a tied shoot-off
+  without `closest` is `tiebreak_required` (message "Percentile and score are tied. Tick which competitor's
+  arrow was closest to the middle, then save again.").
+- Refactor: `_checked_target` extracted from `_checked_setup` (shared by both document kinds); `_not_started`
+  takes the expected format; `_format_error`. No behaviour change for round robins.
+- Tests: `tests/test_bridge_single_match.py` (56 tests: document stages, migration, happy path, validation
+  and state errors for every command, replay equals the model, rematches, exports, `call` round trip, 25
+  malformed-document cases); `tests/test_bridge.py` updated (see below); fixtures `single_match.json`
+  and `single_match_cumulative.json` added to `tests/bridge_fixtures.py` (every new command, and the
+  validation, tiebreak_required and state codes), whose normalisation also summarises the match report PDF;
+  `web/tests/bridgeFixtures.ts` mirrors that normalisation.
+- Pyodide gate: `web/scripts/pyodide-gate/scenario.py` gained a `single_match` output (a set system series with a
+  5-5 shoot-off needing closest, an updated rematch, a zero-total updated rematch giving 150, and a cumulative
+  series on advanced targets with a same rematch: rows, result lines, handicaps, chart, CSV, PDF summary).
+  Golden regenerated (`uv run web/scripts/pyodide-gate/scenario.py`): insertions only, 785 floats compared.
+
+Intended changes to existing tests and fixtures:
+- Every round robin fixture changed only by `"schema_version": 2` -> `3` and the new `"format": "round_robin"`
+  key in each document; `calculator.json` also gained the `formats` and `match` keys of `options()`.
+  Regenerated with `uv run python -m tests.bridge_fixtures`.
+- `tests/test_bridge.py`: the `_document` helper builds version 3 documents with a format; the version 1 test
+  now expects version 3 plus `format`; the "schema version 3 is not supported" case became version 4; the
+  round-trip test also drives the new commands; two tests added (version 2 migration, unknown format).
+- `tests/test_bridge_fixtures.py`: the "every scenario saves matches / exports three files" checks skip the two
+  single match scenarios (they have their own commands).
+
+Verification: `uv run python -m pytest`: 1116 passed. Bridge fixtures test included in that run. `npm run gate`:
+GATE PASSED (the gate's own module list in `run-gate.mjs` already updated in task 80). `npm test` (Vitest): 114
+passed (the two new fixtures replay through Pyodide). `npm run typecheck`, `npm run lint`, `npm run format:check`
+clean. Playwright not run (owned by the UI agent).
+
+Spec discrepancies and assumptions:
+- UISpec 5.2 lists `setup.match` with no `update_handicaps`, `n_lookback` or `start_weight`; they are omitted
+  from a single match document (updating is not offered, Assumption 73).
+- UISpec 5.4 describes `apply_match_setup` as Stage 1 only; Stage 2 reuses `apply_stage2` (it takes two rows and
+  starts the match) rather than adding a command. The UI passes `updating` = {} and any integer `seed`.
+- `new_document` keeps `format` optional (default "round_robin") so existing callers still work; the UI must
+  always pass the user's choice.
+- `record_end` takes `index` = None as "the next one" as well as the integer; a correction is only of the latest
+  set or end, and not once a shoot-off has been entered.
+- The match handicap row of the CSV puts the value in the `Score` column (task 79).
+- TypeScript types in `web/src/engine/types.ts` still say `schema_version: 1 | 2` and have no `format` or new
+  command types: the UI agent's task.

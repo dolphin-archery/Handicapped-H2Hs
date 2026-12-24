@@ -14,9 +14,9 @@ their form fields, as text or numbers, so every error message is the existing on
 display (scores, percentiles, handicaps, winners) are returned as the text the Flask templates
 showed, so the UI never formats a number itself.
 
-The event document, schema version 2 (JSON, snake_case keys)::
+The event document, schema version 3 (JSON, snake_case keys), here a round robin::
 
-    {"schema_version": 2, "id": str, "name": str, "created_at": ISO-8601, "updated_at": ISO-8601,
+    {"schema_version": 3, "format": "round_robin", "id": str, "name": str, "created_at": ISO-8601, "updated_at": ISO-8601,
      "revision": int, "status": "setup" | "running" | "complete",
      "setup": {"stage": 0 to 3 (furthest stage completed), "n_archers": int,
                "total_arrows": int, "n_pass": int, "setup_mode": "simple" | "advanced",
@@ -36,6 +36,24 @@ Schema version 2 (Feedback 8) stores a simple-setup target as an archeryutils ro
 `{"round": "portsmouth"}`. Version 1 stored a distance and a face size; a version 1 document is
 read as version 2 with its target unchanged, which version 2 still accepts, so an event set up
 before Feedback 8 computes exactly as it did (AISpec.md Assumption 60).
+
+Schema version 3 (Feedback 10) adds `format`, "round_robin" or "single_match" (AISpec.md 5.9); a
+version 1 or 2 document is read as a round robin. A single match document is::
+
+    {"schema_version": 3, "format": "single_match", "id": str, "name": str, "created_at": ISO-8601,
+     "updated_at": ISO-8601, "revision": int, "status": "setup" | "running" | "complete",
+     "setup": {"stage": 0 to 2, "setup_mode": "simple" | "advanced", "target": as above,
+               "match": None (before Stage 1) | {"system": "sets" | "cumulative",
+               "arrows_per_end": int, "set_points_to_win": int | None, "n_ends": int | None}},
+     "archers": [the two competitors, as above] (empty before Stage 2),
+     "series": [{"handicap_mode": "start" | "same" | "updated",
+                 "ends": [{"0": int, "1": int}],
+                 "shoot_off": None | {"scores": {"0": int, "1": int}, "closest": 0 | 1 | None}}]}
+
+`series` is empty before Stage 2 and then holds one entry per match (the first "start"). Stage 2
+starts the first match, so `status` is "setup" below stage 2, "complete" while the latest match is
+decided and "running" otherwise (a rematch makes it running again). Only inputs are stored: a
+rematch's handicaps are derived on replay (`rebuild_series`) from the previous match.
 """
 
 from __future__ import annotations
@@ -48,7 +66,7 @@ import random
 from dataclasses import asdict
 from datetime import datetime
 
-from . import chart_data, exports, outputs, stats
+from . import chart_data, exports, match_outputs, outputs, stats
 from .draw import draw_assignment
 from .models import (
     ADVANCED_FACE_SIZES_CM,
@@ -75,10 +93,30 @@ from .models import (
     simple_round_groups,
 )
 from .rotation import Rotation, build_schedule, build_sit_out_schedule
+from .single_match import (
+    CUMULATIVE,
+    DEFAULT_ARROWS_PER_END,
+    DEFAULT_N_ENDS,
+    DEFAULT_SET_POINTS_TO_WIN,
+    MAX_MATCH_LENGTH,
+    MIN_MATCH_LENGTH,
+    REMATCH_MODES,
+    SETS,
+    SHOOT_OFF_TIE_MESSAGE,
+    START,
+    MatchSettings,
+    MatchStateError,
+    Series,
+)
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 # The versions `validate_document` reads (and migrates to `SCHEMA_VERSION`).
-READABLE_SCHEMA_VERSIONS = (1, 2)
+READABLE_SCHEMA_VERSIONS = (1, 2, 3)
+
+# Event formats (AISpec.md 5.9). A version 1 or 2 document has none and is a round robin.
+ROUND_ROBIN = "round_robin"
+SINGLE_MATCH = "single_match"
+FORMATS = (ROUND_ROBIN, SINGLE_MATCH)
 
 # Stage 1 defaults, as the Flask app's form and `SessionState` start.
 DEFAULT_N_ARCHERS = 4
@@ -95,6 +133,9 @@ COMPLETE = "complete"
 SIMPLE = "simple"
 ADVANCED = "advanced"
 
+# Export kinds of a single match event (the others belong to a round robin).
+MATCH_EXPORT_KINDS = ("match_results_csv", "match_report_pdf")
+
 # Error codes of the envelope (UISpec.md section 5.1).
 VALIDATION = "validation"
 TIEBREAK_REQUIRED = "tiebreak_required"
@@ -107,6 +148,9 @@ STAGE2_FIRST = "Stage 2 must be completed before pairings can be drawn."
 STAGE1_BEFORE_START = "Stage 1 must be completed before the event can start."
 ALREADY_STARTED = "The event has started, so its setup can no longer be changed."
 NOT_STARTED = "The event has not started yet: confirm the pairings at Stage 3 first."
+NOT_ROUND_ROBIN = "This action is only for round robin events."
+NOT_SINGLE_MATCH = "This action is only for single match events."
+MATCH_NOT_STARTED = "The match has not started yet: enter the competitors at Stage 2 first."
 # The Flask match page's message when a save is refused for a tie.
 TIEBREAK_MESSAGE = (
     "Percentile and score are tied. Tick which archer's arrow was closest "
@@ -124,6 +168,20 @@ _SETUP_KEYS = (
     "update_handicaps",
     "n_lookback",
     "start_weight",
+)
+_MATCH_SETUP_KEYS = ("stage", "setup_mode", "target", "match")
+_MATCH_DOCUMENT_KEYS = (
+    "schema_version",
+    "format",
+    "id",
+    "name",
+    "created_at",
+    "updated_at",
+    "revision",
+    "status",
+    "setup",
+    "archers",
+    "series",
 )
 _DOCUMENT_KEYS = (
     "schema_version",
@@ -303,6 +361,49 @@ def rebuild_event(doc: dict) -> Event:
     return event
 
 
+def rebuild_series(doc: dict) -> Series:
+    """Build the `Series` a single match document describes by replaying its stored scores.
+
+    The first match uses the archers' own handicaps; each later match is started with
+    `Series.rematch` in its stored mode, so a rematch's handicaps are derived from the previous
+    match, never stored. Then each match's sets or ends and shoot-off are recorded in order.
+
+    Parameters
+    ----------
+    doc : dict
+        A valid single match document whose Stage 2 is complete.
+
+    Returns
+    -------
+    h2h.single_match.Series
+        The series with every stored score recorded.
+
+    Raises
+    ------
+    ValueError
+        If Stage 2 has not been completed, or the core rejects a stored score, a rematch or a
+        shoot-off (the core's own message; `h2h.stats.TieBreakRequired` for a tied shoot-off
+        stored without `closest`).
+    """
+    setup = doc["setup"]
+    if setup["stage"] < 2:
+        msg = "Stage 2 must be completed before the match can be built."
+        raise ValueError(msg)
+    entered = [_archer(entry) for entry in doc["archers"]]
+    shared_setup = None if setup["setup_mode"] == ADVANCED else shared_target(setup["target"])
+    series = Series(MatchSettings(**setup["match"]), entered, shared_setup)
+    for k, stored in enumerate(doc["series"]):
+        if k > 0:
+            series.rematch(stored["handicap_mode"])
+        match = series.current
+        for end in stored["ends"]:
+            match.record_end([end["0"], end["1"]])
+        shoot_off = stored["shoot_off"]
+        if shoot_off is not None:
+            match.record_shoot_off([shoot_off["scores"]["0"], shoot_off["scores"]["1"]], shoot_off["closest"])
+    return series
+
+
 # --- Validation (UISpec.md 5.4 `validate_document`, section 6 rules 7 and 9) -----------------
 
 
@@ -474,6 +575,38 @@ def _index_key(key: object, where: str) -> int:
     return int(key)
 
 
+def _checked_target(raw: object) -> dict:
+    """Validate a document's simple-setup target and return a clean copy.
+
+    Parameters
+    ----------
+    raw : object
+        The untrusted `setup.target`: `{"round": codename}` or `{"distance_key", "face_cm"}`.
+
+    Returns
+    -------
+    dict
+        The target with exactly its keys.
+
+    Raises
+    ------
+    DocumentError
+        If a field is missing or of the wrong type.
+    ValueError
+        If the round, distance or face size is not an offered option (the core's message).
+    """
+    if isinstance(raw, dict) and "round" in raw:
+        target = {"round": _text(raw["round"], "setup.target.round")}
+    else:
+        found = _fields(raw, "setup.target", ("distance_key", "face_cm"))
+        target = {
+            "distance_key": _text(found["distance_key"], "setup.target.distance_key"),
+            "face_cm": _whole(found["face_cm"], "setup.target.face_cm", 1),
+        }
+    shared_target(target)
+    return target
+
+
 def _checked_setup(raw: object) -> dict:
     """Validate a document's `setup` and return a clean copy.
 
@@ -509,15 +642,7 @@ def _checked_setup(raw: object) -> dict:
     if setup["setup_mode"] not in (SIMPLE, ADVANCED):
         msg = "setup.setup_mode must be 'simple' or 'advanced'."
         raise DocumentError(msg)
-    if isinstance(setup["target"], dict) and "round" in setup["target"]:
-        target = {"round": _text(setup["target"]["round"], "setup.target.round")}
-    else:
-        found = _fields(setup["target"], "setup.target", ("distance_key", "face_cm"))
-        target = {
-            "distance_key": _text(found["distance_key"], "setup.target.distance_key"),
-            "face_cm": _whole(found["face_cm"], "setup.target.face_cm", 1),
-        }
-    shared_target(target)
+    target = _checked_target(setup["target"])
     updating = _flag(setup["update_handicaps"], "setup.update_handicaps")
     if updating and (setup["setup_mode"] != ADVANCED or stage < 2):
         msg = "setup.update_handicaps can only be true in advanced setup once Stage 2 is complete."
@@ -685,16 +810,24 @@ def _checked_document(raw: object) -> dict:
     Raises
     ------
     DocumentError
-        If the document is not a schema version 1 or 2 document or its parts are inconsistent.
-        A version 1 document is returned as version 2 (nothing else changes).
+        If the document is not a schema version 1, 2 or 3 document or its parts are inconsistent.
+        A version 1 or 2 document is returned as version 3 with `format` "round_robin" (nothing
+        else changes).
     ValueError
         If a target is not one of the offered options (the core's message).
     """
     doc = _fields(raw, "The document", ("schema_version",))
     version = doc["schema_version"]
     if version not in READABLE_SCHEMA_VERSIONS or type(version) is not int:
-        msg = f"schema version {version!r} is not supported (this app reads versions 1 and {SCHEMA_VERSION})."
+        msg = f"schema version {version!r} is not supported (this app reads versions 1 to {SCHEMA_VERSION})."
         raise DocumentError(msg)
+    if version >= 3:
+        document_format = _fields(doc, "The document", ("format",))["format"]
+        if document_format not in FORMATS:
+            msg = f"format must be 'round_robin' or 'single_match', got {document_format!r}."
+            raise DocumentError(msg)
+        if document_format == SINGLE_MATCH:
+            return _checked_match_document(doc)
     _fields(doc, "The document", _DOCUMENT_KEYS)
     setup = _checked_setup(doc["setup"])
     if version == 1 and "round" in setup["target"]:
@@ -749,6 +882,7 @@ def _checked_document(raw: object) -> dict:
 
     return {
         "schema_version": SCHEMA_VERSION,
+        "format": ROUND_ROBIN,
         "id": _text(doc["id"], "id"),
         "name": _text(doc["name"], "name", allow_blank=True),
         "created_at": _timestamp(doc["created_at"], "created_at"),
@@ -763,6 +897,166 @@ def _checked_document(raw: object) -> dict:
     }
 
 
+def _checked_pair(raw: object, where: str) -> dict:
+    """Validate a pair of whole-number scores keyed "0" and "1" and return a clean copy.
+
+    Parameters
+    ----------
+    raw : object
+        The untrusted `{"0": int, "1": int}`.
+    where : str
+        Its name for messages.
+
+    Returns
+    -------
+    dict
+        `{"0": int, "1": int}`.
+
+    Raises
+    ------
+    DocumentError
+        If a key is missing or a value is not a whole number of at least 0.
+    """
+    found = _fields(raw, where, ("0", "1"))
+    return {key: _whole(found[key], f"{where}.{key}", 0) for key in ("0", "1")}
+
+
+def _checked_series(raw: object) -> list[dict]:
+    """Validate a single match document's `series` and return a clean copy.
+
+    Parameters
+    ----------
+    raw : object
+        The untrusted list, one entry per match.
+
+    Returns
+    -------
+    list[dict]
+        The entries with exactly their keys. The first has mode "start" and every later one
+        "same" or "updated". The scores are not yet replayed.
+
+    Raises
+    ------
+    DocumentError
+        If the list is empty or an entry is malformed.
+    """
+    if not isinstance(raw, list) or not raw:
+        msg = "series must list at least one match once Stage 2 is complete."
+        raise DocumentError(msg)
+    checked = []
+    for k, entry in enumerate(raw):
+        where = f"series[{k}]"
+        entry = _fields(entry, where, ("handicap_mode", "ends", "shoot_off"))
+        allowed = (START,) if k == 0 else REMATCH_MODES
+        if entry["handicap_mode"] not in allowed:
+            msg = f"{where}.handicap_mode must be one of {', '.join(repr(m) for m in allowed)}."
+            raise DocumentError(msg)
+        if not isinstance(entry["ends"], list):
+            msg = f"{where}.ends must be a list."
+            raise DocumentError(msg)
+        shoot_off = entry["shoot_off"]
+        if shoot_off is not None:
+            found = _fields(shoot_off, f"{where}.shoot_off", ("scores", "closest"))
+            closest = found["closest"]
+            if closest is not None and (type(closest) is not int or closest not in (0, 1)):
+                msg = f"{where}.shoot_off.closest must be 0, 1 or null."
+                raise DocumentError(msg)
+            shoot_off = {"scores": _checked_pair(found["scores"], f"{where}.shoot_off.scores"), "closest": closest}
+        checked.append(
+            {
+                "handicap_mode": entry["handicap_mode"],
+                "ends": [_checked_pair(e, f"{where}.ends[{j}]") for j, e in enumerate(entry["ends"])],
+                "shoot_off": shoot_off,
+            }
+        )
+    return checked
+
+
+def _checked_match_document(doc: dict) -> dict:
+    """Validate the structure of a schema version 3 single match document and return a clean copy.
+
+    Parameters
+    ----------
+    doc : dict
+        The decoded document, already known to be version 3 with `format` "single_match".
+
+    Returns
+    -------
+    dict
+        A new document with exactly the single match schema's keys. The stored scores are not
+        yet replayed (`validate_document` does that).
+
+    Raises
+    ------
+    DocumentError
+        If a part is missing, of the wrong type or inconsistent with the stage.
+    ValueError
+        If the target or the match settings are not valid (the core's message).
+    """
+    _fields(doc, "The document", _MATCH_DOCUMENT_KEYS)
+    found = _fields(doc["setup"], "setup", _MATCH_SETUP_KEYS)
+    stage = _whole(found["stage"], "setup.stage", 0)
+    if stage > 2:
+        msg = "setup.stage must be 0, 1 or 2 for a single match."
+        raise DocumentError(msg)
+    if found["setup_mode"] not in (SIMPLE, ADVANCED):
+        msg = "setup.setup_mode must be 'simple' or 'advanced'."
+        raise DocumentError(msg)
+    if stage == 0:
+        if found["match"] is not None:
+            msg = "setup.match must be null before Stage 1 is complete."
+            raise DocumentError(msg)
+        match = None
+    else:
+        keys = ("system", "arrows_per_end", "set_points_to_win", "n_ends")
+        values = _fields(found["match"], "setup.match", keys)
+        match = MatchSettings(*(values[key] for key in keys)).as_dict()
+    setup = {
+        "stage": stage,
+        "setup_mode": found["setup_mode"],
+        "target": _checked_target(found["target"]),
+        "match": match,
+    }
+
+    archers = doc["archers"]
+    if not isinstance(archers, list):
+        msg = "archers must be a list."
+        raise DocumentError(msg)
+    if stage < 2:
+        if archers or doc["series"] != []:
+            msg = "archers and series must be empty before Stage 2 is complete."
+            raise DocumentError(msg)
+        series = []
+    else:
+        if len(archers) != 2:
+            msg = f"archers must have 2 entries, got {len(archers)}."
+            raise DocumentError(msg)
+        advanced = setup["setup_mode"] == ADVANCED
+        archers = [_checked_archer(a, f"archers[{i}]", advanced) for i, a in enumerate(archers)]
+        series = _checked_series(doc["series"])
+
+    status = doc["status"]
+    if status not in (SETUP, RUNNING, COMPLETE):
+        msg = "status must be 'setup', 'running' or 'complete'."
+        raise DocumentError(msg)
+    if (status == SETUP) != (stage < 2):
+        msg = "status must be 'setup' before Stage 2 is complete, and not after."
+        raise DocumentError(msg)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "format": SINGLE_MATCH,
+        "id": _text(doc["id"], "id"),
+        "name": _text(doc["name"], "name", allow_blank=True),
+        "created_at": _timestamp(doc["created_at"], "created_at"),
+        "updated_at": _timestamp(doc["updated_at"], "updated_at"),
+        "revision": _whole(doc["revision"], "revision", 0),
+        "status": status,
+        "setup": setup,
+        "archers": archers,
+        "series": series,
+    }
+
+
 def validate_document(raw: object) -> dict:
     """Check an untrusted event document (stored, or from an imported backup) and clean it.
 
@@ -770,8 +1064,10 @@ def validate_document(raw: object) -> dict:
     are replayed through the core (`rebuild_event`), so a score the app would refuse, a tie
     without a closest archer, or an earlier pass left unscored is rejected with the core's own
     message, and `status` must say "complete" exactly when the event is complete (decision
-    D11). Schema migrations live here (UISpec.md section 6, rule 9): a version 1 document is
-    returned as version 2 with nothing else changed (version 2 added round targets).
+    D11; for a single match, when the latest match is decided). Schema migrations live here
+    (UISpec.md section 6, rule 9): a version 1 document is returned as version 2 with nothing else
+    changed (version 2 added round targets), and a version 1 or 2 document as version 3 with
+    `format` "round_robin" (version 3 added the event format).
 
     Parameters
     ----------
@@ -787,7 +1083,13 @@ def validate_document(raw: object) -> dict:
     """
     try:
         doc = _checked_document(raw)
-        if doc["status"] != SETUP:
+        if doc["format"] == SINGLE_MATCH:
+            if doc["status"] != SETUP:
+                series = rebuild_series(doc)
+                if (doc["status"] == COMPLETE) != series.current.is_decided:
+                    msg = "status must be 'complete' exactly when the latest match is decided."
+                    raise DocumentError(msg)
+        elif doc["status"] != SETUP:
             event = rebuild_event(doc)
             if (doc["status"] == COMPLETE) != event.is_complete:
                 msg = "status must be 'complete' exactly when every pass is scored."
@@ -927,8 +1229,9 @@ def options() -> dict:
         (`{codename: arrows in the round}`), `distance_groups` (`[{"group": "Metric" |
         "Imperial", "items": [{"value": "18m", "label": "18 m"}, ...]}]`), `face_sizes` and
         `advanced_face_sizes` (cm), `face_types` (`[{"value", "label"}]`), `bowstyles`,
-        `min_handicap`, `max_handicap`, `defaults` (Stage 1 and Stage 2 defaults) and
-        `calculator` (`{"kinds", "rounds": {kind: [{"value", "label"}]}, "defaults": {kind:
+        `min_handicap`, `max_handicap`, `defaults` (Stage 1 and Stage 2 defaults), `formats`,
+        `match` (single match: `systems`, `min_length`, `max_length` and `defaults` of the
+        match length for individuals) and `calculator` (`{"kinds", "rounds": {kind: [{"value", "label"}]}, "defaults": {kind:
         codename}}`).
     """
     return _ok(
@@ -960,6 +1263,17 @@ def options() -> dict:
                 "face_type": DEFAULT_FACE_TYPE,
                 "n_lookback": DEFAULT_N_LOOKBACK,
             },
+            "formats": [ROUND_ROBIN, SINGLE_MATCH],
+            "match": {
+                "systems": [SETS, CUMULATIVE],
+                "min_length": MIN_MATCH_LENGTH,
+                "max_length": MAX_MATCH_LENGTH,
+                "defaults": {
+                    "arrows_per_end": DEFAULT_ARROWS_PER_END,
+                    "set_points_to_win": DEFAULT_SET_POINTS_TO_WIN,
+                    "n_ends": DEFAULT_N_ENDS,
+                },
+            },
             "calculator": {
                 "kinds": [INDOOR, OUTDOOR],
                 "rounds": {
@@ -972,7 +1286,7 @@ def options() -> dict:
     )
 
 
-def new_document(event_id: str, now_iso: str) -> dict:
+def new_document(event_id: str, now_iso: str, format: str = ROUND_ROBIN) -> dict:  # noqa: A002
     """A fresh event document with the defaults (nothing submitted yet).
 
     Parameters
@@ -981,12 +1295,17 @@ def new_document(event_id: str, now_iso: str) -> dict:
         The new event's id (a UUID made by the UI).
     now_iso : str
         The creation time, ISO-8601.
+    format : str, default="round_robin"
+        "round_robin" or "single_match" (AISpec.md 5.9). The UI always passes the user's choice
+        (there is no default for the user); the default keeps earlier callers working.
 
     Returns
     -------
     dict
-        Envelope whose data is the document: status "setup", stage 0, the Stage 1 defaults,
-        revision 0, `created_at` and `updated_at` both `now_iso`.
+        Envelope whose data is the document: status "setup", stage 0, revision 0, `created_at`
+        and `updated_at` both `now_iso`; for a round robin the Stage 1 defaults, for a single
+        match `setup.match` None, an empty `archers` and `series` (see the module docstring).
+        A `validation` error for an unknown format.
     """
     if not isinstance(event_id, str) or not event_id.strip():
         return _error(VALIDATION, "An event needs a non-empty id.")
@@ -994,9 +1313,33 @@ def new_document(event_id: str, now_iso: str) -> dict:
         datetime.fromisoformat(now_iso)
     except (TypeError, ValueError):
         return _error(VALIDATION, "now_iso must be an ISO-8601 date and time.")
+    if format not in FORMATS:
+        return _error(VALIDATION, "Choose a format: round robin or single match.")
+    if format == SINGLE_MATCH:
+        return _ok(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "format": SINGLE_MATCH,
+                "id": event_id,
+                "name": DEFAULT_EVENT_NAME,
+                "created_at": now_iso,
+                "updated_at": now_iso,
+                "revision": 0,
+                "status": SETUP,
+                "setup": {
+                    "stage": 0,
+                    "setup_mode": SIMPLE,
+                    "target": {"round": DEFAULT_SIMPLE_ROUND},
+                    "match": None,
+                },
+                "archers": [],
+                "series": [],
+            }
+        )
     return _ok(
         {
             "schema_version": SCHEMA_VERSION,
+            "format": ROUND_ROBIN,
             "id": event_id,
             "name": DEFAULT_EVENT_NAME,
             "created_at": now_iso,
@@ -1048,6 +1391,8 @@ def apply_stage1(doc: dict, form: dict) -> dict:
         int, "n_passes": int}` (passes in the schedule, more than passes per archer when byes
         are sat out), or a `validation` error, or a `state` error once the event has started.
     """
+    if (refusal := _format_error(doc, ROUND_ROBIN)) is not None:
+        return refusal
     if doc["status"] != SETUP:
         return _error(STATE, ALREADY_STARTED)
     setup_mode = form.get("setup_mode", SIMPLE)
@@ -1155,6 +1500,8 @@ def stage2_info(doc: dict) -> dict:
         the round has none); both are None for a target set up before Feedback 8, a distance
         and face size on which indoor Compound archers score the reduced 10.
     """
+    if (refusal := _format_error(doc, ROUND_ROBIN)) is not None:
+        return refusal
     setup = doc["setup"]
     if setup["stage"] < 1:
         return _error(STATE, STAGE1_FIRST)
@@ -1188,7 +1535,9 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     valid, two names that are equal ignoring case and outer spaces are refused, naming both rows
     and reporting the later one (Feedback 8, AISpec.md Assumption 61). Handicap updating
     applies only in advanced setup. The draw is `h2h.draw.draw_assignment` with
-    `random.Random(seed)`.
+    `random.Random(seed)`. For a single match event (Feedback 10) there are exactly two rows, no
+    updating and no draw: `updating` and `seed` are ignored and submitting starts the first
+    match (`_start_match`).
 
     Parameters
     ----------
@@ -1206,21 +1555,22 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     Returns
     -------
     dict
-        Envelope whose data is `{"document": new document at stage 2}`, or a `validation`
-        error with `row` (0-based, None for the updating parameters) and `field`, or a `state`
-        error.
+        Envelope whose data is `{"document": new document at stage 2}` (for a single match,
+        also status "running" and one match in `series`), or a `validation` error with `row`
+        (0-based, None for the updating parameters) and `field`, or a `state` error.
     """
     if doc["status"] != SETUP:
         return _error(STATE, ALREADY_STARTED)
     if doc["setup"]["stage"] < 1:
         return _error(STATE, STAGE1_FIRST)
-    if (refusal := _seed_error(seed)) is not None:
+    single_match = doc.get("format", ROUND_ROBIN) == SINGLE_MATCH
+    if not single_match and (refusal := _seed_error(seed)) is not None:
         return refusal
     setup = doc["setup"]
     advanced = setup["setup_mode"] == ADVANCED
     rows = archers if isinstance(archers, list) else []
     entries = []
-    for i in range(setup["n_archers"]):
+    for i in range(2 if single_match else setup["n_archers"]):
         row = rows[i] if i < len(rows) and isinstance(rows[i], dict) else {}
         values = {key: _form_text(row, key) for key in ("name", "bowstyle", "handicap")}
         missing = [key for key in ("name", "handicap", "bowstyle") if not values[key]]
@@ -1259,6 +1609,9 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
 
     if (refusal := _repeated_name_error(entries)) is not None:
         return refusal
+
+    if single_match:
+        return _start_match(doc, entries)
 
     updating = updating if isinstance(updating, dict) else {}
     update = advanced and updating.get("update_handicaps") in (True, "yes")
@@ -1327,6 +1680,8 @@ def redraw(doc: dict, seed: int) -> dict:
         Envelope whose data is `{"document": new document with the new assignment}`, or a
         `state` error.
     """
+    if (refusal := _format_error(doc, ROUND_ROBIN)) is not None:
+        return refusal
     if doc["status"] != SETUP:
         return _error(STATE, ALREADY_STARTED)
     if doc["setup"]["stage"] < 2:
@@ -1355,6 +1710,8 @@ def pairings(doc: dict) -> dict:
         name | None (a bye: shoots alone)}], "sitting_out": [names]}], "started": bool}`, or a
         `state` error.
     """
+    if (refusal := _format_error(doc, ROUND_ROBIN)) is not None:
+        return refusal
     if doc["setup"]["stage"] < 2:
         return _error(STATE, STAGE2_FIRST)
     names = [doc["archers"][i]["name"] for i in doc["assignment"]]
@@ -1389,6 +1746,8 @@ def start_event(doc: dict) -> dict:
         Envelope whose data is `{"document": new document, status "running", stage 3}`, or a
         `state` error.
     """
+    if (refusal := _format_error(doc, ROUND_ROBIN)) is not None:
+        return refusal
     if doc["status"] != SETUP:
         return _error(STATE, ALREADY_STARTED)
     if doc["setup"]["stage"] < 1:
@@ -1401,20 +1760,47 @@ def start_event(doc: dict) -> dict:
     return _ok({"document": new})
 
 
-def _not_started(doc: dict) -> dict | None:
-    """Check that the event has started (Stage 3 confirmed).
+def _not_started(doc: dict, expected: str = ROUND_ROBIN) -> dict | None:
+    """Check that the event is of the expected format and has started.
 
     Parameters
     ----------
     doc : dict
         The event document.
+    expected : str, default="round_robin"
+        The format the command is for (`ROUND_ROBIN` or `SINGLE_MATCH`); started means Stage 3
+        confirmed for a round robin and Stage 2 submitted for a single match.
 
     Returns
     -------
     dict | None
-        A `state` error envelope while the status is "setup", otherwise None.
+        A `state` error envelope if the format differs or the status is "setup", otherwise None.
     """
-    return _error(STATE, NOT_STARTED) if doc["status"] == SETUP else None
+    if (refusal := _format_error(doc, expected)) is not None:
+        return refusal
+    if doc["status"] != SETUP:
+        return None
+    return _error(STATE, MATCH_NOT_STARTED if doc.get("format") == SINGLE_MATCH else NOT_STARTED)
+
+
+def _format_error(doc: dict, expected: str) -> dict | None:
+    """Check that a document is of the format a command is for.
+
+    Parameters
+    ----------
+    doc : dict
+        The event document (one without `format` is a round robin).
+    expected : str
+        `ROUND_ROBIN` or `SINGLE_MATCH`.
+
+    Returns
+    -------
+    dict | None
+        A `state` error envelope if the format differs, otherwise None.
+    """
+    if doc.get("format", ROUND_ROBIN) == expected:
+        return None
+    return _error(STATE, NOT_SINGLE_MATCH if expected == SINGLE_MATCH else NOT_ROUND_ROBIN)
 
 
 def _match_index_error(event: Event, match_index: object) -> dict | None:
@@ -1829,12 +2215,16 @@ def pair_chart(doc: dict, a: int, b: int) -> dict:
 def export(doc: dict, kind: str, now_iso: str) -> dict:
     """A file download: the leaderboard CSV, the archer results CSV or the full PDF report.
 
+    Single match events (Feedback 10) export the match results CSV and the match report PDF.
+
     Parameters
     ----------
     doc : dict
         The event document; the event must have started.
     kind : str
-        "leaderboard_csv", "archer_results_csv" or "results_pdf".
+        "leaderboard_csv", "archer_results_csv" or "results_pdf" (round robin);
+        "match_results_csv" or "match_report_pdf" (single match; file names
+        "match-results_<stamp>.csv" and "match-report_<stamp>.pdf").
     now_iso : str
         The export time from the browser, ISO-8601 in the user's local time. Its clock time is
         used as written (any UTC offset is dropped, not converted), since the exports show
@@ -1845,16 +2235,34 @@ def export(doc: dict, kind: str, now_iso: str) -> dict:
     dict
         Envelope whose data is `{"filename", "mime_type", "encoding": "utf-8" | "base64",
         "content"}` (CSV text, or the PDF bytes in base64), with the Flask app's file names
-        (e.g. "leaderboard_20261004-153012.csv"); or a `validation` or `state` error.
+        (e.g. "leaderboard_20261004-153012.csv"); or a `validation` or `state` error (a state error
+        too for an export kind of the other format).
     """
-    if (refusal := _not_started(doc)) is not None:
+    expected = SINGLE_MATCH if kind in MATCH_EXPORT_KINDS else ROUND_ROBIN
+    if (refusal := _not_started(doc, expected)) is not None:
         return refusal
     try:
         now = datetime.fromisoformat(now_iso).replace(tzinfo=None)
     except (TypeError, ValueError):
         return _error(VALIDATION, "now_iso must be an ISO-8601 date and time.")
-    event = rebuild_event(doc)
     stamp = exports.filename_stamp(now)
+    if expected == SINGLE_MATCH:
+        series = rebuild_series(doc)
+        if kind == "match_results_csv":
+            content = match_outputs.match_results_csv(series, now)
+            return _ok(
+                {"filename": f"match-results_{stamp}.csv", "mime_type": "text/csv", "encoding": "utf-8", "content": content}
+            )
+        pdf = match_outputs.match_report_pdf(series, now)
+        return _ok(
+            {
+                "filename": f"match-report_{stamp}.pdf",
+                "mime_type": "application/pdf",
+                "encoding": "base64",
+                "content": base64.b64encode(pdf).decode("ascii"),
+            }
+        )
+    event = rebuild_event(doc)
     if kind == "leaderboard_csv":
         name, mime, content = f"leaderboard_{stamp}.csv", "text/csv", exports.leaderboard_csv(event, now)
     elif kind == "archer_results_csv":
@@ -1915,6 +2323,498 @@ def calculator(kind: str, round_codename: str, compound: bool, score: object) ->
     return _ok({"handicap": rounded, "text": str(rounded)})
 
 
+# --- Single match commands (Feedback 10; UISpec.md 5.4) --------------------------------------
+
+
+def _match_number(raw: object, label: str) -> int:
+    """A match length setting from a form, as a whole number.
+
+    Parameters
+    ----------
+    raw : object
+        The text or number from the form.
+    label : str
+        What it is, for the message (for example "Arrows per set").
+
+    Returns
+    -------
+    int
+        The number (its range is checked by `MatchSettings`).
+
+    Raises
+    ------
+    ValueError
+        "<label> must be a whole number from 1 to 30, got <value>." if it is not a whole number.
+    """
+    try:
+        return int(str(raw).strip())
+    except ValueError:
+        msg = f"{label} must be a whole number from {MIN_MATCH_LENGTH} to {MAX_MATCH_LENGTH}, got {raw!r}."
+        raise ValueError(msg) from None
+
+
+def apply_match_setup(doc: dict, form: dict) -> dict:
+    """Submit Stage 1 of a single match: the scoring system, match length and target.
+
+    Parameters
+    ----------
+    doc : dict
+        A single match document that has not started (status "setup").
+    form : dict
+        `{"system": "sets" | "cumulative", "arrows_per_end", "set_points_to_win" (set system),
+        "n_ends" (cumulative)}` (text or numbers, each 1 to 30), `"setup_mode"` ("simple" or
+        "advanced"; default simple) and `"round"` (an archeryutils codename from
+        `options()["rounds"]`, simple setup). Fields of the other system are ignored. In advanced
+        setup the shared target is not read and the last simple choice is kept.
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"document": new document at stage 1}` (competitors and series
+        cleared), or a `validation` error (the first problem found, with the core's message), or a
+        `state` error for a round robin document or once the match has started.
+    """
+    if (refusal := _format_error(doc, SINGLE_MATCH)) is not None:
+        return refusal
+    if doc["status"] != SETUP:
+        return _error(STATE, ALREADY_STARTED)
+    setup_mode = form.get("setup_mode", SIMPLE)
+    try:
+        system = form.get("system")
+        if system not in (SETS, CUMULATIVE):
+            msg = "Choose a scoring system: the set system or the cumulative system."
+            raise ValueError(msg)
+        end_label = "Arrows per set" if system == SETS else "Arrows per end"
+        arrows = _match_number(form.get("arrows_per_end", ""), end_label)
+        if system == SETS:
+            settings = MatchSettings(
+                system, arrows, set_points_to_win=_match_number(form.get("set_points_to_win", ""), "Set points to win")
+            )
+        else:
+            settings = MatchSettings(system, arrows, n_ends=_match_number(form.get("n_ends", ""), "Number of ends"))
+        if setup_mode not in (SIMPLE, ADVANCED):
+            msg = f"Setup mode must be Simple or Advanced, got {setup_mode!r}."
+            raise ValueError(msg)
+        if setup_mode == ADVANCED:
+            target = dict(doc["setup"]["target"])  # keep the last simple choice
+        else:
+            codename = str(form.get("round") or "").strip()
+            if not codename:
+                msg = "Choose a round."
+                raise ValueError(msg)
+            target = {"round": RoundSetup(codename).codename}
+    except ValueError as exc:
+        return _error(VALIDATION, str(exc) or "Invalid input.")
+    new = copy.deepcopy(doc)
+    new["setup"] = {"stage": 1, "setup_mode": setup_mode, "target": target, "match": settings.as_dict()}
+    new.update(archers=[], series=[])
+    return _ok({"document": new})
+
+
+def _start_match(doc: dict, entries: list[dict]) -> dict:
+    """Submit Stage 2 of a single match: store the two competitors and start the first match.
+
+    Parameters
+    ----------
+    doc : dict
+        A single match document at stage 1 (status "setup").
+    entries : list[dict]
+        The two checked competitors, as `apply_stage2` builds them.
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"document": new document}` at stage 2, status "running", with
+        one empty match (`handicap_mode` "start") in `series`, or a `validation` error if the
+        core refuses the competitors.
+    """
+    new = copy.deepcopy(doc)
+    new["setup"]["stage"] = 2
+    new["archers"] = entries
+    new["series"] = [{"handicap_mode": START, "ends": [], "shoot_off": None}]
+    new["status"] = RUNNING
+    try:
+        rebuild_series(new)
+    except ValueError as exc:
+        return _error(VALIDATION, str(exc))
+    return _ok({"document": new})
+
+
+def _entry_of(match, mode: str) -> dict:
+    """The document `series` entry for a match.
+
+    Parameters
+    ----------
+    match : h2h.single_match.SingleMatch
+        The match.
+    mode : str
+        Its `handicap_mode`.
+
+    Returns
+    -------
+    dict
+        `{"handicap_mode", "ends": [{"0", "1"}], "shoot_off": None | {"scores", "closest"}}`.
+    """
+    shoot_off = None
+    if match.shoot_off is not None:
+        scores = match.shoot_off.scores
+        shoot_off = {"scores": {"0": scores[0], "1": scores[1]}, "closest": match.shoot_off.closest}
+    return {
+        "handicap_mode": mode,
+        "ends": [{"0": a, "1": b} for a, b in match.ends],
+        "shoot_off": shoot_off,
+    }
+
+
+def _tally_view(series: Series) -> dict:
+    """The series tally: `{"wins": [int, int], "text": "Ann 2 - 1 Ben"}`."""
+    return {"wins": list(series.tally()), "text": match_outputs.tally_text(series)}
+
+
+def _rematch_view(series: Series) -> dict:
+    """What a rematch would do, for the page after a match.
+
+    Parameters
+    ----------
+    series : h2h.single_match.Series
+        The series.
+
+    Returns
+    -------
+    dict
+        `{"available": bool (the latest match is decided), "modes": ["same", "updated"] or [],
+        "handicaps": {"same": [text, text], "updated": [text, text]} or None}`: the handicaps
+        each mode would give, as shown (`handicap_used_text`). "updated" is offered to
+        individuals only (all that exist so far).
+    """
+    match = series.current
+    if not match.is_decided:
+        return {"available": False, "modes": [], "handicaps": None}
+    return {
+        "available": True,
+        "modes": list(REMATCH_MODES),
+        "handicaps": {
+            "same": [match_outputs.handicap_used_text(h) for h in match.handicaps],
+            "updated": [match_outputs.handicap_used_text(h) for h in match.updated_handicaps()],
+        },
+    }
+
+
+def _single_match_view(series: Series, match_index: int) -> dict:
+    """One match of the series, as the match page and the series results show it.
+
+    Parameters
+    ----------
+    series : h2h.single_match.Series
+        The rebuilt series.
+    match_index : int
+        0-based index into `series.matches`.
+
+    Returns
+    -------
+    dict
+        `match_index`, `match_number`, `n_matches`, `is_current` (the latest, the only one that
+        can be changed), `handicap_mode`, `settings` (`system`, `arrows_per_end`,
+        `set_points_to_win`, `n_ends`), `end_name` ("Set" or "End"), `competitors` (per
+        competitor: `position`, `name`, `handicap` as shown, `max_end_score`, `max_shoot_off_score`),
+        `rows` (`h2h.match_outputs.MatchRow` fields as text: `number`, `label`, `scores`,
+        `percentiles`, `running` (set points or running totals), `points`, `winner`,
+        `decided_by`), `set_points` ([int, int] in the set system, else None), `next_entry`
+        (`{"index", "label"}` of the set or end to enter next, or None), `correctable_index` (the
+        index of the latest set or end, which can be corrected, or None), `shoot_off_due`,
+        `shoot_off` (`ShootOffRow` fields, or None), `shoot_off_correctable`, `decided`,
+        `winner` (0, 1 or None), `decided_by` ("sets", "total percentile", "total score" or
+        "shoot-off"), `result_line` and `match_handicaps` (text, "-" for none).
+    """
+    match = series.matches[match_index]
+    state = match.state()
+    latest = match_index == len(series.matches) - 1
+    count = len(match.ends)
+    shoot_off = match_outputs.shoot_off_row(match)
+    settings = series.settings
+    return {
+        "match_index": match_index,
+        "match_number": match_index + 1,
+        "n_matches": len(series.matches),
+        "is_current": latest,
+        "handicap_mode": series.modes[match_index],
+        "settings": settings.as_dict(),
+        "end_name": settings.end_name,
+        "competitors": [
+            {
+                "position": i,
+                "name": match.archers[i].name,
+                "handicap": match_outputs.handicap_used_text(match.handicaps[i]),
+                "max_end_score": match.max_end_score(i),
+                "max_shoot_off_score": match.max_arrow(i),
+            }
+            for i in (0, 1)
+        ],
+        "rows": [asdict(row) for row in match_outputs.match_rows(match)],
+        "set_points": None if state.points is None else list(state.points),
+        "next_entry": (
+            {"index": count, "label": f"{settings.end_name} {count + 1}"}
+            if latest and not state.ends_complete
+            else None
+        ),
+        "correctable_index": count - 1 if latest and count and match.shoot_off is None else None,
+        "shoot_off_due": state.shoot_off_due,
+        "shoot_off": None if shoot_off is None else asdict(shoot_off),
+        "shoot_off_correctable": latest and shoot_off is not None,
+        "decided": state.winner is not None,
+        "winner": state.winner,
+        "decided_by": state.decided_by,
+        "result_line": match_outputs.result_line(match),
+        "match_handicaps": match_outputs.match_handicap_texts(match),
+    }
+
+
+def _current_view(series: Series) -> dict:
+    """The data the match page needs: the latest match, the series tally and the rematch choice.
+
+    Parameters
+    ----------
+    series : h2h.single_match.Series
+        The rebuilt series.
+
+    Returns
+    -------
+    dict
+        `{"match": _single_match_view of the latest match, "tally": _tally_view, "rematch":
+        _rematch_view}`.
+    """
+    return {
+        "match": _single_match_view(series, len(series.matches) - 1),
+        "tally": _tally_view(series),
+        "rematch": _rematch_view(series),
+    }
+
+
+def single_match(doc: dict) -> dict:
+    """The current match of a single match event, as the match page shows it.
+
+    Parameters
+    ----------
+    doc : dict
+        A single match document that has started (Stage 2 submitted).
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"match": see _single_match_view, "tally": {"wins", "text"},
+        "rematch": {"available", "modes", "handicaps"}}`, or a `state` error.
+    """
+    if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
+        return refusal
+    return _ok(_current_view(rebuild_series(doc)))
+
+
+def _score_pair(series: Series, scores: object, what: str) -> list[float]:
+    """Read a pair of scores from a command's payload.
+
+    Parameters
+    ----------
+    series : h2h.single_match.Series
+        The series (for the competitors' names).
+    scores : object
+        `{"0": score, "1": score}` (text or numbers).
+    what : str
+        "score" or "shoot-off score", for the message.
+
+    Returns
+    -------
+    list[float]
+        The two scores in competitor order.
+
+    Raises
+    ------
+    ValueError
+        "<name>'s score must be a number." if one is missing or not a number.
+    """
+    scores = scores if isinstance(scores, dict) else {}
+    values = []
+    for i in (0, 1):
+        try:
+            values.append(float(str(scores.get(str(i), ""))))
+        except ValueError:
+            msg = f"{series.archers[i].name}'s {what} must be a number."
+            raise ValueError(msg) from None
+    return values
+
+
+def _saved(doc: dict, series: Series) -> dict:
+    """A copy of the document with the latest match's scores and the status brought up to date.
+
+    Parameters
+    ----------
+    doc : dict
+        The document the command received.
+    series : h2h.single_match.Series
+        The series after the command changed it.
+
+    Returns
+    -------
+    dict
+        The new document: its last `series` entry is rewritten from the model and `status` is
+        "complete" while the latest match is decided, else "running".
+    """
+    new = copy.deepcopy(doc)
+    new["series"][-1] = _entry_of(series.current, series.modes[-1])
+    new["status"] = COMPLETE if series.current.is_decided else RUNNING
+    return new
+
+
+def record_end(doc: dict, index: int | None, scores: dict) -> dict:
+    """Enter the next set or end of the current match, or correct the latest one.
+
+    Parameters
+    ----------
+    doc : dict
+        A started single match document.
+    index : int | None
+        0-based index of the set or end: the next one (`next_entry["index"]`), or the latest
+        entered (`correctable_index`) to correct it. None means the next one.
+    scores : dict
+        `{"0": score, "1": score}` (competitor position -> text or number), each 0 to that
+        competitor's `max_end_score`.
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"document": new document, "match", "tally", "rematch"}` (see
+        `single_match`); or a `validation` error (a score that is not a whole number in range, a
+        bad index); or a `state` error (the match is decided, a shoot-off is due or entered, or
+        `index` is not the next or the latest). Nothing is changed when it is refused.
+    """
+    if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
+        return refusal
+    series = rebuild_series(doc)
+    try:
+        series.current.record_end(_score_pair(series, scores, "score"), index)
+    except MatchStateError as exc:
+        return _error(STATE, str(exc))
+    except ValueError as exc:
+        return _error(VALIDATION, str(exc))
+    return _ok({"document": _saved(doc, series), **_current_view(series)})
+
+
+def record_shoot_off(doc: dict, scores: dict, closest: int | None = None) -> dict:
+    """Enter (or correct) the shoot-off of the current match.
+
+    Parameters
+    ----------
+    doc : dict
+        A started single match document whose latest match needs a shoot-off.
+    scores : dict
+        `{"0": score, "1": score}`, each 0 to that competitor's `max_shoot_off_score`.
+    closest : int | None, default=None
+        The position (0 or 1) of the competitor whose arrow was closest to the middle; used, and
+        stored, only when the percentile and score are both tied.
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"document", "match", "tally", "rematch"}`; or a
+        `tiebreak_required` error (percentile and score tie and `closest` is None); or a
+        `validation` error; or a `state` error (no shoot-off is due).
+    """
+    if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
+        return refusal
+    series = rebuild_series(doc)
+    try:
+        series.current.record_shoot_off(_score_pair(series, scores, "shoot-off score"), closest)
+    except stats.TieBreakRequired:
+        return _error(TIEBREAK_REQUIRED, SHOOT_OFF_TIE_MESSAGE)
+    except MatchStateError as exc:
+        return _error(STATE, str(exc))
+    except ValueError as exc:
+        return _error(VALIDATION, str(exc))
+    return _ok({"document": _saved(doc, series), **_current_view(series)})
+
+
+def rematch(doc: dict, mode: str) -> dict:
+    """Start a rematch once the latest match is decided.
+
+    Parameters
+    ----------
+    doc : dict
+        A started single match document.
+    mode : str
+        "same" (each archer keeps the handicap used in the match just finished) or "updated"
+        (each archer's match handicap of that match, to 1 decimal place, 0 to 150).
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"document": new document with one more match, status
+        "running", "match", "tally", "rematch"}`; or a `validation` error for an unknown mode; or
+        a `state` error if the latest match is not decided.
+    """
+    if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
+        return refusal
+    series = rebuild_series(doc)
+    try:
+        series.rematch(mode)
+    except MatchStateError as exc:
+        return _error(STATE, str(exc))
+    except ValueError as exc:
+        return _error(VALIDATION, str(exc))
+    new = copy.deepcopy(doc)
+    new["series"].append(_entry_of(series.current, mode))
+    new["status"] = RUNNING
+    return _ok({"document": new, **_current_view(series)})
+
+
+def series_results(doc: dict) -> dict:
+    """The series tally and every match with its handicaps, result and table.
+
+    Parameters
+    ----------
+    doc : dict
+        A started single match document.
+
+    Returns
+    -------
+    dict
+        Envelope whose data is `{"tally": {"wins", "text"}, "matches": [_single_match_view of
+        each match, oldest first]}`, or a `state` error.
+    """
+    if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
+        return refusal
+    series = rebuild_series(doc)
+    return _ok(
+        {
+            "tally": _tally_view(series),
+            "matches": [_single_match_view(series, k) for k in range(len(series.matches))],
+        }
+    )
+
+
+def match_chart(doc: dict, match_index: int) -> dict:
+    """The distribution chart payload of one match (`chart_data.build_match_chart_data`).
+
+    Parameters
+    ----------
+    doc : dict
+        A started single match document.
+    match_index : int
+        0-based index of the match in the series.
+
+    Returns
+    -------
+    dict
+        Envelope whose data is the chart payload, or a `validation` error for a bad index, or a
+        `state` error.
+    """
+    if (refusal := _not_started(doc, SINGLE_MATCH)) is not None:
+        return refusal
+    series = rebuild_series(doc)
+    count = len(series.matches)
+    if type(match_index) is not int or not 0 <= match_index < count:
+        return _error(VALIDATION, f"The series has matches 0 to {count - 1}, not {match_index!r}.")
+    return _ok(chart_data.build_match_chart_data(series.matches[match_index]))
+
+
 _COMMANDS = {
     "options": options,
     "new_document": new_document,
@@ -1934,6 +2834,13 @@ _COMMANDS = {
     "export": export,
     "calculator": calculator,
     "validate_document": validate_document,
+    "apply_match_setup": apply_match_setup,
+    "single_match": single_match,
+    "record_end": record_end,
+    "record_shoot_off": record_shoot_off,
+    "rematch": rematch,
+    "series_results": series_results,
+    "match_chart": match_chart,
 }
 
 

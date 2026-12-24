@@ -13,7 +13,8 @@
    "result": {
     "ok": true,
     "data": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -45,7 +46,8 @@
    "command": "apply_stage1",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -84,7 +86,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -119,7 +122,8 @@
    "command": "stage2_info",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -167,7 +171,8 @@
    "command": "apply_stage2",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -229,7 +234,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -299,7 +305,8 @@
    "command": "redraw",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -368,7 +375,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -438,7 +446,8 @@
    "command": "pairings",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -551,7 +560,8 @@
    "command": "start_event",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -619,7 +629,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -689,7 +700,8 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -810,7 +822,8 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -912,7 +925,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -986,7 +1000,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1112,7 +1127,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1196,7 +1212,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1329,7 +1346,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1419,7 +1437,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1544,7 +1563,8 @@
    "command": "advance",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1635,7 +1655,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1728,7 +1749,8 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1872,7 +1894,8 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1997,7 +2020,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2094,7 +2118,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2242,7 +2267,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2348,7 +2374,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2503,7 +2530,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2615,7 +2643,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 3,
+      "format": "round_robin",
       "id": "fixture-byes_shot",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2762,7 +2791,8 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2928,7 +2958,8 @@
    "command": "results",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3247,7 +3278,8 @@
    "command": "archer_results",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3526,7 +3558,8 @@
    "command": "pair_chart",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3900,7 +3933,8 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4025,7 +4059,8 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4150,7 +4185,8 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 3,
+     "format": "round_robin",
      "id": "fixture-byes_shot",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",

@@ -672,6 +672,23 @@
       "face_type": "10_zone",
       "n_lookback": 4
      },
+     "formats": [
+      "round_robin",
+      "single_match"
+     ],
+     "match": {
+      "systems": [
+       "sets",
+       "cumulative"
+      ],
+      "min_length": 1,
+      "max_length": 30,
+      "defaults": {
+       "arrows_per_end": 3,
+       "set_points_to_win": 6,
+       "n_ends": 5
+      }
+     },
      "calculator": {
       "kinds": [
        "indoor",

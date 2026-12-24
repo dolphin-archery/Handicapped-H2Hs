@@ -6,7 +6,9 @@ The same file runs natively and inside Pyodide. Run natively from the repository
 `compare_json`. It drives the existing modules directly (no bridge exists yet): two scripted
 4-archer events (simple setup with a tie-break, a zero score and a corrected score; advanced
 setup with per-archer targets and handicap updating), the leaderboard and archer results, both
-CSV exports, the PDF export, a pair chart payload and the handicap calculator.
+CSV exports, the PDF export, a pair chart payload and the handicap calculator. Feedback 10 adds two
+single match series (a set system match with a shoot-off and rematches, and a cumulative one on
+advanced targets) with their rows, result lines, exports and chart payloads.
 """
 
 from __future__ import annotations
@@ -28,9 +30,10 @@ try:
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # native run from the repo
 
-from h2h import chart_data, exports, models, outputs, stats
-from h2h.models import Archer, Bowstyle, Event, TargetSetup
+from h2h import chart_data, exports, match_outputs, models, outputs, stats
+from h2h.models import Archer, Bowstyle, Event, RoundSetup, TargetSetup
 from h2h.rotation import build_schedule
+from h2h.single_match import CUMULATIVE, SAME, SETS, UPDATED, MatchSettings, Series
 
 # A fixed export time, so the CSVs and the PDF text are the same on every run.
 EXPORT_TIME = datetime(2026, 10, 4, 15, 30, 12)
@@ -181,6 +184,77 @@ def _run_event(event: Event, passes: list, chart_pair: tuple[int, int]) -> dict:
     return found
 
 
+def _match_snapshot(series: Series) -> dict:
+    """Everything a single match series shows, for the gate.
+
+    Parameters
+    ----------
+    series : h2h.single_match.Series
+        A scripted series.
+
+    Returns
+    -------
+    dict
+        Per match: handicaps used, rows, shoot-off, result line, match handicaps and the chart
+        payload; the tally text; both exports (the PDF as a summary).
+    """
+    return {
+        "tally": match_outputs.tally_text(series),
+        "matches": [
+            {
+                "handicaps": list(match.handicaps),
+                "state": match.state()._asdict(),
+                "rows": [asdict(row) for row in match_outputs.match_rows(match)],
+                "shoot_off": None if match.shoot_off is None else asdict(match_outputs.shoot_off_row(match)),
+                "result_line": match_outputs.result_line(match),
+                "match_handicaps": match_outputs.match_handicap_texts(match),
+                "updated_handicaps": list(match.updated_handicaps()),
+                "chart": chart_data.build_match_chart_data(match),
+            }
+            for match in series.matches
+        ],
+        "csv": match_outputs.match_results_csv(series, EXPORT_TIME),
+        "pdf": _pdf_summary(match_outputs.match_report_pdf(series, EXPORT_TIME)),
+    }
+
+
+def _run_single_matches() -> dict:
+    """Script a set system series (5-5 and a shoot-off, an updated and a same rematch) and a cumulative one.
+
+    Returns
+    -------
+    dict
+        `{"sets": _match_snapshot, "cumulative": _match_snapshot, "tie_break_message": str}`.
+    """
+    pair = [Archer("Ann", 35.0, Bowstyle.RECURVE), Archer("Ben", 35.0, Bowstyle.RECURVE)]
+    sets = Series(MatchSettings(SETS, 3, set_points_to_win=6), pair, RoundSetup("portsmouth"))
+    for scores in ([28, 26], [26, 28], [27, 27], [27, 27], [27, 27]):
+        sets.current.record_end(scores)
+    found = {}
+    try:
+        sets.current.record_shoot_off([9, 9])
+    except stats.TieBreakRequired as error:
+        found["tie_break_message"] = str(error)
+    else:
+        raise AssertionError("The scripted shoot-off tie did not require a tie-break.")
+    sets.current.record_shoot_off([9, 9], closest=1)
+    sets.rematch(UPDATED)
+    for scores in ([28, 0], [28, 0], [28, 0]):
+        sets.current.record_end(scores)
+    sets.rematch(UPDATED)  # Ben shot nothing: his handicap is 150
+    sets.current.record_end([12, 30])
+
+    advanced = [
+        Archer("Ann", 40.0, Bowstyle.RECURVE, TargetSetup.parse_advanced("70m", 122, "10_zone")),
+        Archer("Ben", 25.0, Bowstyle.COMPOUND, TargetSetup.parse_advanced("50m", 80, "5_zone")),
+    ]
+    cumulative = Series(MatchSettings(CUMULATIVE, 3, n_ends=2), advanced, None)
+    cumulative.current.record_end([24, 20])
+    cumulative.current.record_end([25, 22])
+    cumulative.rematch(SAME)
+    return {"sets": _match_snapshot(sets), "cumulative": _match_snapshot(cumulative), **found}
+
+
 def run_scenario() -> dict:
     """Run both scripted events and the calculator cases.
 
@@ -188,7 +262,7 @@ def run_scenario() -> dict:
     -------
     dict
         `{"environment": versions (not compared), "outputs": {"simple": ..., "advanced": ...,
-        "calculator": ...}}`.
+        "calculator": ..., "single_match": ...}}`.
     """
     simple = Event(
         [
@@ -236,6 +310,7 @@ def run_scenario() -> dict:
             "simple": _run_event(simple, SIMPLE_PASSES, (0, 3)),
             "advanced": _run_event(advanced, ADVANCED_PASSES, (1, 2)),
             "calculator": calculator,
+            "single_match": _run_single_matches(),
         },
     }
 

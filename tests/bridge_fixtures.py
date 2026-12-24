@@ -8,7 +8,7 @@ compares them with the committed files in `tests/fixtures/bridge/`; the Pyodide 
 their results with these.
 
 One normalisation applies to results, wherever they are compared: a successful `export` of kind
-`results_pdf` has its `content` (base64 PDF bytes, which carry fpdf2's creation time and depend
+`results_pdf` or `match_report_pdf` has its `content` (base64 PDF bytes, which carry fpdf2's creation time and depend
 on the zlib build) replaced by `pdf_summary` of those bytes: `{"header", "pages", "text"}`,
 where `text` lists every string the PDF draws with `Tj`, in order.
 
@@ -32,6 +32,8 @@ SEED = 4  # the fixed draw seed; a redraw uses SEED + 1
 _STREAM = re.compile(rb"stream\r?\n(.*?)\r?\nendstream", re.DOTALL)
 _SHOWN_TEXT = re.compile(rb"\(((?:\\.|[^\\)])*)\)\s*Tj")
 _ESCAPE = re.compile(rb"\\([()\\r])")
+
+PDF_KINDS = ("results_pdf", "match_report_pdf")  # the exports whose `content` is summarised
 
 NO_UPDATING = {"update_handicaps": False}
 SIMPLE_ROWS = [
@@ -113,7 +115,7 @@ def normalise_result(command: str, payload: dict, result: dict) -> dict:
         `result`, with a PDF export's `content` replaced by its `pdf_summary`; otherwise
         unchanged.
     """
-    if command == "export" and payload.get("kind") == "results_pdf" and result["ok"]:
+    if command == "export" and payload.get("kind") in PDF_KINDS and result["ok"]:
         data = dict(result["data"])
         data["content"] = pdf_summary(base64.b64decode(data["content"]))
         return {**result, "data": data}
@@ -360,6 +362,97 @@ def calculator(rec: _Recorder) -> None:
     rec("calculator", kind="indoor", round_codename="portsmouth", compound=False, score="abc")
 
 
+MATCH_ROWS = [{"name": "Ann", "bowstyle": "Recurve", "handicap": "35"}, {"name": "Ben", "bowstyle": "Recurve", "handicap": "35"}]
+MATCH_SETS_FORM = {"system": "sets", "arrows_per_end": "3", "set_points_to_win": "6", "setup_mode": "simple",
+                   "round": "portsmouth"}
+FIVE_FIVE = [("28", "26"), ("26", "28"), ("27", "27"), ("27", "27"), ("27", "27")]  # sets: A, B, then three draws
+
+
+def _pair(a: object, b: object) -> dict:
+    """A single match score payload: competitor position -> score."""
+    return {"0": a, "1": b}
+
+
+def _match_outputs(rec: _Recorder, doc: dict, matches: int) -> None:
+    """Record the single match views, charts, validation and both exports.
+
+    Parameters
+    ----------
+    rec : _Recorder
+        The recorder.
+    doc : dict
+        A started single match document.
+    matches : int
+        How many matches the series holds (a chart is recorded for each).
+    """
+    rec("single_match", doc=doc)
+    rec("series_results", doc=doc)
+    for k in range(matches):
+        rec("match_chart", doc=doc, match_index=k)
+    rec("match_chart", doc=doc, match_index=matches)  # refused: no such match
+    rec("validate_document", raw=doc)
+    for kind in ("match_results_csv", "match_report_pdf"):
+        rec("export", doc=doc, kind=kind, now_iso=NOW)
+
+
+def single_match(rec: _Recorder) -> None:
+    """Set system: refusals, 5-5 and a tied shoot-off needing closest, a correction, an updated rematch (with a
+    zero total giving 150) and a same-handicap rematch."""
+    doc = rec("new_document", event_id="fixture-single_match", now_iso=NOW, format="single_match")["data"]
+    rec("options")
+    rec("new_document", event_id="fixture-bad", now_iso=NOW, format="ladder")  # refused: unknown format
+    rec("single_match", doc=doc)  # refused: not started
+    rec("apply_stage1", doc=doc, form=_simple_form())  # refused: round robin command
+    rec("apply_match_setup", doc=doc, form={**MATCH_SETS_FORM, "system": None})  # refused: no system
+    rec("apply_match_setup", doc=doc, form={**MATCH_SETS_FORM, "arrows_per_end": "31"})  # refused: over 30
+    doc = rec("apply_match_setup", doc=doc, form=MATCH_SETS_FORM)["data"]["document"]
+    bad_rows = [dict(row) for row in MATCH_ROWS]
+    bad_rows[1]["handicap"] = "151"
+    rec("apply_stage2", doc=doc, archers=bad_rows, updating=NO_UPDATING, seed=SEED)  # refused: row 2
+    doc = rec("apply_stage2", doc=doc, archers=MATCH_ROWS, updating=NO_UPDATING, seed=SEED)["data"]["document"]
+    rec("record_end", doc=doc, index=None, scores=_pair("31", "20"))  # refused: over the maximum
+    rec("record_end", doc=doc, index=1, scores=_pair("20", "20"))  # refused: not the next set
+    for scores in FIVE_FIVE:
+        doc = rec("record_end", doc=doc, index=None, scores=_pair(*scores))["data"]["document"]
+    doc = rec("record_end", doc=doc, index=4, scores=_pair("27", "27"))["data"]["document"]  # a correction, unchanged
+    rec("record_end", doc=doc, index=None, scores=_pair("20", "20"))  # refused: a shoot-off is due
+    rec("rematch", doc=doc, mode="same")  # refused: not decided
+    rec("record_shoot_off", doc=doc, scores=_pair("9", "9"), closest=None)  # refused: tiebreak_required
+    rec("record_shoot_off", doc=doc, scores=_pair("11", "9"), closest=None)  # refused: over the maximum
+    doc = rec("record_shoot_off", doc=doc, scores=_pair("9", "9"), closest=1)["data"]["document"]
+    doc = rec("record_shoot_off", doc=doc, scores=_pair("10", "9"), closest=None)["data"]["document"]  # corrected
+    rec("rematch", doc=doc, mode="fresh")  # refused: unknown mode
+    doc = rec("rematch", doc=doc, mode="updated")["data"]["document"]
+    for scores in (("28", "0"), ("28", "0"), ("28", "0")):
+        doc = rec("record_end", doc=doc, index=None, scores=_pair(*scores))["data"]["document"]
+    rec("record_end", doc=doc, index=None, scores=_pair("20", "20"))  # refused: the match is decided
+    doc = rec("rematch", doc=doc, mode="updated")["data"]["document"]  # Ben's total was 0: handicap 150
+    doc = rec("record_end", doc=doc, index=None, scores=_pair("12", "30"))["data"]["document"]
+    doc = rec("record_end", doc=doc, index=0, scores=_pair("30", "12"))["data"]["document"]  # corrected
+    _match_outputs(rec, doc, 3)
+
+
+def single_match_cumulative(rec: _Recorder) -> None:
+    """Cumulative system with advanced targets: running totals, a win on total percentile, equal totals leading to
+    a shoot-off, a same-handicap rematch, and an export."""
+    form = {"system": "cumulative", "arrows_per_end": "3", "n_ends": "2", "setup_mode": "advanced"}
+    rows = [
+        {"name": "Ann", "bowstyle": "Recurve", "handicap": "40", "distance": "70m", "face_cm": "122",
+         "face_type": "10_zone"},
+        {"name": "Ben", "bowstyle": "Compound", "handicap": "25", "distance": "50m", "face_cm": "80",
+         "face_type": "5_zone"},
+    ]
+    doc = rec("new_document", event_id="fixture-single_match_cumulative", now_iso=NOW, format="single_match")["data"]
+    doc = rec("apply_match_setup", doc=doc, form=form)["data"]["document"]
+    doc = rec("apply_stage2", doc=doc, archers=rows, updating=NO_UPDATING, seed=SEED)["data"]["document"]
+    doc = rec("record_end", doc=doc, index=None, scores=_pair("24", "20"))["data"]["document"]
+    rec("record_end", doc=doc, index=None, scores=_pair("24", "28"))  # refused: Ben's maximum is 27
+    doc = rec("record_end", doc=doc, index=None, scores=_pair("25", "22"))["data"]["document"]
+    rec("record_end", doc=doc, index=None, scores=_pair("20", "20"))  # refused: all ends entered
+    doc = rec("rematch", doc=doc, mode="same")["data"]["document"]
+    _match_outputs(rec, doc, 2)
+
+
 SCENARIOS = {
     "simple": simple,
     "advanced": advanced,
@@ -369,6 +462,8 @@ SCENARIOS = {
     "tie_break": tie_break,
     "complete_event": complete_event,
     "calculator": calculator,
+    "single_match": single_match,
+    "single_match_cumulative": single_match_cumulative,
 }
 
 
