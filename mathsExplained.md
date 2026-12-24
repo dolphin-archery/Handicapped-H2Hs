@@ -549,6 +549,57 @@ For example, with $H_0=40$, $w=5$, $n_{\text{lookback}}=4$, and four earlier
 passes whose combined score implies $H_{\text{recent}}=32$:
 $H=(5\times40+4\times32)/9=36.4$.
 
+### 7.7 Single matches (Feedback 10)
+
+A single match is between exactly two competitors, and is decided with the same
+percentile idea applied to a shorter or a longer stretch of arrows. Each
+competitor keeps their own handicap and target, so each has their own
+distributions; none depends on the opponent.
+
+**Distributions.** Let $n_e$ be the number of arrows in one set or end (3 by
+default). The score of a set is the total of $n_e$ arrows, whose distribution
+$F$ is the pass distribution of section 6 with $n=n_e$. A cumulative match of
+$M$ ends has the total of $M\,n_e$ arrows, again section 6 with
+$n=M\,n_e$. A shoot-off is one arrow, section 5.
+
+**Set system.** For each set, competitor $A$ shot $x_A$ and $B$ shot $x_B$, and
+each is turned into a percentile in their own set distribution,
+$\mathrm{pct}_A(x_A)=P(T_{n_e}\le x_A)$ for $A$'s handicap and likewise for $B$.
+The higher percentile wins the set and earns 2 set points; if the percentiles
+are equal, the higher set score wins; if the scores are equal too, the set is
+drawn and each earns 1 set point. Every set therefore hands out exactly 2 set
+points. The first competitor to reach $N$ set points (6 by default) wins the
+match. If both reach $N-1$ (5-5 with 6 to win), a shoot-off decides it.
+
+For example, on WA 18 m with 3-arrow sets, $A$ (handicap 30, mean 27.7) shoots
+27 and $B$ (handicap 50, mean 23.4) shoots 25. $A$'s percentile is 40.8% and
+$B$'s 77.4%, so $B$ wins the set with the lower raw score: 25 is a good set for
+a handicap 50 archer, and 27 is only an ordinary one for a handicap 30 archer
+(the figures are those of the "How it works" page, `scripts/maths_figures.py`).
+
+**Cumulative system.** After each end the running total is shown with its
+percentile in the distribution of the arrows shot so far, for information only.
+After the last end, each competitor's total is turned into a percentile in the
+distribution of the whole match's $M\,n_e$ arrows; the higher percentile wins.
+If the percentiles are equal the higher total wins, and if the totals are equal
+too a shoot-off decides the match.
+
+**Shoot-off.** Each competitor shoots one arrow and the percentile of its score
+in their one-arrow distribution decides: the higher percentile, then the higher
+score, then the arrow closest to the middle (recorded by the scorer, as in
+section 7.4). A shoot-off therefore always has a winner. Its arrows are not
+part of any set, end, or match handicap.
+
+**Match handicap and rematches.** For individuals, the *match handicap* is the
+equivalent handicap (section 8) of the total of all the set or end arrows the
+competitor shot in the match, on their own target, to one decimal place (shown
+as "-" for a total of 0, which counts as 150 in a rematch). A rematch can keep
+the handicaps of the match just finished, or use each archer's match handicap
+instead. Unlike the moving average of section
+7.6 it uses only the match before, with no weighting by the starting handicap.
+Team scores do not give each archer's own score, so teams have no match
+handicap and always rematch with the same handicaps.
+
 ---
 
 ## 8. Going backwards: score to handicap

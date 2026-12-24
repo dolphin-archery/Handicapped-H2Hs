@@ -69,3 +69,18 @@ def test_figures_match_the_engine_and_the_worked_example() -> None:
     for group in data["target"]["groups"]:
         assert len(group["arrows"]) == 36
     assert [g["sigma_r_cm"] for g in data["target"]["groups"]] == [3.316105, 6.598348]
+
+
+def test_set_figure_matches_the_engine_and_the_page_text() -> None:
+    """The single match figure: a set of 3 arrows, the higher score losing on percentile."""
+    data = _load_script().build_figures()["set"]
+    low, high = data["archers"]
+    assert (data["arrows"], data["max_score"]) == (3, 30)
+    assert (low["handicap"], low["score"], low["percentile_text"]) == (30, 27, "40.8%")
+    assert (high["handicap"], high["score"], high["percentile_text"]) == (50, 25, "77.4%")
+    assert (low["mean_text"], high["mean_text"]) == ("27.7", "23.4")
+    # The archer with the lower raw score has the higher percentile and wins the set.
+    assert (data["winner"], data["winner_decided_by"]) == (1, "percentile")
+    for archer in data["archers"]:
+        assert math.isclose(sum(p["y"] for p in archer["points"]), 1.0, abs_tol=1e-3)
+        assert archer["shaded"][-1]["x"] == archer["score"]

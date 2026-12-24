@@ -45,4 +45,9 @@ export const SYMBOLS: [string, string][] = [
   [t`m`, "Number of recent passes actually used: the smaller of L and j."],
   [t`E`, "Expected score of a whole round, as a function of the handicap."],
   [t`G`, "The score of a whole round that we want the handicap for."],
+  [t`n_e`, "Number of arrows in one set or end of a single match."],
+  [t`M`, "Number of ends in a cumulative match."],
+  [t`N`, "Set points needed to win a match in the set system."],
+  [t`W`, "Set points a competitor has so far (W_A for A, W_B for B)."],
+  [t`x_A`, "The set score A shot (x_B for B)."],
 ];

@@ -1,9 +1,13 @@
 import { Anchor, List, Table, Text, Title } from "@mantine/core";
 import type { ReactNode } from "react";
+import data from "./figures.json";
 import { SYMBOLS } from "./symbols";
 import { Tex } from "./Tex";
 
 const t = String.raw;
+
+const setFigure = data.set;
+const [lowSet, highSet] = setFigure.archers;
 
 /**
  * Inline equation.
@@ -510,8 +514,80 @@ export function FullExplanation() {
         of the pass it came from.
       </Text>
 
+      <Title order={3}>10. Single matches</Title>
+      <Text>
+        A single match is between two competitors, each with their own handicap and target, so each
+        has their own distributions; neither depends on the opponent. Let <I>{t`n_e`}</I> be the
+        number of arrows in one set or end (3 by default). The score of a set is the total of{" "}
+        <I>{t`n_e`}</I> arrows, whose distribution <I>{t`F`}</I> is that of section 6 with{" "}
+        <I>{t`n=n_e`}</I>. A cumulative match of <I>{t`M`}</I> ends has the total of{" "}
+        <I>{t`Mn_e`}</I> arrows, section 6 with <I>{t`n=Mn_e`}</I>; a shoot-off is a single arrow,
+        section 5.
+      </Text>
+      <Text>
+        <strong>Set system.</strong> In a set, competitor A shoots <I>{t`x_A`}</I> and B shoots{" "}
+        <I>{t`x_B`}</I>. Each score becomes a percentile in its own competitor&apos;s set
+        distribution, as in section 7:
+      </Text>
+      <D>{t`\mathrm{pct}(x_A)=P(T_{n_e}\le x_A)\ \text{using A's own handicap; likewise for B.}`}</D>
+      <Text>
+        The higher percentile wins the set and earns 2 set points. If the percentiles are equal, the
+        higher set score wins; if the scores are equal too, the set is drawn and each earns 1 set
+        point. Every set therefore hands out exactly 2 set points. Writing <I>{t`W_A`}</I> and{" "}
+        <I>{t`W_B`}</I> for the set points so far, the first competitor to reach <I>{t`N`}</I> set
+        points (6 by default) wins the match; if both reach <I>{t`N-1`}</I> (5-5 with 6 to win), a
+        shoot-off decides it.
+      </Text>
+      <Grid
+        caption={`Worked example: A is handicap ${lowSet.handicap}, B is handicap ${highSet.handicap}, ${setFigure.arrows}-arrow sets at ${data.round}`}
+        head={["", "Set score", "Average set", "Percentile", "Set points"]}
+        rows={[
+          [
+            "A",
+            String(lowSet.score),
+            lowSet.mean_text,
+            lowSet.percentile_text,
+            setFigure.winner === 0 ? "2" : "0",
+          ],
+          [
+            "B",
+            String(highSet.score),
+            highSet.mean_text,
+            highSet.percentile_text,
+            setFigure.winner === 1 ? "2" : "0",
+          ],
+        ]}
+      />
+      <Text>
+        B wins the set with the lower raw score: {highSet.score} is a good set for a handicap{" "}
+        {highSet.handicap} archer, averaging {highSet.mean_text}, whereas {lowSet.score} is only an
+        ordinary one for a handicap {lowSet.handicap} archer, averaging {lowSet.mean_text}.
+      </Text>
+      <Text>
+        <strong>Cumulative system.</strong> After each end the running total is shown with its
+        percentile in the distribution of the arrows shot so far, for information only. After the
+        last end each competitor&apos;s total is turned into a percentile in the distribution of all{" "}
+        <I>{t`Mn_e`}</I> arrows, and the higher percentile wins. If the percentiles are equal the
+        higher total wins, and if the totals are equal too a shoot-off decides the match.
+      </Text>
+      <Text>
+        <strong>Shoot-off.</strong> Each competitor shoots one arrow, and the percentile of its
+        score in their one-arrow distribution <I>{t`P(S\le s)`}</I> decides: the higher percentile,
+        then the higher score, then the arrow closest to the middle, recorded by the scorer as in
+        section 7. A shoot-off therefore always has a winner, and its arrows belong to no set, end
+        or match handicap.
+      </Text>
+      <Text>
+        <strong>Match handicap and rematches.</strong> For individuals, the match handicap is the
+        equivalent handicap (section 9) of the total of all the set or end arrows the competitor
+        shot in the match, on their own target, to one decimal place; it is not shown for a total of
+        0, which counts as 150 in a rematch. A rematch can keep the handicaps of the match just
+        finished or use each archer&apos;s match handicap. Unlike the moving average of section 8 it
+        uses the match before only, with no weight on the starting handicap.
+      </Text>
+
       <Title order={3} id="symbols">
-        10. Table of symbols
+        11. Table of symbols
       </Title>
       <div data-testid="symbol-table">
         <Grid
@@ -521,7 +597,7 @@ export function FullExplanation() {
         />
       </div>
 
-      <Title order={3}>11. Limitations</Title>
+      <Title order={3}>12. Limitations</Title>
       <Text>Being explicit about these is part of using the system honestly.</Text>
       <List type="ordered" spacing="xs">
         <List.Item>
@@ -561,7 +637,7 @@ export function FullExplanation() {
         </List.Item>
       </List>
 
-      <Title order={3}>12. References</Title>
+      <Title order={3}>13. References</Title>
       <List type="ordered" spacing="xs">
         <List.Item>
           Lane, D. (2013).{" "}

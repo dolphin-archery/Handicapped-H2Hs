@@ -31,6 +31,9 @@ ARROWS_PER_PASS = 12
 HANDICAPS = (30, 50)
 # The scores shot in the percentile figure: archer A (handicap 30) and archer B (handicap 50).
 SCORES = (108, 95)
+# The single match figure (Feedback 10): one set of this many arrows, and the two set scores shot.
+SET_ARROWS = 3
+SET_SCORES = (27, 25)
 # How many standard deviations either side of the mean the curves are drawn.
 SPAN = 4.0
 SCATTER_ARROWS = 36
@@ -108,6 +111,55 @@ def _window(distribution: dict[float, float], top: int) -> range:
     return range(max(0, math.floor(mean - SPAN * std)), min(top, math.ceil(mean + SPAN * std)) + 1)
 
 
+def _build_set_figure(setup, target) -> dict:
+    """The data of the single match figure: one set of `SET_ARROWS` arrows for the two handicaps.
+
+    Parameters
+    ----------
+    setup : h2h.models.RoundSetup
+        The round of the other figures.
+    target : archeryutils.targets.Target
+        Its target face.
+
+    Returns
+    -------
+    dict
+        `arrows` (per set), `max_score` (of one set), and per archer in `archers`: `handicap`,
+        `score` (the set score shot), `percentile`, `percentile_text` (as the app shows the pair),
+        `mean_text`, `points` (probability of each set score over the archer's own window) and
+        `shaded` (the points up to the score); `winner` (0 or 1) and `winner_decided_by`
+        ("percentile" or "score"), from `stats.decide_pass_winner`.
+    """
+    top = int(max(target.face_spec.values())) * SET_ARROWS
+    distributions = [
+        stats.n_pass_score_distribution(stats.per_arrow_pmf(h, target), SET_ARROWS) for h in HANDICAPS
+    ]
+    percentiles = [stats.percentile(d, s) for d, s in zip(distributions, SET_SCORES, strict=True)]
+    texts = outputs.percentile_pair_text(*percentiles)
+    decision = stats.decide_pass_winner(percentiles[0], SET_SCORES[0], percentiles[1], SET_SCORES[1])
+    archers = []
+    for h, d, score, pct, text in zip(HANDICAPS, distributions, SET_SCORES, percentiles, texts, strict=True):
+        points = [{"x": s, "y": _round(d.get(float(s), 0.0))} for s in _window(d, top)]
+        archers.append(
+            {
+                "handicap": h,
+                "score": score,
+                "percentile": _round(pct),
+                "percentile_text": text,
+                "mean_text": f"{_mean_std(d)[0]:.1f}",
+                "points": points,
+                "shaded": [p for p in points if p["x"] <= score],
+            }
+        )
+    return {
+        "arrows": SET_ARROWS,
+        "max_score": top,
+        "archers": archers,
+        "winner": 0 if decision.winner == "a" else 1,
+        "winner_decided_by": decision.decided_by,
+    }
+
+
 def build_figures() -> dict:
     """Compute every static figure's data.
 
@@ -122,7 +174,8 @@ def build_figures() -> dict:
         archer's own window and `shaded`, the points up to the score) and `target` (the ring
         diameters in cm, the arrow radius in cm and per handicap the Rayleigh scale `sigma_r_cm`
         and `arrows`, `SCATTER_ARROWS` arrow positions in cm, placed at the distribution's
-        quantiles around the face at the golden angle so the picture is exact and repeatable).
+        quantiles around the face at the golden angle so the picture is exact and repeatable) and
+        `set` (the single match figure, see `_build_set_figure`).
     """
     setup = models.RoundSetup(ROUND)
     target = setup.target
@@ -192,6 +245,7 @@ def build_figures() -> dict:
                 "sigma_text": f"{sigma_cm:.1f}",
                 "arrows": arrows,
             })
+    set_figure = _build_set_figure(setup, target)
     arrow_d = stats._AGB_SCHEME.arw_d_in if target.indoor else stats._AGB_SCHEME.arw_d_out
 
     return {
@@ -202,6 +256,7 @@ def build_figures() -> dict:
         "curves": curves,
         "centred": centred,
         "percentiles": percentiles,
+        "set": set_figure,
         "target": {
             "ring_diameters_cm": [_round(d * 100) for d in sorted(target.face_spec)],
             "arrow_radius_cm": _round(arrow_d * 100 / 2),

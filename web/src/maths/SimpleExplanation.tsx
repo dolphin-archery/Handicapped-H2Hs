@@ -9,6 +9,8 @@ const [low, high] = data.curves;
 const [lowCentred, highCentred] = data.centred;
 const [lowPct, highPct] = data.percentiles;
 const [lowGroup, highGroup] = data.target.groups;
+const setFigure = data.set;
+const [lowSet, highSet] = setFigure.archers;
 
 const SPREAD_SERIES = [
   { label: `Handicap ${low.handicap}`, color: "a" as const, points: low.points },
@@ -169,6 +171,63 @@ export function SimpleExplanation({ demo }: { demo?: ReactNode }) {
         an archer who is clearly shooting better or worse than their number is judged against a more
         realistic spread. Only earlier passes are used, so correcting a score never changes the pass
         it came from.
+      </Text>
+
+      <Title order={2}>Single matches</Title>
+      <Text>
+        A single match is between two competitors, scored one short stretch of arrows at a time. The
+        same idea decides each stretch: compare each competitor with their own spread, using the
+        percentile. There are two ways to score a match.
+      </Text>
+      <Text>
+        <strong>The set system.</strong> The match is shot in sets of a few arrows (three by
+        default). Each set is compared on its own, using the spread for that many arrows: the higher
+        percentile wins the set and earns 2 set points. If the percentiles are equal the higher
+        score wins, and a set that is equal in both is drawn, with 1 set point each. The first to
+        reach the set points needed (six by default) wins the match.
+      </Text>
+      <Figure
+        caption={`One set of ${setFigure.arrows} arrows at ${data.round}. Archer A (handicap ${lowSet.handicap}) shoots ${lowSet.score}, which is ${lowSet.percentile_text} of the way up A's spread. Archer B (handicap ${highSet.handicap}) shoots ${highSet.score}, two points fewer, but that is ${highSet.percentile_text} of the way up B's spread. B wins the set and its 2 set points.`}
+      >
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          {[
+            { entry: lowSet, color: "a" as const, name: "Archer A" },
+            { entry: highSet, color: "b" as const, name: "Archer B" },
+          ].map(({ entry, color, name }) => (
+            <StaticChart
+              key={entry.handicap}
+              series={[
+                {
+                  label: `${name} (handicap ${entry.handicap})`,
+                  color,
+                  points: entry.points,
+                  shaded: entry.shaded,
+                  marker: entry.score,
+                },
+              ]}
+              xTitle="Set score"
+              label={`${name}, handicap ${entry.handicap}: the score distribution of one set of ${setFigure.arrows} arrows with the area up to the set score, ${entry.score}, shaded. That area is ${entry.percentile_text} of the total.`}
+            />
+          ))}
+        </SimpleGrid>
+      </Figure>
+      <Text>
+        <strong>The cumulative system.</strong> Every arrow of the match counts together. After the
+        last end each competitor&apos;s total is turned into a percentile, using the spread for all
+        the arrows of the match, and the higher percentile wins. A running percentile is shown after
+        each end for interest, but it decides nothing.
+      </Text>
+      <Text>
+        <strong>Shoot-offs.</strong> If the set points are level (5-5 with six to win), or the
+        cumulative totals tie completely, each competitor shoots one arrow and the higher percentile
+        for a single arrow wins. If that ties, the higher score wins, and then the arrow closest to
+        the middle. A shoot-off always has a winner.
+      </Text>
+      <Text>
+        <strong>Rematches.</strong> The same two competitors can shoot again. They can keep their
+        handicaps, or each can take the handicap implied by their arrows in the match just shot,
+        which is shown before the rematch starts, so a competitor who clearly shot above or below
+        their handicap is judged on that next time.
       </Text>
     </>
   );
