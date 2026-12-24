@@ -50,4 +50,13 @@ export const SYMBOLS: [string, string][] = [
   [t`N`, "Set points needed to win a match in the set system."],
   [t`W`, "Set points a competitor has so far (W_A for A, W_B for B)."],
   [t`x_A`, "The set score A shot (x_B for B)."],
+  [t`c`, "Number of members in a team."],
+  [t`i`, "The number of a member within a team, from 1 to c."],
+  [t`X_i`, "The pass total of team member i (X_1, X_2, ... for the members)."],
+  [t`Y`, "The pass total of a whole team."],
+  [t`u`, "A possible total of the first member, summed over in a convolution."],
+  [t`\mu_Y`, "Mean of a team's total."],
+  [t`\sigma_Y`, "Standard deviation of a team's total."],
+  [t`\mu_{X_i}`, "Mean of member i's total."],
+  [t`\sigma_{X_i}`, "Standard deviation of member i's total."],
 ];

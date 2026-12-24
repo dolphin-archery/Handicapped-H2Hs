@@ -84,3 +84,21 @@ def test_set_figure_matches_the_engine_and_the_page_text() -> None:
     for archer in data["archers"]:
         assert math.isclose(sum(p["y"] for p in archer["points"]), 1.0, abs_tol=1e-3)
         assert archer["shaded"][-1]["x"] == archer["score"]
+
+
+def test_team_figure_matches_the_engine_and_the_page_text() -> None:
+    """The teams figure: members of handicap 30 and 50, 3 arrows each, summed into a team total."""
+    data = _load_script().build_figures()["teams"]
+    a, b = data["members"]
+    team = data["team"]
+    assert data["arrows"] == 3
+    assert (a["handicap"], a["mean_text"], b["handicap"], b["mean_text"]) == (30, "27.7", 50, "23.4")
+    assert (team["size"], team["arrows"], team["max_score"]) == (2, 6, 60)
+    assert (team["mean_text"], team["std_text"]) == ("51.1", "3.0")
+    assert (team["score"], team["percentile_text"]) == (48, "18.8%")
+    # The curve is drawn over a window of 4 standard deviations, so it holds all but ~1e-4 of the mass;
+    # its mean is the sum of the members' means.
+    assert math.isclose(sum(p["y"] for p in team["points"]), 1.0, abs_tol=5e-4)
+    mean = sum(p["x"] * p["y"] for p in team["points"])
+    assert math.isclose(mean, 27.7 + 23.4, abs_tol=0.1)
+    assert all(p["x"] <= team["score"] for p in team["shaded"])

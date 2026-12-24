@@ -8,6 +8,8 @@ const t = String.raw;
 
 const setFigure = data.set;
 const [lowSet, highSet] = setFigure.archers;
+const teamFigure = data.teams;
+const [memberA, memberB] = teamFigure.members;
 
 /**
  * Inline equation.
@@ -586,8 +588,51 @@ export function FullExplanation() {
         uses the match before only, with no weight on the starting handicap.
       </Text>
 
+      <Title order={3}>11. Teams</Title>
+      <Text>
+        In a team event the competitors are teams of <I>{t`c`}</I> members (2 to 6). Each member has
+        their own handicap and target, and in a pass every member shoots <I>{t`n`}</I> arrows, so
+        the team shoots <I>{t`cn`}</I> arrows. Let <I>{t`X_i`}</I> be the total of member{" "}
+        <I>{t`i`}</I>&apos;s <I>{t`n`}</I> arrows: its distribution is the pass distribution{" "}
+        <I>{t`F`}</I> of section 6 for that member&apos;s handicap and target, so members on
+        different targets are no problem. The team&apos;s score for the pass is
+      </Text>
+      <D>{t`Y=X_1+X_2+\dots+X_c.`}</D>
+      <Text>
+        Arrows are independent, so the members&apos; totals are independent too, and the
+        distribution of a sum of independent whole-number scores is a convolution, exactly as for
+        adding arrows in section 6. For two members,
+      </Text>
+      <D>{t`P(Y=t)=\sum_{u}P(X_1=u)\,P(X_2=t-u),`}</D>
+      <Text>
+        and for more members the result is convolved with the next member&apos;s distribution in
+        turn. Means and variances of independent totals add:
+      </Text>
+      <D>{t`\mu_Y=\sum_{i=1}^{c}\mu_{X_i},\qquad \sigma_Y^2=\sum_{i=1}^{c}\sigma_{X_i}^2.`}</D>
+      <Text>
+        So the team&apos;s spread is centred on the sum of the members&apos; averages and is wider
+        than any one member&apos;s, but relatively narrower (its standard deviation grows like the
+        square root of the number of arrows, not in proportion to it). The team is then treated as a
+        single archer in sections 7 and 10: its total is turned into the percentile{" "}
+        <I>{t`P(Y\le t)`}</I> in its own distribution, the higher percentile wins, and ties go to
+        the higher total and then to the arrow closest to the middle. For the page&apos;s example,
+        two members of handicap {memberA.handicap} and {memberB.handicap} with {teamFigure.arrows}{" "}
+        arrows each at {data.round} average {memberA.mean_text} and {memberB.mean_text}, so the team
+        averages {teamFigure.team.mean_text} with a standard deviation of {teamFigure.team.std_text}
+        ; a team total of {teamFigure.team.score} has percentile {teamFigure.team.percentile_text}.
+      </Text>
+      <Text>
+        <strong>Team events and matches.</strong> The team&apos;s pass is <I>{t`cn`}</I> arrows, so{" "}
+        <I>{t`cn`}</I> must divide the arrows the team shoots in the event. In a single match the
+        set or end total is the sum of the members&apos; arrows in the set or end, the cumulative
+        total the sum over the whole match, and a shoot-off is one arrow from each member (a total
+        of <I>{t`c`}</I> arrows); each is compared through the team&apos;s own distribution as in
+        section 10. Because a team total does not give any member&apos;s own score, a team has no
+        equivalent handicap, no match handicap and no handicap updating.
+      </Text>
+
       <Title order={3} id="symbols">
-        11. Table of symbols
+        12. Table of symbols
       </Title>
       <div data-testid="symbol-table">
         <Grid
@@ -597,7 +642,7 @@ export function FullExplanation() {
         />
       </div>
 
-      <Title order={3}>12. Limitations</Title>
+      <Title order={3}>13. Limitations</Title>
       <Text>Being explicit about these is part of using the system honestly.</Text>
       <List type="ordered" spacing="xs">
         <List.Item>
@@ -635,9 +680,14 @@ export function FullExplanation() {
           inner tens. The most one arrow can score is read from each archer&apos;s own face, and
           score entry is limited to <I>{t`n`}</I> times that.
         </List.Item>
+        <List.Item>
+          <strong>A team is judged only by its total.</strong> The model adds the members&apos;
+          arrows as independent, so a strong member can cover a weak one, nothing is learned about
+          the individual members from a team score, and handicaps are not updated in a team event.
+        </List.Item>
       </List>
 
-      <Title order={3}>13. References</Title>
+      <Title order={3}>14. References</Title>
       <List type="ordered" spacing="xs">
         <List.Item>
           Lane, D. (2013).{" "}

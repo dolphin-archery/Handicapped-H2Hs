@@ -5007,3 +5007,21 @@ Issues and notes
 
 Assumptions
 - A team's members line appears on the match page rather than in a table, to keep the entry card compact.
+
+## UI-47 (2026-12-24) - DONE
+
+What changed
+- `scripts/maths_figures.py` (and the committed `web/src/maths/figures.json`): a `teams` figure from the engine: two members (handicap 30 and 50) of 3 arrows each at WA 18 m, their separate distributions, and the team total's distribution (`team_score_distribution`: average 51.1, standard deviation 3.0, a total of 48 is 18.8%).
+- Simple explanation: a "Teams" section after Single matches (a team's score is the total of its members' arrows, so the spreads add; same percentile winner; ties; match totals and the shoot-off of one arrow per member; no team handicap, no rematch with updated handicaps, no updating; arrows per archer times team size must divide the total) with a sixth figure (members' curves on the left, the team total with the area up to 48 shaded on the right).
+- Full explanation: "11. Teams" (the sum Y of the members' totals, convolution, means and variances adding, the worked example from the figure data, events and matches); the table of symbols, Limitations and References are now 12, 13 and 14; symbols c, i, X_i, Y, u, mu_Y, sigma_Y, mu_{X_i}, sigma_{X_i} added; a limitation about judging a team only by its total.
+- `mathsExplained.md`: section 7.8 "Teams (Feedback 11)" with the same derivation and numbers, and limitation 8 in section 9 (LF kept; no control characters).
+
+Verification
+- The UI-33 symbol check (`tests/maths-full.test.tsx`: every symbol in an equation is in the table) and the no-code-names check pass unchanged. `e2e/maths.spec.ts`: figure count 5 to 6, the set figure is now the fifth caption (`nth(4)`), heading numbers 12 and 14 (as UI-41 did when it renumbered), new test for the teams section; 15 maths tests pass on chromium including the axe scan and phone fit, light and dark. pytest 1222 passed (new `test_team_figure_matches_the_engine_and_the_page_text`; the figure sums to 1 within the +-4 standard deviation window, tolerance 5e-4). typecheck, lint, format:check clean; Vitest 139; build ok.
+- Screenshots (1440x900, 390x844, light and dark; the teams figure and the "11. Teams" part of the open page): the figure shows two bell curves in the member chart and one wider-in-scores, narrower-relative bell curve for the team with the dashed marker at 48 and the shaded area to its left; the legend and axes are legible in both colour schemes and the two charts stack on the phone. The open page shows the equations (Y = X_1 + ... + X_c, the convolution sum, the mean and variance sums) typeset by KaTeX and readable at both widths; no overflow on the phone.
+
+Issues and notes
+- Section numbers 11 to 13 of the full explanation moved to 12 to 14 (text mentions "section 8" and "section 9" are earlier sections and unchanged).
+
+Assumptions
+- A figure with a pair at 3 arrows each (a 6-arrow team pass, the app's default for pairs) was chosen over a larger team to keep the picture readable.

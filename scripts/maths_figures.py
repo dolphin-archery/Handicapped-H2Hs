@@ -34,6 +34,10 @@ SCORES = (108, 95)
 # The single match figure (Feedback 10): one set of this many arrows, and the two set scores shot.
 SET_ARROWS = 3
 SET_SCORES = (27, 25)
+# The team figure (Feedback 11): a team of two, each member shooting this many arrows, and the team's
+# total shot (for example 26 and 22).
+TEAM_ARROWS = 3
+TEAM_SCORE = 48
 # How many standard deviations either side of the mean the curves are drawn.
 SPAN = 4.0
 SCATTER_ARROWS = 36
@@ -160,6 +164,58 @@ def _build_set_figure(setup, target) -> dict:
     }
 
 
+def _build_team_figure(target) -> dict:
+    """The data of the teams figure: two members' distributions and the team's total.
+
+    Parameters
+    ----------
+    target : archeryutils.targets.Target
+        The target face every member shoots.
+
+    Returns
+    -------
+    dict
+        `arrows` (each member shoots), `members` (per member of the `HANDICAPS` pair: `handicap`,
+        `mean_text` and `points` of `{x, y}` over a window shared by both) and `team`:
+        `size`, `arrows` (the team's whole pass), `max_score`, `mean_text`, `std_text`, `score`
+        (the total shot, `TEAM_SCORE`), `percentile`, `percentile_text`, `points` and `shaded` (the
+        points up to the score). The team's distribution is `stats.team_score_distribution`.
+    """
+    top = int(max(target.face_spec.values())) * TEAM_ARROWS
+    members = [
+        stats.n_pass_score_distribution(stats.per_arrow_pmf(h, target), TEAM_ARROWS) for h in HANDICAPS
+    ]
+    team = stats.team_score_distribution([(h, target) for h in HANDICAPS], TEAM_ARROWS)
+    low = min(_window(d, top).start for d in members)
+    high = max(_window(d, top).stop for d in members)
+    mean, std = _mean_std(team)
+    percentile = stats.percentile(team, TEAM_SCORE)
+    points = [{"x": s, "y": _round(team.get(float(s), 0.0))} for s in _window(team, top * len(HANDICAPS))]
+    return {
+        "arrows": TEAM_ARROWS,
+        "members": [
+            {
+                "handicap": h,
+                "mean_text": f"{_mean_std(d)[0]:.1f}",
+                "points": [{"x": s, "y": _round(d.get(float(s), 0.0))} for s in range(low, high)],
+            }
+            for h, d in zip(HANDICAPS, members, strict=True)
+        ],
+        "team": {
+            "size": len(HANDICAPS),
+            "arrows": TEAM_ARROWS * len(HANDICAPS),
+            "max_score": top * len(HANDICAPS),
+            "mean_text": f"{mean:.1f}",
+            "std_text": f"{std:.1f}",
+            "score": TEAM_SCORE,
+            "percentile": _round(percentile),
+            "percentile_text": f"{100 * percentile:.1f}%",
+            "points": points,
+            "shaded": [p for p in points if p["x"] <= TEAM_SCORE],
+        },
+    }
+
+
 def build_figures() -> dict:
     """Compute every static figure's data.
 
@@ -175,7 +231,8 @@ def build_figures() -> dict:
         diameters in cm, the arrow radius in cm and per handicap the Rayleigh scale `sigma_r_cm`
         and `arrows`, `SCATTER_ARROWS` arrow positions in cm, placed at the distribution's
         quantiles around the face at the golden angle so the picture is exact and repeatable) and
-        `set` (the single match figure, see `_build_set_figure`).
+        `set` (the single match figure, see `_build_set_figure`) and `teams` (the teams figure, see
+        `_build_team_figure`).
     """
     setup = models.RoundSetup(ROUND)
     target = setup.target
@@ -246,6 +303,7 @@ def build_figures() -> dict:
                 "arrows": arrows,
             })
     set_figure = _build_set_figure(setup, target)
+    team_figure = _build_team_figure(target)
     arrow_d = stats._AGB_SCHEME.arw_d_in if target.indoor else stats._AGB_SCHEME.arw_d_out
 
     return {
@@ -257,6 +315,7 @@ def build_figures() -> dict:
         "centred": centred,
         "percentiles": percentiles,
         "set": set_figure,
+        "teams": team_figure,
         "target": {
             "ring_diameters_cm": [_round(d * 100) for d in sorted(target.face_spec)],
             "arrow_radius_cm": _round(arrow_d * 100 / 2),

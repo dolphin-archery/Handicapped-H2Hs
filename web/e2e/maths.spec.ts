@@ -26,7 +26,7 @@ test("every figure of the simple explanation has a caption and an accessible nam
   await page.goto("./#/maths");
   const simple = page.getByTestId("simple-explanation");
   const figures = simple.locator(":scope > figure");
-  await expect(figures).toHaveCount(5); // the fifth is the single match set (UI-41)
+  await expect(figures).toHaveCount(6); // the fifth is the single match set (UI-41), the sixth the team figure (UI-47)
   for (const figure of await figures.all()) {
     await figure.scrollIntoViewIfNeeded();
     await expect(figure).toBeVisible();
@@ -57,17 +57,35 @@ test("the single match section explains sets, cumulative and shoot-offs, in both
     await expect(simple.getByText(topic, { exact: true })).toBeVisible();
   }
   // The figure's numbers come from the engine: the lower raw score has the higher percentile.
-  await expect(simple.locator("figcaption").last()).toContainText("40.8%");
-  await expect(simple.locator("figcaption").last()).toContainText("77.4%");
+  await expect(simple.locator("figcaption").nth(4)).toContainText("40.8%");
+  await expect(simple.locator("figcaption").nth(4)).toContainText("77.4%");
   await page.getByRole("button", { name: "Show the full explanation" }).click();
   const heading = page.getByRole("heading", { name: "10. Single matches" });
   await expect(heading).toBeVisible();
-  await expect(page.getByRole("heading", { name: "11. Table of symbols" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "12. Table of symbols" })).toBeVisible();
   await expect(
     page.getByRole("region", {
       name: /^Worked example: A is handicap 30, B is handicap 50, 3-arrow sets/,
     }),
   ).toContainText("77.4%");
+});
+
+test("the teams section explains the sum of the members' spreads, in both explanations", async ({
+  page,
+}) => {
+  await page.goto("./#/maths");
+  const simple = page.getByTestId("simple-explanation");
+  await expect(simple.getByRole("heading", { name: "Teams" })).toBeVisible();
+  // The figure's numbers come from the engine: two members averaging 27.7 and 23.4 give a team average of 51.1.
+  const caption = simple.locator("figcaption").last();
+  await expect(caption).toContainText("27.7");
+  await expect(caption).toContainText("23.4");
+  await expect(caption).toContainText("51.1");
+  await expect(caption).toContainText("18.8%");
+  await page.getByRole("button", { name: "Show the full explanation" }).click();
+  await expect(page.getByRole("heading", { name: "11. Teams" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "12. Table of symbols" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "13. Limitations" })).toBeVisible();
 });
 
 test("the simple explanation has no equations and no code names", async ({ page }) => {
@@ -81,7 +99,7 @@ test("the open page names no code, has the references and a symbol table", async
   await page.goto("./#/maths");
   await page.getByRole("button", { name: "Show the full explanation" }).click();
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "13. References" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "14. References" })).toBeVisible();
   await expect(main.getByTestId("symbol-table").locator(".katex").first()).toBeVisible();
   const text = (await main.innerText()).replace(/References[\s\S]*$/, "");
   for (const name of ["per_arrow_pmf", "handicap_scheme", "stats.py", "h2h", "archeryutils"]) {
@@ -127,7 +145,7 @@ test("the page text is readable before the engine has loaded", async ({ page }) 
   await expect(page.getByRole("status", { name: "Loading the demo" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Show the full explanation" })).toBeEnabled();
   await page.getByRole("button", { name: "Show the full explanation" }).click();
-  await expect(page.getByRole("heading", { name: "13. References" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "14. References" })).toBeVisible();
 });
 
 test("the live demo: changing a handicap moves the curve and the percentile text", async ({

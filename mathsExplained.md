@@ -600,6 +600,50 @@ instead. Unlike the moving average of section
 Team scores do not give each archer's own score, so teams have no match
 handicap and always rematch with the same handicaps.
 
+### 7.8 Teams (Feedback 11)
+
+In a team event the competitors are teams of $c$ members (2 to 6). Each member
+has their own handicap and target, and in a pass every member shoots $n$
+arrows, so the team shoots $cn$ arrows. Let $X_i$ be the total of member $i$'s
+$n$ arrows. Its distribution is the pass distribution $F$ of section 6 for that
+member's handicap and target, so members on different targets are no problem.
+The team's score for the pass is
+
+$$Y = X_1 + X_2 + \dots + X_c .$$
+
+Arrows are independent, so the members' totals are independent, and the
+distribution of a sum of independent whole-number scores is a convolution,
+exactly as for adding arrows in section 6.2. For two members
+
+$$P(Y=t) = \sum_u P(X_1=u)\,P(X_2=t-u),$$
+
+and for more members the result is convolved with the next member's
+distribution in turn. Means and variances of independent totals add:
+
+$$\mu_Y = \sum_{i=1}^{c}\mu_{X_i}, \qquad \sigma_Y^2 = \sum_{i=1}^{c}\sigma_{X_i}^2 .$$
+
+The team's spread is therefore centred on the sum of the members' averages and
+is wider than any one member's, but relatively narrower (the standard
+deviation grows like the square root of the number of arrows, not in proportion
+to it). The team is then treated as a single archer in sections 7.2 to 7.5 and
+7.7: its total is turned into the percentile $P(Y\le t)$ in its own
+distribution, the higher percentile wins, and ties go to the higher total and
+then to the arrow closest to the middle.
+
+For the example of the "How it works" page, two members of handicap 30 and 50
+shooting 3 arrows each at WA 18 m average 27.7 and 23.4, so the team averages
+51.1 with a standard deviation of 3.0, and a team total of 48 has percentile
+18.8% (`scripts/maths_figures.py`).
+
+**Events and matches.** The team's pass is $cn$ arrows, so $cn$ must divide the
+arrows the team shoots in the event (a pair shooting 3 arrows each, 60 team
+arrows, has 10 passes of 6). In a single match the set or end total is the sum
+of the members' arrows in the set or end, the cumulative total the sum over the
+whole match, and a shoot-off is one arrow from each member (a total of $c$
+arrows); each is compared through the team's own distribution as in section 7.7.
+A team total gives no member's own score, so a team has no equivalent handicap,
+no match handicap and no handicap updating.
+
 ---
 
 ## 8. Going backwards: score to handicap
@@ -661,6 +705,10 @@ Being explicit about these is part of using the system honestly.
    with no separate count of X's (inner tens). The most one arrow can score is
    read from each archer's own face (section 4.1), and score entry is limited
    to $n$ times that.
+8. **A team is judged only by its total** (section 7.8). The members' arrows
+   are added as independent, so a strong member can cover a weak one, a team
+   score tells nothing about any one member, and handicaps are not updated in a
+   team event.
 
 ---
 

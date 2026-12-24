@@ -11,6 +11,8 @@ const [lowPct, highPct] = data.percentiles;
 const [lowGroup, highGroup] = data.target.groups;
 const setFigure = data.set;
 const [lowSet, highSet] = setFigure.archers;
+const teamFigure = data.teams;
+const [memberA, memberB] = teamFigure.members;
 
 const SPREAD_SERIES = [
   { label: `Handicap ${low.handicap}`, color: "a" as const, points: low.points },
@@ -228,6 +230,62 @@ export function SimpleExplanation({ demo }: { demo?: ReactNode }) {
         handicaps, or each can take the handicap implied by their arrows in the match just shot,
         which is shown before the rematch starts, so a competitor who clearly shot above or below
         their handicap is judged on that next time.
+      </Text>
+
+      <Title order={2}>Teams</Title>
+      <Text>
+        Events and single matches can be between teams of two to six archers instead of individuals.
+        Every member has their own handicap and shoots their own arrows, and the team&apos;s score
+        is the total of all its members&apos; arrows. Because each member has a spread of possible
+        scores, so does the team: adding the members&apos; spreads together gives the team&apos;s
+        spread, which is wider than any one member&apos;s but centred on the sum of their averages.
+        A strong member can make up for a weaker one, and the team is judged against what a team of
+        those archers is expected to shoot.
+      </Text>
+      <Figure
+        caption={`A team of two at ${data.round}, each member shooting ${teamFigure.arrows} arrows. Left: the spread of each member's score, handicap ${memberA.handicap} (average ${memberA.mean_text}) and handicap ${memberB.handicap} (average ${memberB.mean_text}). Right: the spread of the team's total of ${teamFigure.team.arrows} arrows, centred on ${teamFigure.team.mean_text}, the sum of the two averages. A team total of ${teamFigure.team.score} is ${teamFigure.team.percentile_text} of the way up the team's spread.`}
+      >
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          <StaticChart
+            series={[
+              {
+                label: `Member, handicap ${memberA.handicap}`,
+                color: "a",
+                points: memberA.points,
+              },
+              {
+                label: `Member, handicap ${memberB.handicap}`,
+                color: "b",
+                points: memberB.points,
+              },
+            ]}
+            xTitle="One member's score"
+            label={`The score distributions of two team members shooting ${teamFigure.arrows} arrows each: handicap ${memberA.handicap}, averaging ${memberA.mean_text}, and handicap ${memberB.handicap}, averaging ${memberB.mean_text}.`}
+          />
+          <StaticChart
+            series={[
+              {
+                label: `Team of two`,
+                color: "a",
+                points: teamFigure.team.points,
+                shaded: teamFigure.team.shaded,
+                marker: teamFigure.team.score,
+              },
+            ]}
+            xTitle="Team total"
+            label={`The score distribution of the team's total of ${teamFigure.team.arrows} arrows, averaging ${teamFigure.team.mean_text}, with the area up to a team total of ${teamFigure.team.score} shaded. That area is ${teamFigure.team.percentile_text} of the total.`}
+          />
+        </SimpleGrid>
+      </Figure>
+      <Text>
+        The winner is decided exactly as for individuals: each team&apos;s total is turned into a
+        percentile of the team&apos;s own spread, and the higher percentile wins. Ties are settled
+        the same way, with the arrow closest to the middle shot by any member of the tied teams. In
+        a single match the set, end and shoot-off are team totals (a shoot-off is one arrow from
+        each member). Teams have no handicap of their own, so tables show only team scores and
+        percentiles, a team match always has a rematch with the same handicaps, and handicaps are
+        not updated during a team event. In a team event the arrows per archer per pass, times the
+        team size, must divide the total arrows, since the team shoots them together.
       </Text>
     </>
   );
