@@ -43,7 +43,7 @@ def max_arrow_score(target: targets.Target) -> int:
     return int(max(target.face_spec.values()))
 
 
-def _validate_score(score: float, n_pass: int, max_arrow: int) -> int:
+def _validate_score(score: float, n_pass: int, max_arrow: int, max_score: int | None = None) -> int:
     """Validate a raw pass score and coerce it to an in-range integer.
 
     Parameters
@@ -51,9 +51,12 @@ def _validate_score(score: float, n_pass: int, max_arrow: int) -> int:
     score : float
         Score to validate; must represent a whole number.
     n_pass : int
-        Number of arrows in the pass this score is for.
+        Number of arrows in the pass this score is for (the whole team's, for a team).
     max_arrow : int
         The most one arrow can score on the archer's target (`max_arrow_score`).
+    max_score : int | None, default=None
+        The highest possible score when it is not `n_pass * max_arrow` (a team whose members
+        shoot on different targets, `Event.max_score_for`).
 
     Returns
     -------
@@ -70,7 +73,8 @@ def _validate_score(score: float, n_pass: int, max_arrow: int) -> int:
         msg = f"Score must be a whole number, got {score}."
         raise ValueError(msg)
     score = int(score)
-    max_score = n_pass * max_arrow
+    if max_score is None:
+        max_score = n_pass * max_arrow
     if not (0 <= score <= max_score):
         msg = (
             f"Score must be between 0 and {max_score} for a {n_pass}-arrow "
@@ -656,6 +660,94 @@ class Archer:
     target_setup: TargetSetup | None = None
 
 
+# Team size limits and defaults (AISpec.md 5.11, Assumption 75).
+MIN_TEAM_SIZE = 2
+MAX_TEAM_SIZE = 6
+DEFAULT_TEAM_SIZE = 2
+
+
+@dataclass
+class Team:
+    """A team entered into a team event (AISpec.md 5.11).
+
+    Attributes
+    ----------
+    name : str
+        The team's display name.
+    members : list[Archer]
+        The team's archers, each with their own handicap, bowstyle and (in advanced setup)
+        target. A team's score is the total of every member's arrows.
+    """
+
+    name: str
+    members: list[Archer]
+
+
+def members_of(competitor: Archer | Team) -> list[Archer]:
+    """list[Archer]: the archers who shoot for a competitor (the archer alone, or a team's members)."""
+    return competitor.members if isinstance(competitor, Team) else [competitor]
+
+
+def default_team_arrows(team_size: int) -> int:
+    """The default arrows per archer per pass: 3 for a team of 2, 2 for a larger team (Assumption 75).
+
+    Parameters
+    ----------
+    team_size : int
+        Members per team.
+
+    Returns
+    -------
+    int
+        The default `k`.
+    """
+    return 3 if team_size == 2 else 2
+
+
+def team_arrow_options(total_arrows: int, team_size: int) -> list[int]:
+    """The arrows per archer per pass `k` an event can use: those with `team_size * k` dividing the total.
+
+    A team's pass is `team_size * k` arrows and `total_arrows` counts the whole team's arrows
+    (AISpec.md 5.11, Assumption 75), so the event has `total_arrows / (team_size * k)` passes.
+
+    Parameters
+    ----------
+    total_arrows : int
+        Arrows the whole team shoots in the event.
+    team_size : int
+        Members per team.
+
+    Returns
+    -------
+    list[int]
+        Every valid `k`, ascending; empty if none is (for example a total of 7 with teams of 2).
+    """
+    if total_arrows < 1 or team_size < 1:
+        return []
+    return [k for k in range(1, total_arrows // team_size + 1) if total_arrows % (team_size * k) == 0]
+
+
+def nearest_team_arrows(total_arrows: int, team_size: int, wanted: int) -> int | None:
+    """The valid `k` (`team_arrow_options`) nearest to `wanted`; the smaller one on a tie.
+
+    Parameters
+    ----------
+    total_arrows : int
+        Arrows the whole team shoots in the event.
+    team_size : int
+        Members per team.
+    wanted : int
+        The value to snap.
+
+    Returns
+    -------
+    int | None
+        The nearest valid `k`, or None if there is none.
+    """
+    options = team_arrow_options(total_arrows, team_size)
+    return min(options, key=lambda k: (abs(k - wanted), k)) if options else None
+
+
 @dataclass(frozen=True)
 class PassResult:
     """One archer's recorded result for one rotation's pass.
@@ -731,11 +823,13 @@ class Event:
 
     Parameters
     ----------
-    archers : list[Archer]
-        Archers in schedule-position order (archer i corresponds to
-        `schedule`'s archer-index i).
+    archers : list[Archer] | list[Team]
+        Competitors in schedule-position order (competitor i corresponds to
+        `schedule`'s archer-index i): all archers, or all teams of the same size (a team
+        event, AISpec.md 5.11). "Archer" below means "team" in a team event.
     n_pass : int
-        Number of arrows per rotation's pass.
+        Number of arrows per rotation's pass; in a team event, per archer (each team member
+        shoots `n_pass` arrows, so a team's pass is `team_size * n_pass` arrows).
     target_setup : TargetSetup | None
         The shared distance and face size; combined with each archer's
         bowstyle to resolve their target (AISpec.md section 5.2a). An archer's
@@ -748,7 +842,8 @@ class Event:
     update_handicaps : bool, default=False
         Whether each archer's handicap is updated as the event goes on, as a weighted average
         of their entered handicap and their recent shooting (AISpec.md section 5.2c). Off,
-        every archer's entered handicap is used for every pass.
+        every archer's entered handicap is used for every pass. Not available for teams
+        (Assumption 77).
     n_lookback : int | None, default=None
         With updating on: how many of an archer's most recent passes are used to work out
         their handicap (a whole number >= 1). Ignored when updating is off.
@@ -780,6 +875,23 @@ class Event:
                 if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                     msg = f"{name} must be a whole number of at least 1, got {value!r}."
                     raise ValueError(msg)
+        is_team = [isinstance(a, Team) for a in archers]
+        if any(is_team) and not all(is_team):
+            msg = "An event is either all archers or all teams."
+            raise ValueError(msg)
+        self.is_team_event = bool(archers) and all(is_team)
+        self.team_size = len(archers[0].members) if self.is_team_event else 1
+        if self.is_team_event:
+            if update_handicaps:
+                msg = "Handicaps cannot be updated in a team event."
+                raise ValueError(msg)
+            if not MIN_TEAM_SIZE <= self.team_size <= MAX_TEAM_SIZE:
+                msg = f"Teams need {MIN_TEAM_SIZE} to {MAX_TEAM_SIZE} members, got {self.team_size}."
+                raise ValueError(msg)
+            for team in archers:
+                if len(team.members) != self.team_size:
+                    msg = f"Team {team.name!r} has {len(team.members)} members, but teams must all have {self.team_size}."
+                    raise ValueError(msg)
         max_index = -1
         for rotation in schedule:
             referenced = [p for match in rotation.matches for p in match if p is not None]
@@ -801,21 +913,35 @@ class Event:
         self.results: list[PassResult] = []
 
         for a in archers:
-            if a.target_setup is None and target_setup is None:
-                msg = f"Archer {a.name!r} has no target setup and no shared one was given."
-                raise ValueError(msg)
+            for member in members_of(a):
+                if member.target_setup is None and target_setup is None:
+                    msg = f"Archer {member.name!r} has no target setup and no shared one was given."
+                    raise ValueError(msg)
+        # Per competitor: their target, or in a team event the list of every member's target.
         self._targets = [
-            resolve_target(a.target_setup or target_setup, a.bowstyle) for a in archers
+            [resolve_target(m.target_setup or target_setup, m.bowstyle) for m in a.members]
+            if isinstance(a, Team)
+            else resolve_target(a.target_setup or target_setup, a.bowstyle)
+            for a in archers
         ]
         self.update_handicaps = update_handicaps
         self.n_lookback = n_lookback if update_handicaps else None
         self.start_weight = start_weight if update_handicaps else None
-        self._distribution_cache: dict[tuple[int, float], dict[float, float]] = {}
+        self._distribution_cache: dict[tuple[int, float | tuple[float, ...]], dict[float, float]] = {}
         self._recent_handicap_cache: dict[tuple[int, int, int], float] = {}
 
     def target_for(self, archer_index: int) -> targets.Target:
-        """archeryutils.targets.Target: the resolved target for an archer."""
+        """archeryutils.targets.Target: the resolved target for an archer (not for a team)."""
         return self._targets[archer_index]
+
+    @property
+    def pass_arrows(self) -> int:
+        """int: the arrows a competitor shoots in one pass (`n_pass` times the team size for a team)."""
+        return self.n_pass * self.team_size
+
+    def member_handicaps(self, archer_index: int) -> list[float]:
+        """list[float]: a team's members' entered handicaps, in member order (a team event only)."""
+        return [m.handicap for m in self.archers[archer_index].members]
 
     def handicap_for(self, archer_index: int, rotation_index: int | None = None) -> float:
         """The handicap an archer has for a pass (AISpec.md section 5.2c).
@@ -842,6 +968,9 @@ class Event:
         float
             The handicap the archer's score distribution for that pass is built from.
         """
+        if self.is_team_event:
+            msg = "A team has no single handicap; use member_handicaps."
+            raise ValueError(msg)
         rotation = self.current_rotation_index if rotation_index is None else rotation_index
         entered = self.archers[archer_index].handicap
         if not self.update_handicaps:
@@ -868,7 +997,9 @@ class Event:
         """An archer's own `n_pass` score distribution for a pass.
 
         Built from their target and `handicap_for` that pass; identical for every pass when
-        handicaps are not updated. Cached per archer and handicap.
+        handicaps are not updated. Cached per archer and handicap. A team's is the
+        distribution of the total of its members' `n_pass` arrows each
+        (`h2h.stats.team_score_distribution`, AISpec.md 5.11).
 
         Parameters
         ----------
@@ -882,6 +1013,13 @@ class Event:
         dict[float, float]
             Pass score -> probability, as `h2h.stats.n_pass_score_distribution` returns.
         """
+        if self.is_team_event:
+            handicaps = tuple(self.member_handicaps(archer_index))
+            key = (archer_index, handicaps)
+            if key not in self._distribution_cache:
+                members = list(zip(handicaps, self._targets[archer_index], strict=True))
+                self._distribution_cache[key] = stats.team_score_distribution(members, self.n_pass)
+            return self._distribution_cache[key]
         handicap = self.handicap_for(archer_index, rotation_index)
         key = (archer_index, handicap)
         if key not in self._distribution_cache:
@@ -893,8 +1031,13 @@ class Event:
         """int: the highest pass score possible on an archer's own target.
 
         That is `n_pass` times the most one arrow can score on it (10 on a
-        standard face, but 9 on a 5-zone face, 11 on an 11-zone one, ...).
+        standard face, but 9 on a 5-zone face, 11 on an 11-zone one, ...). For a team, the
+        sum over its members of `n_pass` times the most an arrow scores on that member's
+        target (`h2h.stats.team_max_score`).
         """
+        if self.is_team_event:
+            members = list(zip(self.member_handicaps(archer_index), self._targets[archer_index], strict=True))
+            return int(stats.team_max_score(members, self.n_pass))
         return self.n_pass * max_arrow_score(self._targets[archer_index])
 
     @property
@@ -902,6 +1045,12 @@ class Event:
         """bool: whether the final rotation has been reached and every match in it scored."""
         last = len(self.schedule) - 1
         return self.current_rotation_index == last and self.is_rotation_complete(last)
+
+    def _score_handicap(self, archer_index: int, score: int) -> float | None:
+        """float | None: the handicap a pass score implies; None for a team (Assumption 77) or a score of 0."""
+        if self.is_team_event:
+            return None
+        return stats.equivalent_handicap(score, self.n_pass, self._targets[archer_index])
 
     def _pair_results(
         self,
@@ -948,7 +1097,7 @@ class Event:
                 archer_index=a,
                 score=score_a,
                 percentile=pct_a,
-                handicap=stats.equivalent_handicap(score_a, self.n_pass, self._targets[a]),
+                handicap=self._score_handicap(a, score_a),
                 opponent_index=b,
                 won=(winner == "a"),
                 decided_by=decision.decided_by,
@@ -958,7 +1107,7 @@ class Event:
                 archer_index=b,
                 score=score_b,
                 percentile=pct_b,
-                handicap=stats.equivalent_handicap(score_b, self.n_pass, self._targets[b]),
+                handicap=self._score_handicap(b, score_b),
                 opponent_index=a,
                 won=(winner == "b"),
                 decided_by=decision.decided_by,
@@ -987,7 +1136,7 @@ class Event:
             archer_index=archer,
             score=score,
             percentile=stats.percentile(self.distribution_for(archer, rotation_index), score),
-            handicap=stats.equivalent_handicap(score, self.n_pass, self._targets[archer]),
+            handicap=self._score_handicap(archer, score),
             opponent_index=None,
             won=None,
         )
@@ -1087,10 +1236,16 @@ class Event:
             )
             raise ValueError(msg)
 
-        validated = {
-            idx: _validate_score(score, self.n_pass, max_arrow_score(self._targets[idx]))
-            for idx, score in scores.items()
-        }
+        if self.is_team_event:
+            validated = {
+                idx: _validate_score(score, self.pass_arrows, 0, self.max_score_for(idx))
+                for idx, score in scores.items()
+            }
+        else:
+            validated = {
+                idx: _validate_score(score, self.n_pass, max_arrow_score(self._targets[idx]))
+                for idx, score in scores.items()
+            }
         a, b = match
         if b is None:
             new_results = [self._solo_result(rotation_index, a, validated[a])]

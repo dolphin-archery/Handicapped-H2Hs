@@ -142,6 +142,81 @@ class ArcherResults:
     averages: ArcherAverages | None
 
 
+@dataclass(frozen=True)
+class TeamLeaderboardRow:
+    """One team's line of the leaderboard (a team event has no handicap columns, Assumption 77).
+
+    Attributes
+    ----------
+    rank : int
+        1-based rank by points; teams on equal points share a rank (1, 2, 2, 4).
+    archer_index : int
+        Index into `Event.archers` (the team's schedule position).
+    name : str
+        The team's name.
+    points : int
+        Passes won.
+    passes_decided : int
+        Completed passes in which the team had an opponent.
+    """
+
+    rank: int
+    archer_index: int
+    name: str
+    points: int
+    passes_decided: int
+
+
+@dataclass(frozen=True)
+class TeamResultRow:
+    """One team's result in one completed pass: `pass_number`, `opponent`, `score` and `percentile`
+    as for `ArcherResultRow`, without handicaps."""
+
+    pass_number: int
+    opponent: str
+    score: int
+    percentile: float
+
+
+@dataclass(frozen=True)
+class TeamAverages:
+    """The mean `score` and `percentile` (a fraction) of a team's result rows."""
+
+    score: float
+    percentile: float
+
+
+@dataclass(frozen=True)
+class TeamResults:
+    """One team's section of the team results (AISpec.md 5.11).
+
+    Attributes
+    ----------
+    archer_index : int
+        Index into `Event.archers`.
+    name : str
+        The team's name.
+    members : list[tuple[str, float]]
+        Each member's name and starting handicap, in member order.
+    arrows_shot : int
+        The arrows the team shot in the completed passes (`Event.pass_arrows` per pass).
+    total_score : int
+        The sum of the team's scores over the completed passes.
+    rows : list[TeamResultRow]
+        One row per completed pass the team shot in, in pass order.
+    averages : TeamAverages | None
+        Means of the numeric columns, or None if there are no rows.
+    """
+
+    archer_index: int
+    name: str
+    members: list[tuple[str, float]]
+    arrows_shot: int
+    total_score: int
+    rows: list[TeamResultRow]
+    averages: TeamAverages | None
+
+
 def _completed_results(event: Event) -> list[PassResult]:
     """The event's recorded results that belong to completed passes, in pass order.
 
@@ -193,7 +268,7 @@ def _to_date_handicaps(event: Event, results: list[PassResult]) -> list[float | 
     return handicaps
 
 
-def leaderboard(event: Event) -> list[LeaderboardRow]:
+def leaderboard(event: Event) -> list[LeaderboardRow] | list[TeamLeaderboardRow]:
     """The event-wide leaderboard over the completed passes.
 
     Parameters
@@ -203,12 +278,13 @@ def leaderboard(event: Event) -> list[LeaderboardRow]:
 
     Returns
     -------
-    list[LeaderboardRow]
-        One row per archer, highest points first. Archers on equal points share a
-        rank (competition ranking: 1, 2, 2, 4) and keep event order within it.
+    list[LeaderboardRow] | list[TeamLeaderboardRow]
+        One row per archer (per team in a team event, which has no handicaps), highest points
+        first. Archers on equal points share a rank (competition ranking: 1, 2, 2, 4) and keep
+        event order within it.
     """
     results = _completed_results(event)
-    to_date = _to_date_handicaps(event, results)
+    to_date = None if event.is_team_event else _to_date_handicaps(event, results)
     points = [0] * len(event.archers)
     decided = [0] * len(event.archers)
     for r in results:
@@ -223,12 +299,15 @@ def leaderboard(event: Event) -> list[LeaderboardRow]:
     for position, i in enumerate(order):
         tied_with_previous = position > 0 and points[i] == points[order[position - 1]]
         rank = rows[-1].rank if tied_with_previous else position + 1
-        rows.append(
-            LeaderboardRow(
-                rank, i, event.archers[i].name, points[i], decided[i],
-                event.archers[i].handicap, to_date[i],
+        if event.is_team_event:
+            rows.append(TeamLeaderboardRow(rank, i, event.archers[i].name, points[i], decided[i]))
+        else:
+            rows.append(
+                LeaderboardRow(
+                    rank, i, event.archers[i].name, points[i], decided[i],
+                    event.archers[i].handicap, to_date[i],
+                )
             )
-        )
     return rows
 
 
@@ -237,7 +316,54 @@ def _mean(values: list[float]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
-def archer_results(event: Event) -> list[ArcherResults]:
+def team_results(event: Event) -> list[TeamResults]:
+    """Every team's results over the completed passes, with averages (a team event, AISpec.md 5.11).
+
+    Parameters
+    ----------
+    event : h2h.models.Event
+        A team event.
+
+    Returns
+    -------
+    list[TeamResults]
+        One entry per team, in event order: the name, the members with their starting
+        handicaps, and a per-pass table without handicaps. A pass a team sat out has no row.
+    """
+    results = _completed_results(event)
+    sections = []
+    for i, team in enumerate(event.archers):
+        rows = [
+            TeamResultRow(
+                pass_number=r.rotation_index + 1,
+                opponent=BYE if r.opponent_index is None else event.archers[r.opponent_index].name,
+                score=r.score,
+                percentile=r.percentile,
+            )
+            for r in results
+            if r.archer_index == i
+        ]
+        averages = None
+        if rows:
+            averages = TeamAverages(
+                score=_mean([row.score for row in rows]),
+                percentile=_mean([row.percentile for row in rows]),
+            )
+        sections.append(
+            TeamResults(
+                archer_index=i,
+                name=team.name,
+                members=[(m.name, m.handicap) for m in team.members],
+                arrows_shot=event.pass_arrows * len(rows),
+                total_score=sum(row.score for row in rows),
+                rows=rows,
+                averages=averages,
+            )
+        )
+    return sections
+
+
+def archer_results(event: Event) -> list[ArcherResults] | list[TeamResults]:
     """Every archer's results over the completed passes, with averages.
 
     Parameters
@@ -247,9 +373,12 @@ def archer_results(event: Event) -> list[ArcherResults]:
 
     Returns
     -------
-    list[ArcherResults]
-        One entry per archer, in event order. A pass an archer sat out has no row.
+    list[ArcherResults] | list[TeamResults]
+        One entry per archer, in event order (`team_results` for a team event). A pass an
+        archer sat out has no row.
     """
+    if event.is_team_event:
+        return team_results(event)
     results = _completed_results(event)
     to_date = _to_date_handicaps(event, results)
     sections = []
@@ -352,7 +481,18 @@ class PassTableRow:
     winner: str
 
 
-def pass_table_rows(event: Event, results: list[PassResult]) -> list[PassTableRow]:
+@dataclass(frozen=True)
+class TeamPassTableRow:
+    """One row of a team pass results table: `archer` (the team's name), `score`, `percentile` and
+    `winner` as for `PassTableRow`, without handicaps."""
+
+    archer: str
+    score: str
+    percentile: str
+    winner: str
+
+
+def pass_table_rows(event: Event, results: list[PassResult]) -> list[PassTableRow] | list[TeamPassTableRow]:
     """Turn one match's results into the rows of the pass results table.
 
     Parameters
@@ -365,14 +505,24 @@ def pass_table_rows(event: Event, results: list[PassResult]) -> list[PassTableRo
 
     Returns
     -------
-    list[PassTableRow]
-        One row per result. A pair's percentiles follow `percentile_pair_text`; a bye match's
-        use one decimal place.
+    list[PassTableRow] | list[TeamPassTableRow]
+        One row per result (`TeamPassTableRow`, with no handicaps, in a team event). A pair's
+        percentiles follow `percentile_pair_text`; a bye match's use one decimal place.
     """
     if len(results) == 2:
         percentiles = percentile_pair_text(results[0].percentile, results[1].percentile)
     else:
         percentiles = tuple(f"{r.percentile * 100:.1f}%" for r in results)
+    if event.is_team_event:
+        return [
+            TeamPassTableRow(
+                archer=event.archers[r.archer_index].name,
+                score=str(r.score),
+                percentile=text,
+                winner="-" if r.won is None else ("Yes" if r.won else "No"),
+            )
+            for r, text in zip(results, percentiles, strict=True)
+        ]
     return [
         PassTableRow(
             archer=event.archers[r.archer_index].name,

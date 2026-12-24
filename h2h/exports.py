@@ -50,6 +50,11 @@ LEADERBOARD_PDF_HEADER = [
     "To-date handicap",
 ]
 RESULT_COLUMNS = ["Pass", "Opponent", "Score", "Percentile", "Handicap"]
+# A team event says "Team" and has no handicap columns (AISpec.md 5.11, Assumption 77).
+TEAM_LEADERBOARD_HEADER = ["Rank", "Team", "Points", "Passes decided", "Exported"]
+TEAM_RESULTS_HEADER = ["Team", "Pass", "Opponent", "Score", "Percentile (%)", "Exported"]
+TEAM_LEADERBOARD_PDF_HEADER = ["Rank", "Team", "Points", "Passes decided"]
+TEAM_RESULT_COLUMNS = ["Pass", "Opponent", "Score", "Percentile"]
 TO_DATE = "To-date handicap"
 END = "End handicap"  # TO_DATE's name once the event is complete (Feedback 8, Assumption 62)
 PASS_START = "Pass starting handicap"  # the extra column shown only when handicaps are updated
@@ -119,7 +124,8 @@ def leaderboard_csv(event: Event, now: datetime | None = None) -> str:
     Columns: `Rank,Archer,Points,Passes decided,Starting handicap,To-date handicap,Exported`
     (`End handicap` instead of `To-date handicap` once the event is complete). The starting
     handicap is the one entered; the to-date handicap is to one decimal place (empty if the
-    archer has none yet); `Exported` is the time of the export on every row.
+    archer has none yet); `Exported` is the time of the export on every row. A team event has
+    `Rank,Team,Points,Passes decided,Exported`: no handicap columns.
 
     Parameters
     ----------
@@ -134,6 +140,9 @@ def leaderboard_csv(event: Event, now: datetime | None = None) -> str:
         CSV text with one row per archer, in rank order, over the completed passes.
     """
     stamp = timestamp_text(now or datetime.now())
+    if event.is_team_event:
+        team_rows = [[r.rank, r.name, r.points, r.passes_decided, stamp] for r in leaderboard(event)]
+        return _csv_text(TEAM_LEADERBOARD_HEADER, team_rows)
     rows = [
         [
             r.rank,
@@ -158,7 +167,8 @@ def archer_results_csv(event: Event, now: datetime | None = None) -> str:
     decimal place) is present only when the event updates handicaps. The two handicap
     columns repeat the archer's values on each of their rows (the to-date one is empty if they
     have none); the percentile is a plain number such as 59.8; a score of 0, which has no
-    implied handicap, leaves `Handicap of score` empty; `Exported` is the export time.
+    implied handicap, leaves `Handicap of score` empty; `Exported` is the export time. A team
+    event has `Team,Pass,Opponent,Score,Percentile (%),Exported`: no handicap columns.
 
     Parameters
     ----------
@@ -173,6 +183,13 @@ def archer_results_csv(event: Event, now: datetime | None = None) -> str:
         CSV text; just the header if no pass is completed yet.
     """
     stamp = timestamp_text(now or datetime.now())
+    if event.is_team_event:
+        team_rows = [
+            [section.name, row.pass_number, row.opponent, row.score, _percent(row.percentile), stamp]
+            for section in archer_results(event)
+            for row in section.rows
+        ]
+        return _csv_text(TEAM_RESULTS_HEADER, team_rows)
     updating = event.update_handicaps
     header = _named(ARCHER_RESULTS_HEADER, event)
     if updating:
@@ -234,8 +251,46 @@ def _add_table(pdf: FPDF, header: list[str], rows: list[list[str]], average: lis
                 row.cell(_latin1(cell))
 
 
+def _team_sections(pdf: FPDF, event: Event) -> None:
+    """Draw every team's section of the PDF: heading, members with starting handicaps, results table.
+
+    Parameters
+    ----------
+    pdf : fpdf.FPDF
+        The document being written.
+    event : h2h.models.Event
+        A team event.
+    """
+    for section in archer_results(event):
+        if pdf.get_y() > pdf.h - 55:
+            pdf.add_page()  # keep a heading together with the start of its table
+        pdf.ln(4)
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.cell(0, 8, _latin1(f"{section.name} - total score {section.total_score}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        members = ", ".join(f"{name} (handicap {handicap:g})" for name, handicap in section.members)
+        pdf.multi_cell(0, 5, _latin1(f"Members: {members}"), new_x="LMARGIN", new_y="NEXT")
+        if not section.rows:
+            pdf.cell(0, 6, "No completed pass yet.", new_x="LMARGIN", new_y="NEXT")
+            continue
+        body = [
+            [str(row.pass_number), row.opponent, str(row.score), f"{_percent(row.percentile)}%"]
+            for row in section.rows
+        ]
+        average = section.averages
+        _add_table(
+            pdf,
+            TEAM_RESULT_COLUMNS,
+            body,
+            average=["Average", f"{average.score:.1f}", f"{_percent(average.percentile)}%"],
+        )
+
+
 def results_pdf(event: Event, now: datetime | None = None) -> bytes:
     """The whole report as an A4 PDF: title, leaderboard, then each archer's results.
+
+    A team event says "Team", lists each team's members with their starting handicaps and has
+    no handicap columns (AISpec.md 5.11).
 
     Parameters
     ----------
@@ -271,10 +326,17 @@ def results_pdf(event: Event, now: datetime | None = None) -> bytes:
     pdf.cell(0, 10, "Handicapped H2H results", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(0, 5, f"Exported {stamp} (local time)", new_x="LMARGIN", new_y="NEXT")
+    if event.is_team_event:
+        size = (
+            f"{len(event.archers)} teams of {event.team_size}, {event.n_pass} arrows per archer per pass "
+            f"({event.pass_arrows} per team)."
+        )
+    else:
+        size = f"{len(event.archers)} archers, {event.n_pass} arrows per pass."
     pdf.multi_cell(
         0,
         5,
-        f"{len(event.archers)} archers, {event.n_pass} arrows per pass. {completed} of "
+        f"{size} {completed} of "
         f"{len(event.schedule)} passes completed (only completed passes are counted).",
         new_x="LMARGIN",
         new_y="NEXT",
@@ -284,6 +346,14 @@ def results_pdf(event: Event, now: datetime | None = None) -> bytes:
     pdf.set_font("Helvetica", "B", 13)
     pdf.cell(0, 8, "Leaderboard", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
+    if event.is_team_event:
+        _add_table(
+            pdf,
+            TEAM_LEADERBOARD_PDF_HEADER,
+            [[str(r.rank), r.name, str(r.points), str(r.passes_decided)] for r in leaderboard(event)],
+        )
+        _team_sections(pdf, event)
+        return bytes(pdf.output())
     _add_table(
         pdf,
         _named(LEADERBOARD_PDF_HEADER, event),

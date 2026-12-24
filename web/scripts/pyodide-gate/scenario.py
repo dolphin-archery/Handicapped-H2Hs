@@ -6,7 +6,11 @@ The same file runs natively and inside Pyodide. Run natively from the repository
 `compare_json`. It drives the existing modules directly (no bridge exists yet): two scripted
 4-archer events (simple setup with a tie-break, a zero score and a corrected score; advanced
 setup with per-archer targets and handicap updating), the leaderboard and archer results, both
-CSV exports, the PDF export, a pair chart payload and the handicap calculator.
+CSV exports, the PDF export, a pair chart payload and the handicap calculator. Feedback 10 adds two
+single match series (a set system match with a shoot-off and rematches, and a cumulative one on
+advanced targets) with their rows, result lines, exports and chart payloads. Feedback 11 adds a team
+round robin (3 teams of 2, byes shot, a tie-break, a corrected score) and a team single match
+(four drawn sets, a team shoot-off and a same-handicap rematch, `updated` refused).
 """
 
 from __future__ import annotations
@@ -28,9 +32,10 @@ try:
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # native run from the repo
 
-from h2h import chart_data, exports, models, outputs, stats
-from h2h.models import Archer, Bowstyle, Event, TargetSetup
+from h2h import chart_data, exports, match_outputs, models, outputs, stats
+from h2h.models import Archer, Bowstyle, Event, RoundSetup, TargetSetup, Team
 from h2h.rotation import build_schedule
+from h2h.single_match import CUMULATIVE, SAME, SETS, UPDATED, MatchSettings, Series
 
 # A fixed export time, so the CSVs and the PDF text are the same on every run.
 EXPORT_TIME = datetime(2026, 10, 4, 15, 30, 12)
@@ -48,6 +53,13 @@ SIMPLE_PASSES = [
     [({0: 104, 1: 108}, None), ({2: 80, 3: 99}, None)],
     [({0: 98, 3: 101}, None), ({1: 113, 2: 0}, None)],  # a score of 0 has no handicap
     [({0: 91, 2: 70}, None), ({3: 100, 1: 115}, None)],
+]
+# The circle-method schedule for 3 teams (byes shot) is (1,2)+bye 0 / (0,2)+bye 1 / (0,1)+bye 2.
+# Teams 0 and 1 share their members' handicaps, so equal scores tie (pass 3: closest to the middle).
+TEAM_PASSES = [
+    [({1: 45, 2: 30}, None), ({0: 52}, None)],
+    [({0: 50, 2: 28}, None), ({1: 40}, None)],
+    [({0: 48, 1: 48}, 1), ({2: 32}, None)],
 ]
 ADVANCED_PASSES = [
     [({0: 44, 3: 21}, None), ({1: 52, 2: 30}, None)],
@@ -107,7 +119,10 @@ def _pass_snapshot(event: Event) -> dict:
     r = event.current_rotation_index
     return {
         "pass_index": r,
-        "handicaps": [event.handicap_for(i) for i in range(len(event.archers))],
+        "handicaps": [
+            event.member_handicaps(i) if event.is_team_event else event.handicap_for(i)
+            for i in range(len(event.archers))
+        ],
         "max_scores": [event.max_score_for(i) for i in range(len(event.archers))],
         "tables": [
             [asdict(row) for row in outputs.pass_table_rows(event, event.match_results(r, m))]
@@ -181,14 +196,119 @@ def _run_event(event: Event, passes: list, chart_pair: tuple[int, int]) -> dict:
     return found
 
 
+def _match_snapshot(series: Series) -> dict:
+    """Everything a single match series shows, for the gate.
+
+    Parameters
+    ----------
+    series : h2h.single_match.Series
+        A scripted series.
+
+    Returns
+    -------
+    dict
+        Per match: handicaps used, rows, shoot-off, result line, match handicaps and the chart
+        payload; the tally text; both exports (the PDF as a summary).
+    """
+    return {
+        "tally": match_outputs.tally_text(series),
+        "matches": [
+            {
+                "handicaps": list(match.handicaps),
+                "state": match.state()._asdict(),
+                "rows": [asdict(row) for row in match_outputs.match_rows(match)],
+                "shoot_off": None if match.shoot_off is None else asdict(match_outputs.shoot_off_row(match)),
+                "result_line": match_outputs.result_line(match),
+                "match_handicaps": match_outputs.match_handicap_texts(match),
+                "updated_handicaps": None if match.is_team else list(match.updated_handicaps()),
+                "chart": chart_data.build_match_chart_data(match),
+            }
+            for match in series.matches
+        ],
+        "csv": match_outputs.match_results_csv(series, EXPORT_TIME),
+        "pdf": _pdf_summary(match_outputs.match_report_pdf(series, EXPORT_TIME)),
+    }
+
+
+def _run_single_matches() -> dict:
+    """Script a set system series (5-5 and a shoot-off, an updated and a same rematch) and a cumulative one.
+
+    Returns
+    -------
+    dict
+        `{"sets": _match_snapshot, "cumulative": _match_snapshot, "tie_break_message": str}`.
+    """
+    pair = [Archer("Ann", 35.0, Bowstyle.RECURVE), Archer("Ben", 35.0, Bowstyle.RECURVE)]
+    sets = Series(MatchSettings(SETS, 3, set_points_to_win=6), pair, RoundSetup("portsmouth"))
+    for scores in ([28, 26], [26, 28], [27, 27], [27, 27], [27, 27]):
+        sets.current.record_end(scores)
+    found = {}
+    try:
+        sets.current.record_shoot_off([9, 9])
+    except stats.TieBreakRequired as error:
+        found["tie_break_message"] = str(error)
+    else:
+        raise AssertionError("The scripted shoot-off tie did not require a tie-break.")
+    sets.current.record_shoot_off([9, 9], closest=1)
+    sets.rematch(UPDATED)
+    for scores in ([28, 0], [28, 0], [28, 0]):
+        sets.current.record_end(scores)
+    sets.rematch(UPDATED)  # Ben shot nothing: his handicap is 150
+    sets.current.record_end([12, 30])
+
+    advanced = [
+        Archer("Ann", 40.0, Bowstyle.RECURVE, TargetSetup.parse_advanced("70m", 122, "10_zone")),
+        Archer("Ben", 25.0, Bowstyle.COMPOUND, TargetSetup.parse_advanced("50m", 80, "5_zone")),
+    ]
+    cumulative = Series(MatchSettings(CUMULATIVE, 3, n_ends=2), advanced, None)
+    cumulative.current.record_end([24, 20])
+    cumulative.current.record_end([25, 22])
+    cumulative.rematch(SAME)
+    return {"sets": _match_snapshot(sets), "cumulative": _match_snapshot(cumulative), **found}
+
+
+def _run_team_match() -> dict:
+    """Script a team match: four drawn sets (4-4), a team shoot-off needing closest, `updated` refused, a rematch.
+
+    Returns
+    -------
+    dict
+        `{"series": _match_snapshot, "tie_break_message": str, "updated_message": str}`.
+    """
+    teams = [
+        Team("Reds", [Archer("Rae", 30.0, Bowstyle.RECURVE), Archer("Rob", 40.0, Bowstyle.RECURVE)]),
+        Team("Blues", [Archer("Bex", 30.0, Bowstyle.RECURVE), Archer("Bill", 40.0, Bowstyle.RECURVE)]),
+    ]
+    series = Series(MatchSettings(SETS, 2, set_points_to_win=5), teams, RoundSetup("portsmouth"))
+    for _ in range(4):
+        series.current.record_end([30, 30])
+    found = {}
+    try:
+        series.current.record_shoot_off([15, 15])
+    except stats.TieBreakRequired as error:
+        found["tie_break_message"] = str(error)
+    else:
+        raise AssertionError("The scripted team shoot-off tie did not require a tie-break.")
+    series.current.record_shoot_off([15, 15], closest=1)
+    try:
+        series.rematch(UPDATED)
+    except ValueError as error:
+        found["updated_message"] = str(error)
+    else:
+        raise AssertionError("An updated rematch of teams was not refused.")
+    series.rematch(SAME)
+    series.current.record_end([32, 28])
+    return {"series": _match_snapshot(series), **found}
+
+
 def run_scenario() -> dict:
-    """Run both scripted events and the calculator cases.
+    """Run the scripted events and the calculator cases.
 
     Returns
     -------
     dict
         `{"environment": versions (not compared), "outputs": {"simple": ..., "advanced": ...,
-        "calculator": ...}}`.
+        "calculator": ..., "single_match": ..., "team": ..., "team_match": ...}}`.
     """
     simple = Event(
         [
@@ -215,6 +335,16 @@ def run_scenario() -> dict:
         n_lookback=models.DEFAULT_N_LOOKBACK,
         start_weight=5,
     )
+    team = Event(
+        [
+            Team("Archers A", [Archer("Ann", 30.0, Bowstyle.RECURVE), Archer("Abe", 45.0, Bowstyle.COMPOUND)]),
+            Team("Bowmen B", [Archer("Bea", 30.0, Bowstyle.RECURVE), Archer("Bob", 45.0, Bowstyle.COMPOUND)]),
+            Team("Cadets C", [Archer("Cal", 60.0, Bowstyle.LONGBOW), Archer("Cy", 70.0, Bowstyle.RECURVE)]),
+        ],
+        3,
+        TargetSetup.parse("20yd", 60),
+        build_schedule(3, 3),
+    )
     calculator = {
         "rounds": {kind: list(models.calculator_rounds(kind)) for kind in (models.INDOOR, models.OUTDOOR)},
         "portsmouth_compound_570": stats.handicap_for_round_score(
@@ -236,6 +366,9 @@ def run_scenario() -> dict:
             "simple": _run_event(simple, SIMPLE_PASSES, (0, 3)),
             "advanced": _run_event(advanced, ADVANCED_PASSES, (1, 2)),
             "calculator": calculator,
+            "single_match": _run_single_matches(),
+            "team": _run_event(team, TEAM_PASSES, (0, 1)),
+            "team_match": _run_team_match(),
         },
     }
 

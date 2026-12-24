@@ -86,7 +86,7 @@ export function pdfSummary(base64: string): { header: string; pages: number; tex
 
 /**
  * Apply the fixtures' normalisation to a command's result: a successful PDF export's content
- * becomes its `pdfSummary`.
+ * (the results PDF or the match report) becomes its `pdfSummary`.
  *
  * @param step - The fixture step (for the command and payload).
  * @param result - The envelope the engine returned.
@@ -94,7 +94,12 @@ export function pdfSummary(base64: string): { header: string; pages: number; tex
  */
 export function normaliseResult(step: FixtureStep, result: unknown): unknown {
   const envelope = result as { ok: boolean; data?: Record<string, unknown> };
-  if (step.command === "export" && step.payload.kind === "results_pdf" && envelope.ok) {
+  const kind = step.payload.kind;
+  if (
+    step.command === "export" &&
+    (kind === "results_pdf" || kind === "match_report_pdf") &&
+    envelope.ok
+  ) {
     const data = envelope.data as { content: string };
     return { ...envelope, data: { ...data, content: pdfSummary(data.content) } };
   }

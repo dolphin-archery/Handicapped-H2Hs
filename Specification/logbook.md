@@ -4504,3 +4504,354 @@ Open items and discrepancies:
   the markdown.
 - The UISpec asks for "about 70 characters" a line; the page is `42rem` wide (about 75 characters).
 - To see it: `cd web; npm run dev`, then open `#/maths`.
+## Task 77: Match-play decisions: sets, cumulative and shoot-off (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/match_play.py` (added to `BUNDLE_MODULES` and the bundle whitelist test): pure functions
+  `decide_set`, `set_match_state`, `decide_cumulative` and `decide_shoot_off`, with the small
+  result types `SetDecision`, `SetMatchState` and `CumulativeDecision`. It imports only `h2h.stats`
+  (distribution percentiles are computed by callers) and reuses `stats.PERCENTILE_REL_TOLERANCE`,
+  `stats.decide_pass_winner` (the shoot-off chain, so `TieBreakRequired` is the existing one) and
+  `stats.PassDecision`.
+- Set: higher percentile wins 2 set points, then higher score, else a drawn set with 1 point each.
+  `set_match_state` ends the match at `set_points_to_win` (the higher total if both have it) and
+  reports a shoot-off as due when the totals are equal, at least one set was shot and both have at
+  least `set_points_to_win - 1`.
+- Cumulative: higher total percentile; equal percentiles go to the higher total (`decided_by`
+  "total score", the one `decided_by` value the spec does not list); equal totals too: shoot-off.
+- `tests/test_match_play.py`: 13 tests for the task's cases, the tolerance, short matches and the
+  import rule.
+
+Verification: `uv run python -m pytest`: 1025 passed. `npm run gate`: GATE PASSED (no scenario
+change yet). `npm test` (Vitest): 112 passed. No bridge output changed, so no fixture regenerated.
+
+Issues and notes:
+- The task's example "5-4 then a drawn set gives 6-5" cannot arise from real sets: with 2 points for a
+  win and 1 each for a draw the two totals always differ by an even number. The test builds the
+  decisions by hand to check the totals rule, and says so.
+
+Assumptions:
+- With `set_points_to_win` of 1, no shoot-off is due before any set is shot (0-0 is level at
+  `set_points_to_win - 1`), and a single drawn set (1-1) makes one due.
+
+## Task 78: Single match and series model (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/single_match.py` (in `BUNDLE_MODULES` and the bundle whitelist test) with `MatchSettings`,
+  `SingleMatch`, `Series`, `ShootOff`, `MatchState` and `MatchStateError`. A new module rather than
+  `models.py`, to keep the model files free for the team tasks; it reuses `resolve_target`,
+  `max_arrow_score`, `RoundSetup`/`TargetSetup` from `models` and the distributions from `stats`.
+- `MatchSettings(system, arrows_per_end, set_points_to_win, n_ends)`: whole numbers 1 to 30 with the
+  messages "Arrows per set must be a whole number from 1 to 30, got N." (also "Arrows per end", "Set
+  points to win", "Number of ends"); defaults 3 / 6 / 5 are constants (`DEFAULT_*`).
+- `SingleMatch(settings, archers, target_setup, handicaps=None)`: exactly two competitors; per
+  competitor a per-arrow pmf at the match's handicap, cached distributions of 1, `arrows_per_end` or
+  `k * arrows_per_end` arrows. `record_end(scores, index=None)` enters the next set or end or corrects
+  the latest (anything else, or anything once a shoot-off is entered, is a `MatchStateError`);
+  `record_shoot_off(scores, closest)` (only when due; `stats.TieBreakRequired` on a full tie);
+  `state()` derives set points, winner, `decided_by` ("sets", "total percentile", "total score",
+  "shoot-off"), `shoot_off_due`; `match_handicap(i)` (None for 0 or nothing entered);
+  `updated_handicaps()` (1 dp, 0 to 150, 150 for a total of 0).
+- `Series(settings, archers, target_setup)`: `matches`, `modes` ("start", "same", "updated"), `rematch(mode)`
+  (needs a decided latest match), `tally()` (matches won).
+- `MatchStateError` subclasses `ValueError`; the bridge will map it to the `state` code and plain
+  `ValueError` to `validation`.
+- `tests/test_single_match.py`: 16 tests (settings limits, two competitors, score ceilings including a
+  5-zone face, correction rules, shoot-off, cumulative decisions and running percentiles, match
+  handicap, rematch modes, clamping, tally).
+
+Verification: `uv run python -m pytest`: 1041 passed;
+`npm run gate`, `npm test` run as for task 77 (the bridge is not touched, so no fixture changes).
+
+Assumptions:
+- Correcting the latest set or end is allowed even after the match is decided (it may reopen it), but
+  not once a shoot-off has been entered (only the shoot-off is then correctable).
+- Score errors name the competitor: "Ann's set score must be a whole number from 0 to 30, got 31."
+
+## Task 79: Single match outputs and exports (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/match_outputs.py` (added to `BUNDLE_MODULES` and the whitelist test; it imports only
+  engine modules): `match_rows(match)` (set system: set, scores, percentiles, set points earned and
+  running; cumulative: end, scores, running totals, running total percentiles), `shoot_off_row`,
+  `match_handicap_texts`, `result_line` ("Ann won 6-2 on set points.", "Ann won on total percentile
+  (87.3% to 40.1%).", "Ann won on total score (...); the total percentiles were equal.", "Ann won the
+  shoot-off (higher percentile) after 5-5 on set points." / "... after equal totals."), `tally_text`
+  ("Ann 2 - 1 Ben"), `handicap_used_text`, `match_results_csv(series, now)` and `match_report_pdf(series,
+  now)`. Percentile text uses `outputs.percentile_pair_text`; the CSV, PDF table, stamp and Latin-1
+  helpers are those of `h2h.exports`; fpdf2 stays lazily imported.
+- CSV `match-results`: the header of AISpec 5.10; a row per competitor per set or end (percentile a
+  plain number as in the other CSVs; last column running set points or running total); `Shoot-off`
+  rows only for a match with one; `Match handicap` rows (individuals only) for a match with at least one
+  set or end.
+- PDF: title, stamp, settings line, the tally, then per match the handicaps used, the result line (or
+  "Not decided yet."), its table, any shoot-off line and the match handicaps.
+- `tests/test_match_outputs.py`: 11 tests (rows and result lines for 6-2, a shoot-off and cumulative,
+  CSV header and rows, shoot-off rows, empty series, PDF via pypdf, lazy fpdf2).
+
+Verification: `uv run python -m pytest`: 1052 passed; `npm run gate`: GATE PASSED; `npm test`: 112 passed.
+
+Spec discrepancies / assumptions:
+- AISpec says "decided_by: sets | total percentile | shoot-off"; the cumulative step after equal
+  percentiles is reported as "total score" (the amended Assumption 68 says it is decided by the higher
+  total).
+- The task's "6-5 match after a shoot-off" cannot occur (see task 77 note: set points differ by an even
+  number); the shoot-off case is tested from 5-5, which is when the shoot-off is shot.
+- The `Match handicap` row has the handicap in the `Score` column (empty for a total of 0); the
+  specification names no column for it.
+
+## Task 80: Single match chart data (2026-12-24) - COMPLETE
+
+What changed:
+- `h2h/chart_data.py`: new `build_match_chart_data(match)`; it reuses `_display_range`, `_MARKER_MARGIN`
+  and the pair chart's one-point-per-whole-score curves. Payload: `system`, `arrows` (arrows in the
+  plotted distributions), `competitor_a` / `competitor_b` (`name`, `legend` "Name (handicap H)" with H
+  as `{:g}`, `markers` `[{"label", "score"}]`), `distribution_a` / `distribution_b` (`[{"x","y"}]`),
+  `x_min`, `x_max`, `y_max`.
+- Set system: the one-set distribution and markers "S1".."Sn" for every set shot. Cumulative: the
+  distribution of the arrows shot so far (one end's before any end is entered) and one "T" marker per
+  competitor at the running total (none before the first end); after the last end it is the match
+  total's distribution. The x-axis covers every marker with a margin.
+- `tests/test_match_chart_data.py`: 4 tests (S1 to S3 on 3-arrow curves; T markers on the 6- and
+  15-arrow curves; axis coverage with a 0 and a 30; JSON without NaN).
+
+- `web/scripts/pyodide-gate/run-gate.mjs` loads its own module list (not `BUNDLE_MODULES`); `chart_data`
+  now imports `single_match`, so the gate failed with ModuleNotFoundError until `match_play.py`,
+  `single_match.py` and `match_outputs.py` were added to its `H2H_MODULES`.
+
+Verification: `uv run python -m pytest`: 1056 passed; `npm run gate`: GATE PASSED (after that fix); `npm test`: 112 passed.
+
+Notes: a shoot-off has no chart (AISpec 5.10); the payload ignores it.
+
+## Task 81: Bridge: single match documents and commands (2026-12-24) - COMPLETE
+
+What changed (`h2h/bridge.py`):
+- Schema version 3 (`SCHEMA_VERSION = 3`, readable 1 to 3). Every document has `format`
+  ("round_robin" | "single_match"); `validate_document` migrates a version 1 or 2 document to
+  version 3 with `format` "round_robin", nothing else changed (the web storage migrations are
+  untouched). A version 3 document needs a known `format`.
+- Single match document: `setup` has only `stage` (0 to 2), `setup_mode`, `target` and `match`
+  (`system`, `arrows_per_end`, `set_points_to_win`, `n_ends`; None before Stage 1); `archers` (the two
+  competitors, empty before Stage 2) and `series` (empty before Stage 2, then one entry per match:
+  `handicap_mode` "start" | "same" | "updated", `ends` as `[{"0": int, "1": int}]`, `shoot_off` None or
+  `{"scores", "closest"}`). Rematch handicaps are never stored: `rebuild_series` replays the series, calling
+  `Series.rematch` in the stored mode. Status: "setup" below stage 2, otherwise "complete" while the
+  latest match is decided and "running" otherwise; `validate_document` replays and enforces this.
+- Commands (all through `call`, ok/error envelope, `allow_nan=False`; the existing round robin commands are
+  unchanged apart from refusing a single match document with a `state` error, and the reverse):
+  `new_document(event_id, now_iso, format="round_robin")`, `apply_match_setup(doc, form)`,
+  `apply_stage2(doc, archers, updating, seed)` (for a single match: two rows, `updating` and `seed`
+  ignored, submitting starts the first match), `single_match(doc)`, `record_end(doc, index, scores)`,
+  `record_shoot_off(doc, scores, closest)`, `rematch(doc, mode)`, `series_results(doc)`,
+  `match_chart(doc, match_index)`, and the export kinds `match_results_csv` and `match_report_pdf`
+  (`match-results_<stamp>.csv`, `match-report_<stamp>.pdf`). `options()` gained `formats` and `match`
+  (systems, length limits 1 to 30, defaults 3 / 6 / 5).
+- Errors: score and setting problems are `validation`; entries refused by the match state (decided, shoot-off
+  due or entered, wrong index, rematch of an undecided match, no shoot-off due) are `state`; a tied shoot-off
+  without `closest` is `tiebreak_required` (message "Percentile and score are tied. Tick which competitor's
+  arrow was closest to the middle, then save again.").
+- Refactor: `_checked_target` extracted from `_checked_setup` (shared by both document kinds); `_not_started`
+  takes the expected format; `_format_error`. No behaviour change for round robins.
+- Tests: `tests/test_bridge_single_match.py` (56 tests: document stages, migration, happy path, validation
+  and state errors for every command, replay equals the model, rematches, exports, `call` round trip, 25
+  malformed-document cases); `tests/test_bridge.py` updated (see below); fixtures `single_match.json`
+  and `single_match_cumulative.json` added to `tests/bridge_fixtures.py` (every new command, and the
+  validation, tiebreak_required and state codes), whose normalisation also summarises the match report PDF;
+  `web/tests/bridgeFixtures.ts` mirrors that normalisation.
+- Pyodide gate: `web/scripts/pyodide-gate/scenario.py` gained a `single_match` output (a set system series with a
+  5-5 shoot-off needing closest, an updated rematch, a zero-total updated rematch giving 150, and a cumulative
+  series on advanced targets with a same rematch: rows, result lines, handicaps, chart, CSV, PDF summary).
+  Golden regenerated (`uv run web/scripts/pyodide-gate/scenario.py`): insertions only, 785 floats compared.
+
+Intended changes to existing tests and fixtures:
+- Every round robin fixture changed only by `"schema_version": 2` -> `3` and the new `"format": "round_robin"`
+  key in each document; `calculator.json` also gained the `formats` and `match` keys of `options()`.
+  Regenerated with `uv run python -m tests.bridge_fixtures`.
+- `tests/test_bridge.py`: the `_document` helper builds version 3 documents with a format; the version 1 test
+  now expects version 3 plus `format`; the "schema version 3 is not supported" case became version 4; the
+  round-trip test also drives the new commands; two tests added (version 2 migration, unknown format).
+- `tests/test_bridge_fixtures.py`: the "every scenario saves matches / exports three files" checks skip the two
+  single match scenarios (they have their own commands).
+
+Verification: `uv run python -m pytest`: 1116 passed. Bridge fixtures test included in that run. `npm run gate`:
+GATE PASSED (the gate's own module list in `run-gate.mjs` already updated in task 80). `npm test` (Vitest): 114
+passed (the two new fixtures replay through Pyodide). `npm run typecheck`, `npm run lint`, `npm run format:check`
+clean. Playwright not run (owned by the UI agent).
+
+Spec discrepancies and assumptions:
+- UISpec 5.2 lists `setup.match` with no `update_handicaps`, `n_lookback` or `start_weight`; they are omitted
+  from a single match document (updating is not offered, Assumption 73).
+- UISpec 5.4 describes `apply_match_setup` as Stage 1 only; Stage 2 reuses `apply_stage2` (it takes two rows and
+  starts the match) rather than adding a command. The UI passes `updating` = {} and any integer `seed`.
+- `new_document` keeps `format` optional (default "round_robin") so existing callers still work; the UI must
+  always pass the user's choice.
+- `record_end` takes `index` = None as "the next one" as well as the integer; a correction is only of the latest
+  set or end, and not once a shoot-off has been entered.
+- The match handicap row of the CSV puts the value in the `Score` column (task 79).
+- TypeScript types in `web/src/engine/types.ts` still say `schema_version: 1 | 2` and have no `format` or new
+  command types: the UI agent's task.
+## Task 82: Team score distributions (2026-12-24) - COMPLETE
+
+- What changed: `h2h/stats.py` gains `team_score_distribution(members, n_pass)` and
+  `team_max_score(members, n_pass)`. `members` is a list of `(handicap, target)` pairs. Each member's
+  total is `n_pass_score_distribution(per_arrow_pmf(handicap, target), n_pass)`; the members' totals are
+  convolved with `numpy.convolve`. The result is a `{score: probability}` dict, so `percentile` works on
+  it unchanged. The maximum is the sum of each member's `n_pass` times their best arrow score. No new
+  module, so `BUNDLE_MODULES` is unchanged (`stats` is already bundled). `models.py` and `bridge.py`
+  are untouched.
+- Tests (`tests/test_stats.py`): a team of one equals the archer's pass distribution; the team mean and
+  variance equal the sums over three members on two faces (rel 1e-9); two members on different faces
+  (compound and recurve WA 18) equal the explicit convolution and the maximum is the sum of maxima;
+  an empty team and a non-positive arrow count raise `ValueError`.
+- Verification: `uv run python -m pytest`: 1015 passed, 1 failed on the first run
+  (`test_every_command_round_trips_through_call_as_json`, a PDF byte comparison); it passes alone, with
+  and without this change, so it is timing-dependent (the PDF filename timestamp), not caused by this task.
+  The Pyodide gate, Vitest and Playwright were not run: the change only adds functions to `stats.py`.
+- Assumptions: scores per arrow are whole numbers (as in `n_pass_score_distribution`).
+- Note: the worktree was created from `main`; I fast-forwarded it to `feedback-9-12-spec` before starting.
+## Task 83: Team round robin event (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed (`h2h/models.py` only): `Team(name, members: list[Archer])`; `members_of`; constants `MIN_TEAM_SIZE`
+  2, `MAX_TEAM_SIZE` 6, `DEFAULT_TEAM_SIZE` 2; `default_team_arrows(team_size)` (3 for a pair, else 2);
+  `team_arrow_options(total_arrows, team_size)` (every `k` with `team_size * k` dividing the total) and
+  `nearest_team_arrows(total, size, wanted)` (nearest valid `k`, the smaller on a tie). `Event` accepts a list of
+  `Team`s in place of archers: `n_pass` is then the arrows per archer per pass `k`, `pass_arrows` is
+  `n_pass * team_size` (equal to `n_pass` for archers), `is_team_event` and `team_size` say which kind it is,
+  `member_handicaps(i)` lists a team's starting handicaps. A team's `distribution_for` is
+  `stats.team_score_distribution` over its members (each on their own target, resolved from the member's own
+  setup or the shared one), `max_score_for` is `stats.team_max_score` (as an int), the score check uses it with the
+  whole team pass length in the message ("between 0 and 60 for a 6-arrow pass"), and `PassResult.handicap` is None.
+  The schedule, byes, sitting out, the winner rules and the closest-to-the-middle tie-break are the existing
+  code unchanged. `handicap_for` raises for a team (no single handicap).
+- Refusals in `Event`: mixed archers and teams, teams of different sizes, a size outside 2 to 6, and
+  `update_handicaps` for teams (Assumption 77).
+- Tests (`tests/test_team_event.py`, 16): the valid `k` lists (60 arrows: pairs 1, 2, 3, 5, 6, 10, 15, 30; teams of
+  4 exclude 2), snapping, a 60-arrow event of pairs with `k = 3` has 10 passes of 6 arrows, the team distribution
+  and maximum (also with members on different targets), a 3-team event with byes shot and a 5-team sat-out event run
+  to completion with one winner per paired pass, handicaps None, score range errors, the tie-break, the refusals
+  above, and that individual events are unchanged.
+- Verification: `uv run python -m pytest`: 1136 passed. `npm run gate`: GATE PASSED (785 floats compared).
+- Where the row-numbered messages live: the task's "repeated team name or member name, team size 1 or 7, `k`
+  that does not divide the total are refused with messages naming the rows" are bridge-level form checks (they need
+  row numbers), implemented and tested in task 86, together with the valid-`k` command the UI uses.
+- Assumptions: `team_arrow_options` also lists `k` whose pass is the whole event (one pass); the schedule builders
+  are given passes per team `total_arrows / (team_size * k)`. A tie between two nearest valid `k` snaps to the
+  smaller (the spec says only "nearest").
+## Task 84: Team outputs and exports (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed: `h2h/outputs.py`: separate frozen dataclasses for teams, so no handicap field exists at all:
+  `TeamLeaderboardRow` (`rank, archer_index, name, points, passes_decided`), `TeamResults` (`archer_index, name,
+  members` as `(name, starting handicap)` pairs, `arrows_shot` using `Event.pass_arrows`, `total_score`, `rows`,
+  `averages`), `TeamResultRow` (`pass_number, opponent, score, percentile`), `TeamAverages` (`score, percentile`) and
+  `TeamPassTableRow` (`archer, score, percentile, winner`). `leaderboard`, `archer_results` (dispatching to the new
+  `team_results`) and `pass_table_rows` return them for a team event and are unchanged for archers.
+  `h2h/exports.py`: a team leaderboard CSV `Rank,Team,Points,Passes decided,Exported`; a team results CSV
+  `Team,Pass,Opponent,Score,Percentile (%),Exported`; the PDF says "N teams of S, k arrows per archer per pass (P per
+  team)", has the leaderboard `Rank, Team, Points, Passes decided`, and per team a heading with the total score, a
+  "Members: Ann (handicap 30), Abe (handicap 45)" line and a table `Pass, Opponent, Score, Percentile` with the
+  Average row (new `_team_sections`). `h2h/chart_data.py`: the legend of a team is "Archers A (handicaps 30, 45)"
+  (members in order, `{:g}`); the curves and maxima already came from `Event.distribution_for`/`max_score_for`.
+- Tests (`tests/test_team_outputs.py`, 7): leaderboard rows and ranks of a 3-team event with byes shot (and the
+  dataclass fields, which hold no handicap), team results (members, rows, averages, arrows shot), the pass table
+  rows, the CSV headers and rows (no cell mentions a handicap), the individual headers unchanged, the PDF text
+  (members with handicaps, "Team" wording, no to-date or end handicap) and the chart legend.
+- Verification: `uv run python -m pytest`: 1143 passed. The Pyodide gate and Vitest are unaffected until the bridge
+  can build team events (task 86) and were run there.
+- Assumptions: the team results CSV does not list the members (the spec asks for "Team" headers and no handicap
+  columns; the members are in the PDF and the bridge view). `opponent` for a bye pass is still "bye".
+## Task 85: Team single match (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed: `h2h/single_match.py`: `SingleMatch` and `Series` accept two `Team`s (`is_team`; archers and teams
+  mixed, or teams of different sizes, are refused). For teams `arrows_per_end` is per member, `distribution(c, n)`
+  is `stats.team_score_distribution` of `n` arrows per member (so a set or end, a cumulative total and the
+  shoot-off, `n = 1`, are the team distributions), the maxima come from the new `max_total(c, n)`
+  (`max_arrow` and `max_end_score` now call it; unchanged for archers), `handicaps` holds each team's member
+  handicaps as a tuple, `match_handicap` is None and `updated_handicaps` / `Series.rematch("updated")` raise
+  `ValueError` ("Updated handicaps are not available for teams: choose the same handicaps."); `same` works.
+  Constants `TEAM_DEFAULT_ARROWS_PER_END` 2, `TEAM_DEFAULT_SET_POINTS_TO_WIN` 5, `TEAM_DEFAULT_N_ENDS` 4.
+  `h2h/match_outputs.py`: a team results CSV drops the `Handicap used` column and the `Match handicap` rows; the
+  PDF heading has no handicaps, lists each team's members with starting handicaps, and has no match handicap line.
+  `h2h/chart_data.py`: the match chart's maximum uses `max_total` and a team's legend is "Reds (handicaps 30, 40)".
+  The set, cumulative and shoot-off decision rules are unchanged (`h2h/match_play.py` is untouched).
+- Tests (`tests/test_team_match.py`, 7): the team defaults; end distributions and maxima; four drawn sets in a first
+  to 5 match give 4-4 and a shoot-off on the one-arrow-per-member team distribution (limit 20, tie needs closest);
+  a cumulative team match; `updated` refused and `same` kept; mixed or uneven competitors refused; the CSV, PDF and
+  chart legend of a team match.
+- Verification: `uv run python -m pytest`: 1150 passed. The Pyodide gate and Vitest run with task 86 (the bridge
+  cannot build team matches yet).
+- Assumptions: the shoot-off of a drawn-level team set match happens at one set point short of the target on both
+  sides (4-4 for first to 5), exactly as for archers (5-5 for first to 6), the existing `match_play` rule.
+  The `ValueError` for `updated` is a `validation` error in the bridge, not `state`: it is a choice never offered
+  to teams, not a state the match is in.
+## Task 86: Bridge: team documents (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed (`h2h/bridge.py`): schema version 4. `setup.competitors` ("individual" | "team") and `setup.team_size`
+  (2 to 6, else null) in both formats; a team document stores `teams: [{"name", "members": [archer entry, ...]}]` in
+  place of `archers` (same position in the document); in a team round robin `setup.n_archers` is the number of teams
+  and `setup.n_pass` the arrows per archer per pass `k` (`team_size * k` must divide `total_arrows`; `schedule_for`
+  uses the team pass). `validate_document` migrates version 1, 2 and 3 documents to 4 as individuals with nothing else
+  changed, and checks team documents (size, member counts, no updating for teams). `rebuild_event`/`rebuild_series`
+  build `Team`s through `_entered`.
+- Commands. `apply_stage1(doc, form)`: form also takes `competitors` ("individual" default | "team") and `team_size`
+  (default 2); for teams `n_archers` is the number of teams and `n_pass` is `k`. Data gains `competitors` and, for
+  teams, `valid_arrows_per_archer`. New `team_arrows(total_arrows, team_size)` returns `{"valid": [k...], "default":
+  nearest valid k to the default (smaller on a tie) | null, "default_wanted": 3 for a pair else 2, "passes": {k:
+  passes per team}}`. `options()` gains `competitors`, `teams` (`min_size`, `max_size`, `default_size`,
+  `default_arrows`) and `match.team_defaults` (2 / 5 / 4). `apply_match_setup(doc, form)`: form takes `competitors` and
+  `team_size`; data is `{"competitors", "document"}`. `apply_stage2(doc, archers, updating, seed)`: for teams each
+  row is `{"name": team, "members": [member rows]}`; errors carry `row` (team), `member` (0-based, null for the team
+  name) and `field`, with messages "Team 2, member 1: ..." / "Team 2: a team name is required." / "Teams 1 and 3 have
+  the same name ('x'). ..." / "Team 1, member 1 and Team 3, member 2 have the same name ('x'). ..."; updating is refused
+  (`field` "update_handicaps"). An individual's errors are unchanged (no `member` key). Every view command
+  (`stage2_info`, `pairings`, `overview`, `match`, `record_match`, `results`, `archer_results`, `single_match`,
+  `record_end`, `record_shoot_off`, `rematch`, `series_results`) reports `competitors` at the top level of its data
+  ("competitors" inside a single match view is still the list of the two competitors). Chart payloads do not carry
+  it (the legend already names a team's members' handicaps). Team views: no `starting_handicap`, `to_date_handicap`,
+  `start_handicap`, `handicap` fields; pass table rows are `{archer, score, percentile, winner}`; match view archers
+  and single match competitors carry `members: [{"name", "handicap"}]`; `archer_results` sections are `{archer_index,
+  name, members, total_score, arrows_shot, rows, average}`; `overview.n_pass` is the team's whole pass with
+  `team_size` and `arrows_per_archer` added; `pairings` adds `members` per schedule position; team single match
+  `match_handicaps` is null and `rematch.modes` is ["same"] with `handicaps` null; `rematch("updated")` for teams is a
+  `validation` error; a tie says "Tick which team's arrow was closest to the middle". Exports: the same kinds;
+  the team results CSV is named `team-results_<stamp>.csv`.
+- Tests: `tests/test_bridge_teams.py` (48): `team_arrows`, Stage 1 (size 1 or 7, a `k` that does not divide, one
+  team, bad competitors), Stage 2 row/member/field errors and repeated team and member names, advanced targets, a
+  team round robin replayed from its document equal to an `Event` built directly, views without handicaps, ties,
+  exports, document validation, team single match (replay equals the model, 4-4 shoot-off, `updated` refused, `same`
+  rematch, exports without handicaps). New bridge fixtures `team_round_robin.json` and `team_single_match.json`
+  (every scenario list updated; `team_arrows` is covered) and a `team` and `team_match` output in the Pyodide gate
+  (`scenario.py`; golden regenerated: insertions only, 940 floats compared).
+- Intended changes to existing tests and fixtures: every committed fixture changed only by `schema_version` 3 -> 4, the
+  two new `setup` keys, and the new `competitors` key in view results (`calculator.json` also by the new `options()`
+  keys). Regenerated with `uv run python -m tests.bridge_fixtures`. `tests/test_bridge.py`: the document helper and
+  `SIMPLE_SETUP` are version 4 with the new keys; the version 1 and 2 migration tests expect version 4 (input without
+  the keys); a version 3 migration test added; "schema version 4 is not supported" became 5; `stage2_info` expects the
+  new keys; the round trip test also calls `team_arrows`. `tests/test_bridge_single_match.py`: schema 4, the setup
+  keys, `options()` keys, `single_match(doc)` including `competitors`. `tests/test_bridge_fixtures.py`: the single
+  match skip list includes `team_single_match`.
+- Verification: `uv run python -m pytest`: 1201 passed. `npm run gate`: GATE PASSED (940 floats). `npm test` (Vitest): 116
+  passed (the two new fixtures replay through Pyodide). `npm run typecheck`, `npm run lint`, `npm run format:check`
+  clean. Playwright not run.
+- Spec discrepancies and assumptions: UISpec 5.4 does not list `team_arrows` (added so the UI can offer only valid
+  `k` before Stage 1 is submitted; its `valid` list is also returned by `apply_stage1`). UISpec 5.2 says a team document
+  has `n_pass` holding `k`: `n_archers` keeps meaning "number of competitors" (teams). `competitors` is a top-level data
+  key on views, not on chart payloads. The file name of the team results CSV changed to `team-results_...` (the kind
+  stays `archer_results_csv`). Team names and member names are compared case-insensitively after trimming, as
+  archer names (Assumption 61); a team name may equal a member name. `validate_document` does not re-check name
+  distinctness (it never did for archers). `web/src/engine/types.ts` still lacks all of Feedbacks 10 and 11: the UI
+  agent's task.
+
+## Merge: engine tasks 77 to 86 into feedback-9-12-spec (2026-12-24) - DONE
+
+What changed
+- Tasks 77 to 86 (single match and team engine) were built on a separate worktree branch while UI-31 to UI-35 were built here, then merged.
+- Conflicts: `h2h/bridge.py` (both sides added commands at the same place; resolved by taking the engine side and re-adding `_demo_handicap`, `_demo_archer`, `maths_demo` and its `_COMMANDS` entry unchanged), `tests/bridge_fixtures.py` (both scenario sets kept), `tests/test_bridge.py` (the command-coverage test now calls and lists `maths_demo` alongside the single match and team commands), `tests/test_bridge_fixtures.py` (round-robin-only loops skip `maths_demo` and the match scenarios), and this logbook (both sets of entries kept).
+
+Verification
+- `uv run python -m pytest`: 1220 passed.
+- `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npm test`: 122 passed. `npm run build`: succeeded.
+- `npm run gate`: GATE PASSED, 940 floats compared, largest relative difference 2.2e-16.
+- `npx playwright test --project=chromium`: 128 passed, 188 skipped (screenshot tests, no `SCREENSHOT_DIR`), 0 failed.
+
+Notes
+- `web/src/engine/types.ts` still declares `schema_version: 1 | 2` and has no single match or team types; UI-36 onwards adds them. The running UI only creates round-robin individual documents, which the engine now saves as schema 4 with `format: "round_robin"` and `competitors: "individual"`.

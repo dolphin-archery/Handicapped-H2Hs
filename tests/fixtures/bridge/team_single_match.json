@@ -1,0 +1,4770 @@
+{
+ "scenario": "team_single_match",
+ "description": "Two identical teams of two (2 arrows each per set, first to 5): four drawn sets give 4-4 and a team\nshoot-off needing closest, `updated` refused and `same` rematch, and the match outputs without handicaps.",
+ "now_iso": "2026-10-04T15:30:12",
+ "seed": 4,
+ "steps": [
+  {
+   "command": "new_document",
+   "payload": {
+    "event_id": "fixture-team_single_match",
+    "now_iso": "2026-10-04T15:30:12",
+    "format": "single_match"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": null
+     },
+     "archers": [],
+     "series": []
+    }
+   }
+  },
+  {
+   "command": "apply_match_setup",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": null
+     },
+     "archers": [],
+     "series": []
+    },
+    "form": {
+     "competitors": "team",
+     "team_size": "1",
+     "system": "sets",
+     "arrows_per_end": "2",
+     "set_points_to_win": "5",
+     "setup_mode": "simple",
+     "round": "portsmouth"
+    }
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "Team size must be a whole number from 2 to 6, got '1'."
+    }
+   }
+  },
+  {
+   "command": "apply_match_setup",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": null
+     },
+     "archers": [],
+     "series": []
+    },
+    "form": {
+     "competitors": "team",
+     "team_size": "2",
+     "system": "sets",
+     "arrows_per_end": "2",
+     "set_points_to_win": "5",
+     "setup_mode": "simple",
+     "round": "portsmouth"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "competitors": "team",
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "setup",
+      "setup": {
+       "stage": 1,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [],
+      "series": []
+     }
+    }
+   }
+  },
+  {
+   "command": "apply_stage2",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 1,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [],
+     "series": []
+    },
+    "archers": [
+     {
+      "name": "Reds",
+      "members": [
+       {
+        "name": "Rae",
+        "bowstyle": "Recurve",
+        "handicap": "30"
+       },
+       {
+        "name": "Rob",
+        "bowstyle": "Recurve",
+        "handicap": "40"
+       }
+      ]
+     },
+     {
+      "name": "Blues",
+      "members": [
+       {
+        "name": "Rae",
+        "bowstyle": "Recurve",
+        "handicap": "30"
+       },
+       {
+        "name": "Rob",
+        "bowstyle": "Recurve",
+        "handicap": "40"
+       }
+      ]
+     }
+    ],
+    "updating": {
+     "update_handicaps": false
+    },
+    "seed": 4
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "Team 1, member 1 and Team 2, member 1 have the same name ('Rae'). Every archer in the event needs a different name, e.g. 'Alex W' and 'Alex T'.",
+     "row": 1,
+     "field": "name",
+     "member": 0
+    }
+   }
+  },
+  {
+   "command": "apply_stage2",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 1,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [],
+     "series": []
+    },
+    "archers": [
+     {
+      "name": "Reds",
+      "members": [
+       {
+        "name": "Rae",
+        "bowstyle": "Recurve",
+        "handicap": "30"
+       },
+       {
+        "name": "Rob",
+        "bowstyle": "Recurve",
+        "handicap": "40"
+       }
+      ]
+     },
+     {
+      "name": "Blues",
+      "members": [
+       {
+        "name": "Bex",
+        "bowstyle": "Recurve",
+        "handicap": "30"
+       },
+       {
+        "name": "Bill",
+        "bowstyle": "Recurve",
+        "handicap": "40"
+       }
+      ]
+     }
+    ],
+    "updating": {
+     "update_handicaps": false
+    },
+    "seed": 4
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [],
+        "shoot_off": null
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "41",
+     "1": "20"
+    }
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "Reds's set score must be a whole number from 0 to 40, got 41.0."
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "30",
+     "1": "30"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 30,
+          "1": 30
+         }
+        ],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "team",
+     "match": {
+      "match_index": 0,
+      "match_number": 1,
+      "n_matches": 1,
+      "is_current": true,
+      "handicap_mode": "start",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "1",
+         "1"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       }
+      ],
+      "set_points": [
+       1,
+       1
+      ],
+      "next_entry": {
+       "index": 1,
+       "label": "Set 2"
+      },
+      "correctable_index": 0,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       0
+      ],
+      "text": "Reds 0 - 0 Blues"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "30",
+     "1": "30"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         }
+        ],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "team",
+     "match": {
+      "match_index": 0,
+      "match_number": 1,
+      "n_matches": 1,
+      "is_current": true,
+      "handicap_mode": "start",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "1",
+         "1"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 2,
+        "label": "Set 2",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "2",
+         "2"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       }
+      ],
+      "set_points": [
+       2,
+       2
+      ],
+      "next_entry": {
+       "index": 2,
+       "label": "Set 3"
+      },
+      "correctable_index": 1,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       0
+      ],
+      "text": "Reds 0 - 0 Blues"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "30",
+     "1": "30"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         }
+        ],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "team",
+     "match": {
+      "match_index": 0,
+      "match_number": 1,
+      "n_matches": 1,
+      "is_current": true,
+      "handicap_mode": "start",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "1",
+         "1"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 2,
+        "label": "Set 2",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "2",
+         "2"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 3,
+        "label": "Set 3",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "3",
+         "3"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       }
+      ],
+      "set_points": [
+       3,
+       3
+      ],
+      "next_entry": {
+       "index": 3,
+       "label": "Set 4"
+      },
+      "correctable_index": 2,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       0
+      ],
+      "text": "Reds 0 - 0 Blues"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "30",
+     "1": "30"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         }
+        ],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "team",
+     "match": {
+      "match_index": 0,
+      "match_number": 1,
+      "n_matches": 1,
+      "is_current": true,
+      "handicap_mode": "start",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "1",
+         "1"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 2,
+        "label": "Set 2",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "2",
+         "2"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 3,
+        "label": "Set 3",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "3",
+         "3"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 4,
+        "label": "Set 4",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "4",
+         "4"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       }
+      ],
+      "set_points": [
+       4,
+       4
+      ],
+      "next_entry": null,
+      "correctable_index": 3,
+      "shoot_off_due": true,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       0
+      ],
+      "text": "Reds 0 - 0 Blues"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "20",
+     "1": "20"
+    }
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "state",
+     "message": "A shoot-off is due, so enter it instead of another set."
+    }
+   }
+  },
+  {
+   "command": "record_shoot_off",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "scores": {
+     "0": "15",
+     "1": "15"
+    },
+    "closest": null
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "tiebreak_required",
+     "message": "Percentile and score are tied. Tick which competitor's arrow was closest to the middle, then save again."
+    }
+   }
+  },
+  {
+   "command": "record_shoot_off",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "scores": {
+     "0": "21",
+     "1": "15"
+    },
+    "closest": null
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "Reds's shoot-off score must be a whole number from 0 to 20, got 21.0."
+    }
+   }
+  },
+  {
+   "command": "record_shoot_off",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "scores": {
+     "0": "15",
+     "1": "15"
+    },
+    "closest": 1
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "complete",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         }
+        ],
+        "shoot_off": {
+         "scores": {
+          "0": 15,
+          "1": 15
+         },
+         "closest": 1
+        }
+       }
+      ]
+     },
+     "competitors": "team",
+     "match": {
+      "match_index": 0,
+      "match_number": 1,
+      "n_matches": 1,
+      "is_current": true,
+      "handicap_mode": "start",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "1",
+         "1"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 2,
+        "label": "Set 2",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "2",
+         "2"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 3,
+        "label": "Set 3",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "3",
+         "3"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       },
+       {
+        "number": 4,
+        "label": "Set 4",
+        "scores": [
+         "30",
+         "30"
+        ],
+        "percentiles": [
+         "0.0%",
+         "0.0%"
+        ],
+        "running": [
+         "4",
+         "4"
+        ],
+        "points": [
+         "1",
+         "1"
+        ],
+        "winner": null,
+        "decided_by": "draw"
+       }
+      ],
+      "set_points": [
+       4,
+       4
+      ],
+      "next_entry": null,
+      "correctable_index": null,
+      "shoot_off_due": true,
+      "shoot_off": {
+       "scores": [
+        "15",
+        "15"
+       ],
+       "percentiles": [
+        "0.1%",
+        "0.1%"
+       ],
+       "winner": 1,
+       "decided_by": "closest",
+       "closest": 1
+      },
+      "shoot_off_correctable": true,
+      "decided": true,
+      "winner": 1,
+      "decided_by": "shoot-off",
+      "result_line": "Blues won the shoot-off (closest to the middle) after 4-4 on set points.",
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       1
+      ],
+      "text": "Reds 0 - 1 Blues"
+     },
+     "rematch": {
+      "available": true,
+      "modes": [
+       "same"
+      ],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "rematch",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "complete",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      }
+     ]
+    },
+    "mode": "updated"
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "Updated handicaps are not available for teams: choose the same handicaps."
+    }
+   }
+  },
+  {
+   "command": "rematch",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "complete",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      }
+     ]
+    },
+    "mode": "same"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         }
+        ],
+        "shoot_off": {
+         "scores": {
+          "0": 15,
+          "1": 15
+         },
+         "closest": 1
+        }
+       },
+       {
+        "handicap_mode": "same",
+        "ends": [],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "team",
+     "match": {
+      "match_index": 1,
+      "match_number": 2,
+      "n_matches": 2,
+      "is_current": true,
+      "handicap_mode": "same",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [],
+      "set_points": [
+       0,
+       0
+      ],
+      "next_entry": {
+       "index": 0,
+       "label": "Set 1"
+      },
+      "correctable_index": null,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       1
+      ],
+      "text": "Reds 0 - 1 Blues"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "32",
+     "1": "28"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-team_single_match",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "team",
+       "team_size": 2,
+       "setup_mode": "simple",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       }
+      },
+      "teams": [
+       {
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Rob",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       },
+       {
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "bowstyle": "Recurve",
+          "handicap": 30.0,
+          "target": null
+         },
+         {
+          "name": "Bill",
+          "bowstyle": "Recurve",
+          "handicap": 40.0,
+          "target": null
+         }
+        ]
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         },
+         {
+          "0": 30,
+          "1": 30
+         }
+        ],
+        "shoot_off": {
+         "scores": {
+          "0": 15,
+          "1": 15
+         },
+         "closest": 1
+        }
+       },
+       {
+        "handicap_mode": "same",
+        "ends": [
+         {
+          "0": 32,
+          "1": 28
+         }
+        ],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "team",
+     "match": {
+      "match_index": 1,
+      "match_number": 2,
+      "n_matches": 2,
+      "is_current": true,
+      "handicap_mode": "same",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "32",
+         "28"
+        ],
+        "percentiles": [
+         "0.03%",
+         "0.00%"
+        ],
+        "running": [
+         "2",
+         "0"
+        ],
+        "points": [
+         "2",
+         "0"
+        ],
+        "winner": 0,
+        "decided_by": "percentile"
+       }
+      ],
+      "set_points": [
+       2,
+       0
+      ],
+      "next_entry": {
+       "index": 1,
+       "label": "Set 2"
+      },
+      "correctable_index": 0,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       1
+      ],
+      "text": "Reds 0 - 1 Blues"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "single_match",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "competitors": "team",
+     "match": {
+      "match_index": 1,
+      "match_number": 2,
+      "n_matches": 2,
+      "is_current": true,
+      "handicap_mode": "same",
+      "settings": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      },
+      "end_name": "Set",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Reds",
+        "members": [
+         {
+          "name": "Rae",
+          "handicap": "30"
+         },
+         {
+          "name": "Rob",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       },
+       {
+        "position": 1,
+        "name": "Blues",
+        "members": [
+         {
+          "name": "Bex",
+          "handicap": "30"
+         },
+         {
+          "name": "Bill",
+          "handicap": "40"
+         }
+        ],
+        "max_end_score": 40,
+        "max_shoot_off_score": 20
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "Set 1",
+        "scores": [
+         "32",
+         "28"
+        ],
+        "percentiles": [
+         "0.03%",
+         "0.00%"
+        ],
+        "running": [
+         "2",
+         "0"
+        ],
+        "points": [
+         "2",
+         "0"
+        ],
+        "winner": 0,
+        "decided_by": "percentile"
+       }
+      ],
+      "set_points": [
+       2,
+       0
+      ],
+      "next_entry": {
+       "index": 1,
+       "label": "Set 2"
+      },
+      "correctable_index": 0,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": null
+     },
+     "tally": {
+      "wins": [
+       0,
+       1
+      ],
+      "text": "Reds 0 - 1 Blues"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "series_results",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "competitors": "team",
+     "tally": {
+      "wins": [
+       0,
+       1
+      ],
+      "text": "Reds 0 - 1 Blues"
+     },
+     "matches": [
+      {
+       "match_index": 0,
+       "match_number": 1,
+       "n_matches": 2,
+       "is_current": false,
+       "handicap_mode": "start",
+       "settings": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       },
+       "end_name": "Set",
+       "competitors": [
+        {
+         "position": 0,
+         "name": "Reds",
+         "members": [
+          {
+           "name": "Rae",
+           "handicap": "30"
+          },
+          {
+           "name": "Rob",
+           "handicap": "40"
+          }
+         ],
+         "max_end_score": 40,
+         "max_shoot_off_score": 20
+        },
+        {
+         "position": 1,
+         "name": "Blues",
+         "members": [
+          {
+           "name": "Bex",
+           "handicap": "30"
+          },
+          {
+           "name": "Bill",
+           "handicap": "40"
+          }
+         ],
+         "max_end_score": 40,
+         "max_shoot_off_score": 20
+        }
+       ],
+       "rows": [
+        {
+         "number": 1,
+         "label": "Set 1",
+         "scores": [
+          "30",
+          "30"
+         ],
+         "percentiles": [
+          "0.0%",
+          "0.0%"
+         ],
+         "running": [
+          "1",
+          "1"
+         ],
+         "points": [
+          "1",
+          "1"
+         ],
+         "winner": null,
+         "decided_by": "draw"
+        },
+        {
+         "number": 2,
+         "label": "Set 2",
+         "scores": [
+          "30",
+          "30"
+         ],
+         "percentiles": [
+          "0.0%",
+          "0.0%"
+         ],
+         "running": [
+          "2",
+          "2"
+         ],
+         "points": [
+          "1",
+          "1"
+         ],
+         "winner": null,
+         "decided_by": "draw"
+        },
+        {
+         "number": 3,
+         "label": "Set 3",
+         "scores": [
+          "30",
+          "30"
+         ],
+         "percentiles": [
+          "0.0%",
+          "0.0%"
+         ],
+         "running": [
+          "3",
+          "3"
+         ],
+         "points": [
+          "1",
+          "1"
+         ],
+         "winner": null,
+         "decided_by": "draw"
+        },
+        {
+         "number": 4,
+         "label": "Set 4",
+         "scores": [
+          "30",
+          "30"
+         ],
+         "percentiles": [
+          "0.0%",
+          "0.0%"
+         ],
+         "running": [
+          "4",
+          "4"
+         ],
+         "points": [
+          "1",
+          "1"
+         ],
+         "winner": null,
+         "decided_by": "draw"
+        }
+       ],
+       "set_points": [
+        4,
+        4
+       ],
+       "next_entry": null,
+       "correctable_index": null,
+       "shoot_off_due": true,
+       "shoot_off": {
+        "scores": [
+         "15",
+         "15"
+        ],
+        "percentiles": [
+         "0.1%",
+         "0.1%"
+        ],
+        "winner": 1,
+        "decided_by": "closest",
+        "closest": 1
+       },
+       "shoot_off_correctable": false,
+       "decided": true,
+       "winner": 1,
+       "decided_by": "shoot-off",
+       "result_line": "Blues won the shoot-off (closest to the middle) after 4-4 on set points.",
+       "match_handicaps": null
+      },
+      {
+       "match_index": 1,
+       "match_number": 2,
+       "n_matches": 2,
+       "is_current": true,
+       "handicap_mode": "same",
+       "settings": {
+        "system": "sets",
+        "arrows_per_end": 2,
+        "set_points_to_win": 5,
+        "n_ends": null
+       },
+       "end_name": "Set",
+       "competitors": [
+        {
+         "position": 0,
+         "name": "Reds",
+         "members": [
+          {
+           "name": "Rae",
+           "handicap": "30"
+          },
+          {
+           "name": "Rob",
+           "handicap": "40"
+          }
+         ],
+         "max_end_score": 40,
+         "max_shoot_off_score": 20
+        },
+        {
+         "position": 1,
+         "name": "Blues",
+         "members": [
+          {
+           "name": "Bex",
+           "handicap": "30"
+          },
+          {
+           "name": "Bill",
+           "handicap": "40"
+          }
+         ],
+         "max_end_score": 40,
+         "max_shoot_off_score": 20
+        }
+       ],
+       "rows": [
+        {
+         "number": 1,
+         "label": "Set 1",
+         "scores": [
+          "32",
+          "28"
+         ],
+         "percentiles": [
+          "0.03%",
+          "0.00%"
+         ],
+         "running": [
+          "2",
+          "0"
+         ],
+         "points": [
+          "2",
+          "0"
+         ],
+         "winner": 0,
+         "decided_by": "percentile"
+        }
+       ],
+       "set_points": [
+        2,
+        0
+       ],
+       "next_entry": {
+        "index": 1,
+        "label": "Set 2"
+       },
+       "correctable_index": 0,
+       "shoot_off_due": false,
+       "shoot_off": null,
+       "shoot_off_correctable": false,
+       "decided": false,
+       "winner": null,
+       "decided_by": null,
+       "result_line": null,
+       "match_handicaps": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "match_chart",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "match_index": 0
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "system": "sets",
+     "arrows": 2,
+     "competitor_a": {
+      "name": "Reds",
+      "legend": "Reds (handicaps 30, 40)",
+      "markers": [
+       {
+        "label": "S1",
+        "score": 30
+       },
+       {
+        "label": "S2",
+        "score": 30
+       },
+       {
+        "label": "S3",
+        "score": 30
+       },
+       {
+        "label": "S4",
+        "score": 30
+       }
+      ]
+     },
+     "competitor_b": {
+      "name": "Blues",
+      "legend": "Blues (handicaps 30, 40)",
+      "markers": [
+       {
+        "label": "S1",
+        "score": 30
+       },
+       {
+        "label": "S2",
+        "score": 30
+       },
+       {
+        "label": "S3",
+        "score": 30
+       },
+       {
+        "label": "S4",
+        "score": 30
+       }
+      ]
+     },
+     "distribution_a": [
+      {
+       "x": 29,
+       "y": 9.496209670581459e-08
+      },
+      {
+       "x": 30,
+       "y": 1.7103158266729342e-06
+      },
+      {
+       "x": 31,
+       "y": 2.3257376360467545e-05
+      },
+      {
+       "x": 32,
+       "y": 0.00023745637730796155
+      },
+      {
+       "x": 33,
+       "y": 0.0018060445546149151
+      },
+      {
+       "x": 34,
+       "y": 0.010120580509918278
+      },
+      {
+       "x": 35,
+       "y": 0.0411407443863514
+      },
+      {
+       "x": 36,
+       "y": 0.11862198364815557
+      },
+      {
+       "x": 37,
+       "y": 0.23438575546437085
+      },
+      {
+       "x": 38,
+       "y": 0.2996452426001335
+      },
+      {
+       "x": 39,
+       "y": 0.22198355798082964
+      },
+      {
+       "x": 40,
+       "y": 0.07203356769627679
+      }
+     ],
+     "distribution_b": [
+      {
+       "x": 29,
+       "y": 9.496209670581459e-08
+      },
+      {
+       "x": 30,
+       "y": 1.7103158266729342e-06
+      },
+      {
+       "x": 31,
+       "y": 2.3257376360467545e-05
+      },
+      {
+       "x": 32,
+       "y": 0.00023745637730796155
+      },
+      {
+       "x": 33,
+       "y": 0.0018060445546149151
+      },
+      {
+       "x": 34,
+       "y": 0.010120580509918278
+      },
+      {
+       "x": 35,
+       "y": 0.0411407443863514
+      },
+      {
+       "x": 36,
+       "y": 0.11862198364815557
+      },
+      {
+       "x": 37,
+       "y": 0.23438575546437085
+      },
+      {
+       "x": 38,
+       "y": 0.2996452426001335
+      },
+      {
+       "x": 39,
+       "y": 0.22198355798082964
+      },
+      {
+       "x": 40,
+       "y": 0.07203356769627679
+      }
+     ],
+     "x_min": 29,
+     "x_max": 40,
+     "y_max": 0.34459202899015345
+    }
+   }
+  },
+  {
+   "command": "match_chart",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "match_index": 1
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "system": "sets",
+     "arrows": 2,
+     "competitor_a": {
+      "name": "Reds",
+      "legend": "Reds (handicaps 30, 40)",
+      "markers": [
+       {
+        "label": "S1",
+        "score": 32
+       }
+      ]
+     },
+     "competitor_b": {
+      "name": "Blues",
+      "legend": "Blues (handicaps 30, 40)",
+      "markers": [
+       {
+        "label": "S1",
+        "score": 28
+       }
+      ]
+     },
+     "distribution_a": [
+      {
+       "x": 27,
+       "y": 1.278794772474619e-10
+      },
+      {
+       "x": 28,
+       "y": 3.9967011935985196e-09
+      },
+      {
+       "x": 29,
+       "y": 9.496209670581459e-08
+      },
+      {
+       "x": 30,
+       "y": 1.7103158266729342e-06
+      },
+      {
+       "x": 31,
+       "y": 2.3257376360467545e-05
+      },
+      {
+       "x": 32,
+       "y": 0.00023745637730796155
+      },
+      {
+       "x": 33,
+       "y": 0.0018060445546149151
+      },
+      {
+       "x": 34,
+       "y": 0.010120580509918278
+      },
+      {
+       "x": 35,
+       "y": 0.0411407443863514
+      },
+      {
+       "x": 36,
+       "y": 0.11862198364815557
+      },
+      {
+       "x": 37,
+       "y": 0.23438575546437085
+      },
+      {
+       "x": 38,
+       "y": 0.2996452426001335
+      },
+      {
+       "x": 39,
+       "y": 0.22198355798082964
+      },
+      {
+       "x": 40,
+       "y": 0.07203356769627679
+      }
+     ],
+     "distribution_b": [
+      {
+       "x": 27,
+       "y": 1.278794772474619e-10
+      },
+      {
+       "x": 28,
+       "y": 3.9967011935985196e-09
+      },
+      {
+       "x": 29,
+       "y": 9.496209670581459e-08
+      },
+      {
+       "x": 30,
+       "y": 1.7103158266729342e-06
+      },
+      {
+       "x": 31,
+       "y": 2.3257376360467545e-05
+      },
+      {
+       "x": 32,
+       "y": 0.00023745637730796155
+      },
+      {
+       "x": 33,
+       "y": 0.0018060445546149151
+      },
+      {
+       "x": 34,
+       "y": 0.010120580509918278
+      },
+      {
+       "x": 35,
+       "y": 0.0411407443863514
+      },
+      {
+       "x": 36,
+       "y": 0.11862198364815557
+      },
+      {
+       "x": 37,
+       "y": 0.23438575546437085
+      },
+      {
+       "x": 38,
+       "y": 0.2996452426001335
+      },
+      {
+       "x": 39,
+       "y": 0.22198355798082964
+      },
+      {
+       "x": 40,
+       "y": 0.07203356769627679
+      }
+     ],
+     "x_min": 27,
+     "x_max": 40,
+     "y_max": 0.34459202899015345
+    }
+   }
+  },
+  {
+   "command": "match_chart",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "match_index": 2
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "The series has matches 0 to 1, not 2."
+    }
+   }
+  },
+  {
+   "command": "validate_document",
+   "payload": {
+    "raw": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "export",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "kind": "match_results_csv",
+    "now_iso": "2026-10-04T15:30:12"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "filename": "match-results_20261004-153012.csv",
+     "mime_type": "text/csv",
+     "encoding": "utf-8",
+     "content": "Match,Competitor,Set/End,Score,Percentile (%),Set points/Running total,Exported\r\n1,Reds,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Blues,1,30,0.0,1,2026-10-04 15:30:12\r\n1,Reds,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Blues,2,30,0.0,2,2026-10-04 15:30:12\r\n1,Reds,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Blues,3,30,0.0,3,2026-10-04 15:30:12\r\n1,Reds,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Blues,4,30,0.0,4,2026-10-04 15:30:12\r\n1,Reds,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n1,Blues,Shoot-off,15,0.1,,2026-10-04 15:30:12\r\n2,Reds,1,32,0.0,2,2026-10-04 15:30:12\r\n2,Blues,1,28,0.0,0,2026-10-04 15:30:12\r\n"
+    }
+   }
+  },
+  {
+   "command": "export",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-team_single_match",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "team",
+      "team_size": 2,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "sets",
+       "arrows_per_end": 2,
+       "set_points_to_win": 5,
+       "n_ends": null
+      }
+     },
+     "teams": [
+      {
+       "name": "Reds",
+       "members": [
+        {
+         "name": "Rae",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Rob",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      },
+      {
+       "name": "Blues",
+       "members": [
+        {
+         "name": "Bex",
+         "bowstyle": "Recurve",
+         "handicap": 30.0,
+         "target": null
+        },
+        {
+         "name": "Bill",
+         "bowstyle": "Recurve",
+         "handicap": 40.0,
+         "target": null
+        }
+       ]
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        },
+        {
+         "0": 30,
+         "1": 30
+        }
+       ],
+       "shoot_off": {
+        "scores": {
+         "0": 15,
+         "1": 15
+        },
+        "closest": 1
+       }
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [
+        {
+         "0": 32,
+         "1": 28
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "kind": "match_report_pdf",
+    "now_iso": "2026-10-04T15:30:12"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "filename": "match-report_20261004-153012.pdf",
+     "mime_type": "application/pdf",
+     "encoding": "base64",
+     "content": {
+      "header": "%PDF-1.3",
+      "pages": 1,
+      "text": [
+       "Handicapped H2H match report",
+       "Exported 2026-10-04 15:30:12 (local time)",
+       "2 arrows per set, set system, first to 5 set points.",
+       "Series: Reds 0 - 1 Blues",
+       "Match 1: Reds v Blues",
+       "Reds: Rae (handicap 30), Rob (handicap 40)",
+       "Blues: Bex (handicap 30), Bill (handicap 40)",
+       "Blues won the shoot-off (closest to the middle) after 4-4 on set points.",
+       "Set",
+       "Reds score",
+       "Reds %",
+       "Blues score",
+       "Blues %",
+       "Set points",
+       "(this set)",
+       "Set points",
+       "(total)",
+       "Set 1",
+       "30",
+       "0.0%",
+       "30",
+       "0.0%",
+       "1-1",
+       "1-1",
+       "Set 2",
+       "30",
+       "0.0%",
+       "30",
+       "0.0%",
+       "1-1",
+       "2-2",
+       "Set 3",
+       "30",
+       "0.0%",
+       "30",
+       "0.0%",
+       "1-1",
+       "3-3",
+       "Set 4",
+       "30",
+       "0.0%",
+       "30",
+       "0.0%",
+       "1-1",
+       "4-4",
+       "Shoot-off: Reds 15 (0.1%), Blues 15 (0.1%); Blues won (closest to the middle).",
+       "Match 2: Reds v Blues",
+       "Reds: Rae (handicap 30), Rob (handicap 40)",
+       "Blues: Bex (handicap 30), Bill (handicap 40)",
+       "Not decided yet.",
+       "Set",
+       "Reds score",
+       "Reds %",
+       "Blues score",
+       "Blues %",
+       "Set points",
+       "(this set)",
+       "Set points",
+       "(total)",
+       "Set 1",
+       "32",
+       "0.03%",
+       "28",
+       "0.00%",
+       "2-0",
+       "2-0"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
