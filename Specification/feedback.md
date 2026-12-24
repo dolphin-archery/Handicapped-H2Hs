@@ -120,30 +120,20 @@ During setup stage 2 if in advanced mode have a yes/no toggle for 'Update Handic
 2. When using moving average handicaps all tables that display the per pass handicap (handicap of arrows shot that pass)should display also the per pass starting handicap (used to generate the distribution the score is evaluated against)
 3. default n_lookback should be 4, such that for the final pass of a 60 arrow round the score distribution is based only on the arrows shot so far in this round
 
-# Future Plans - DO NOT IMPLEMENT YET
-
-## UI and Deployment
-- Nicer UI
-    - Using UI library
-
-## Deployment
-- Publication to existing webpage/githubpages
+# Feedback 8
 
 ## UI Feedback
 - Red/green higlight on yes/no winners
-- pairwise result charts: if pair show more than one match together then vertical lines for all shared passes should be plotted by default
+- pairwise result charts: if pair shown has had more than one match together then vertical lines for all shared passes should be plotted by default
 - Change 'to-date' to 'end' once event is completed
-- typing input for bowstyle
+- typing input for bowstyle rather than drop down only ("R", "Enter" should select recurve)
 - simple mode select round rather than face and distance
+    - Use archery utils round definitions, such as Portsmouth 60cm 10 zone, 20y 
 - When submitting stage 2, if 2 names are identical, raise an error and ask user for clearer / distinguishable names (e.g. Alex W and Alex T)
 - Stage 3: Dont show the "Sitting Out" column if there is nothing to display
-- Graph view: Make the text in the header its own button, or within some sort of container! (easy to confuse with theme switch at the moment)
+- Graph view: Make the text in the header its own button, or within some sort of container. easy to confuse with theme switch at the moment
 
-## Data Storage
-- Firebase storing data for each event behind login page for specific users
-
-## Login System
-- [Firebase authentication](https://firebase.google.com/docs/auth)
+# Future Plans - DO NOT IMPLEMENT YET
 
 ## Additional Features
 ### Maths Explanations
@@ -152,14 +142,11 @@ Both to use graphs where appropriate
     - High level, accessible explanation of underlying concepts
     - No equations
     - What a handicap is and why it is useful
+    - Why just adding a number to each archer's score does not work (different variances)
 - Complex
     - Full derivation with equations and justifcations
     - Acknowledge limitations
         - Key limitation: unsure if differnet bowstyles shooting at same handicap level have different variations in score per pass.
-
-### Help
-- Toggle to show help on each page where the user inputs stuff
-- Explanations of what inputs mean
 
 ### Single match mode
 System currently setup to run a round robin system of matches. add a single match mode for jsut two people partipating who want a one of match.
@@ -170,15 +157,23 @@ System currently setup to run a round robin system of matches. add a single matc
 ### Teams
 - Set to team or individual in stage 1 setup. System currently built for individuals.
 - if team:
-    - configure how many archers and how many arrows
-    - pass score distribution needs to be computed from each archer
+    - configure how many archers and how many arrows per archer (default 3 if team of 2, 2 if team of 3)
+    - pass score distribution needs to be computed from each archer to give team level score distribution
     - Rename archer to team in other pages
+    - score input for teach each pass, not each archer
+
+### Help
+- Toggle to show help on each page where the user inputs stuff
+- Explanations of what inputs mean
 
 ### Feature request form
 - For archers to request features
 
-## Licensing and Copyright
-- Implement both
+## Data Storage
+- Firebase storing data for each event behind login page for specific users
+
+## Login System
+- [Firebase authentication](https://firebase.google.com/docs/auth)
 
 # Notes - IGNORE
 - Check if differnet bowstyles have different variations in per pass score for the same handicap.
