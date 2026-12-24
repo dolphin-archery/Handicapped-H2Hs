@@ -1,7 +1,0 @@
-{% extends "base.html" %}
-{% block content %}
-<h1>{{ event.archers[a].name }} vs {{ event.archers[b].name }}</h1>
-<p><a href="{{ url_for('event_results') }}">Back to results</a></p>
-
-{% include "_pair_chart.html" %}
-{% endblock %}

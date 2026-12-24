@@ -510,8 +510,6 @@ def test_with_updating_off_the_start_handicap_is_the_entered_one():
 
 # --- Feedback 7: Pass starting handicap in the Archer results page ---------------------------
 
-from .helpers import NoShuffle  # noqa: E402
-
 
 def updating_event(update=True, rotations=3, n_lookback=1, start_weight=2):
     """Four archers (handicaps 20, 27, 34, 41) over a round robin, with handicap updating as given."""
@@ -551,28 +549,6 @@ def test_with_updating_off_the_rows_carry_the_entered_handicap():
     play_updating(event)
     for section in outputs.archer_results(event):
         assert {r.start_handicap for r in section.rows} == {event.archers[section.archer_index].handicap}
-
-
-def test_the_archer_results_page_has_the_extra_column_and_average_only_when_updating():
-    """Six headings with an Average cell for it; the five of before when updating is off."""
-    from h2h.app import create_app
-    from h2h.state import SessionState
-
-    for update, headings in ((True, UPDATING_RESULT_HEADINGS), (False, RESULT_HEADINGS_PLAIN)):
-        event = updating_event(update=update)
-        play_updating(event)
-        state = SessionState(rng=NoShuffle())
-        state.event = event
-        state.schedule = event.schedule
-        page = create_app(state=state).test_client().get("/event/archers").data.decode()
-        tables = [rows for h, rows in all_tables_of(page) if h == headings]
-        assert len(tables) == 4
-        for rows, section in zip(tables, outputs.archer_results(event), strict=True):
-            assert len(rows) == 3 + 1  # three passes and the Average row
-            if update:
-                assert [r[4] for r in rows[:-1]] == [f"{x.start_handicap:.1f}" for x in section.rows]
-                assert rows[-1][3] == f"{section.averages.start_handicap:.1f}"  # the label spans two columns
-        assert ("Pass starting handicap" in page) is update
 
 
 UPDATING_RESULT_HEADINGS = ["Pass", "Opponent", "Score", "Percentile", "Pass starting handicap", "Handicap"]

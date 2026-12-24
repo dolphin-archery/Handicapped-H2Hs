@@ -3805,3 +3805,86 @@ Issues and notes:
 - A real iPhone or Safari check (deploymentConstrains 8, item 4) has still not been done. WebKit under
   Playwright is the closest stand-in.
 - `pages.yml` still deploys without waiting for `ci.yml` (see the CI fix entry).
+
+## UI-22: Retire the Flask UI (2026-12-24) - DONE, waiting for the owner's sign-off
+
+Owner's approval, given in chat on 2026-12-24 before any file was deleted: "complete the outstanding
+@Specification/UI-prd.json tasks" (UI-21 and UI-22).
+
+What changed:
+- Deleted (the `prototype-flask` tag and git history keep them):
+  - `h2h/app.py`, `h2h/state.py`, `h2h/templates/`, `h2h/static/`, `main.py`;
+  - `tests/test_app.py`, `tests/test_event_routes.py`, `tests/test_integration.py`, `tests/test_state.py`.
+- `tests/test_bridge.py`: the reference event is built with the core modules instead of the legacy
+  `SessionState` path. The new `_reference` builds:
+  - the `rotation` schedule (the sit-out schedule for odd archers not shooting byes);
+  - one `draw_assignment` with `random.Random(seed)`;
+  - a `models.Event` of the archers in drawn order.
+
+  Before `state.py` was deleted, `_reference` was checked against `SessionState` for all five setups
+  the tests use (simple 4 archers; 5 archers with byes shot and sat out; advanced with updating on and
+  off). The assignment and every `Event` attribute were identical. "legacy" is renamed "reference" in
+  the test names and docstrings.
+- `tests/test_draw.py`: `test_the_same_seed_gives_the_same_draws_through_the_session_and_directly`
+  becomes `test_the_same_seed_gives_the_same_draw_and_redraws`. Two runs from the same seed give the same
+  draw and chain of redraws, which the bridge relies on. It uses the same 15 parameter cases.
+- `tests/test_handicap_calculator.py`: the Flask route tests are deleted; the 11 tests of the pure lookup
+  functions are kept.
+- `tests/test_exports.py` (9 route tests) and `tests/test_outputs.py` (1 page test): their Flask tests are
+  deleted (see the spec discrepancies).
+- `tests/test_bridge_ported.py`: 2 new bridge-level ports of behaviours no remaining test covered:
+  - `test_exports_are_live_saving_the_last_match_of_a_pass_changes_them`;
+  - `test_every_listed_calculator_round_gives_a_finite_handicap_for_a_mid_range_score`.
+- `tests/helpers.py`: kept, reduced to the target constants and `record_whole_rotation`.
+- `README.md` rewritten: it points to the deployed site, explains the method in a paragraph, gives the
+  repository structure, the development, test and deploy instructions, and the licence (unchanged).
+- `UI-prd.json`: UI-22 is left `completed: false` until the owner signs off (its last test).
+
+Coverage of each deleted test file:
+
+| Deleted tests | Covered by |
+|---|---|
+| `test_app.py` (2) | Index redirect: `web/e2e/shell.spec.ts` (unknown hash goes Home) and `smoke.spec.ts`. Stats import without Flask: the whole suite imports `h2h` without Flask, and `test_bridge.py`, `test_draw.py` and `test_outputs.py` assert their modules are Flask-free. |
+| `test_event_routes.py` (160 functions, 190 cases): 120 ported | `test_bridge_ported.py`, each test tagged `# ports test_event_routes.py::<test>` (UI-4 entry). |
+| `test_event_routes.py`: 40 not ported, page rendering and form behaviour | `web/e2e/stage1.spec.ts` (Shoot byes? only for odd archers, Simple/Advanced fields, the bridge's messages, drafts), `stage2.spec.ts` (a rejected submit keeps every value and highlights the row, advanced fields, Lookback/Start weight only when updating), `stage3.spec.ts`, `overview.spec.ts` (table values and columns), `match.spec.ts`. |
+| `test_event_routes.py`: graph view toggle, winner explanation, chart labels | `chart.spec.ts` (Graph view on/off, the explanation, the previous-passes markers), `results.spec.ts` ('View chart' only with Graph view on), `web/tests/chart.test.ts` (marker labels), and the pair chart legend tests in `test_bridge_ported.py`. |
+| `test_event_routes.py`: reset page and links | Retired with the Flask UI: the web app has no Reset (UISpec 7.1). Deleting an event asks for confirmation (`shell.spec.ts`). |
+| `test_event_routes.py`: source and template scans | Flask-only, with nothing left to scan: the handicap bounds defined once, the "_bridge" text check, markup not duplicated across templates, the old mode endpoint, posting a whole rotation, "advanced/basic mode" wording. The bounds now reach the UI only through `options`; `test_bridge.py::test_options_lists_what_the_forms_offer` asserts 0 and 150. |
+| `test_event_routes.py`: pair chart for an unshared pair; archer results linked from every page | The pair chart of a pair that has not met in `test_bridge_ported.py`; the navbar (`shell.spec.ts`). |
+| `test_integration.py` (35): 32 ported | `test_bridge_ported.py` (`# ports test_integration.py::<test>`). |
+| `test_integration.py`: 3 not ported | The graph view flow: `chart.spec.ts`. The reset flow: retired (as above). The calculator over HTTP: the calculator tests in `test_bridge.py`, `calculator.spec.ts` (each fixture case) and the new finite-handicap port. |
+| `test_state.py` (34 functions, 38 cases) | Stage 1 schedule, validation, re-submission and target setup: `test_bridge.py` `apply_stage1` tests and `test_bridge_ported.py` (including the unknown setup mode). Stage 2 archers, advanced targets, updating: the `apply_stage2` tests. The draw and redraw: `test_draw.py` and `test_bridge.py::test_redraw_changes_the_pairings_and_nothing_else`. Out-of-order steps: `test_commands_out_of_order_are_refused_with_a_state_error`. Defaults: `test_options_lists_what_the_forms_offer` and `test_new_document_is_a_valid_fresh_document`. Byes and sit-out schedules: `test_rotation.py` and the replay tests. The event built from the draw: the replay tests. Graph view defaults and reset: now a device setting in the web app (UI-9), and reset is retired. |
+| `test_handicap_calculator.py` route tests (11 functions, 17 cases) | The calculator tests in `test_bridge.py` (the core value to one place, the messages), `calculator.spec.ts`, and the new finite-handicap port. |
+| `test_exports.py` route tests (9 functions, 12 cases) | File names and types: `test_bridge_ported.py::test_exports_have_the_flask_file_names_types_and_header_rows` and `exports.spec.ts`. The stamp in the name and the content: `test_bridge.py` CSV export test and the fixtures. No BOM: `test_exports.py::test_csv_is_plain_utf8_without_a_byte_order_mark_and_numbers_are_plain`, with the bridge passing the text through. Nothing before an event: the `export-early` case of the out-of-order test. Links on the results pages: `exports.spec.ts`. Live exports: the new port. The wider updating CSV: `test_bridge_ported.py` Pass starting handicap tests. The default clock: the browser supplies the time (`full-event.spec.ts` checks the stamped names). |
+| `test_outputs.py` page test (1) | `test_bridge_ported.py` (the Pass starting handicap column and average only when updating) and `results.spec.ts`. |
+
+Verification:
+- No file in `h2h/` or `tests/` imports Flask or `h2h.state`.
+- `git tag --list prototype-flask` prints `prototype-flask`.
+- `uv run pytest`: 978 passed. That is 1271 before, minus 295 Flask-era tests, plus the 2 ports:
+
+  | File | Before | After |
+  |---|---|---|
+  | `test_app.py` | 2 | 0 |
+  | `test_event_routes.py` | 190 | 0 |
+  | `test_integration.py` | 35 | 0 |
+  | `test_state.py` | 38 | 0 |
+  | `test_handicap_calculator.py` | 36 | 19 |
+  | `test_exports.py` | 32 | 20 |
+  | `test_outputs.py` | 45 | 44 |
+  | `test_bridge_ported.py` | 138 | 140 |
+
+  Every other file is unchanged.
+- `node web/scripts/pyodide-gate/run-gate.mjs`: GATE PASSED.
+- `web/`: `typecheck`, `lint`, Vitest (110 passed) and `build` all clean.
+- Playwright was not run locally. No web code or bundled module changed, so the bundle is the same. CI runs the full e2e suite on push.
+
+Spec discrepancies:
+- **`tests/helpers.py` is on UI-22's delete list,** but seven Flask-free test files import `PORTSMOUTH`, `WA18`,
+  `OUTDOOR_70M` and `record_whole_rotation` from it. It is kept, minus everything that used Flask or
+  `SessionState`.
+- **UI-22 did not list the Flask tests inside `test_exports.py`, `test_outputs.py` and `test_draw.py`.** They
+  had to go to meet "no file in tests/ imports Flask or h2h.state". They are mapped above.
+- **`pyproject.toml` still lists `flask`,** now unused, and `notebook`. They are unchanged, as UI-22 and decision
+  D16 require. Removing `flask` is the owner's call; `THIRD_PARTY_NOTICES.md` would then need regenerating.
+- Pre-existing, not changed: `tests/test_pair_chart_data.py` imports `METRE` without using it.

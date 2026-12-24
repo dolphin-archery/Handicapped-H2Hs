@@ -10,15 +10,12 @@ from datetime import datetime
 from pathlib import Path
 
 import pypdf
-import pytest
 
 from h2h import exports, outputs
-from h2h.app import create_app
 from h2h.models import Archer, Bowstyle, Event
 from h2h.rotation import build_schedule
-from h2h.state import SessionState
 
-from .helpers import PORTSMOUTH, NoShuffle, score_current_pass
+from .helpers import PORTSMOUTH
 
 ROOT = Path(__file__).resolve().parent.parent
 NOW = datetime(2026, 10, 4, 15, 30, 12)
@@ -261,125 +258,6 @@ def test_pdf_for_an_event_with_nothing_scored_still_builds_with_a_dash_for_to_da
     assert "to-date handicap -" in " ".join(text.split())
 
 
-# --- routes ------------------------------------------------------------------------------
-
-
-def started_client(clock=lambda: NOW):
-    """A test client with a 4-archer event started over HTTP and a fixed export clock."""
-    state = SessionState(rng=NoShuffle(), clock=clock)
-    client = create_app(state=state).test_client()
-    client.post(
-        "/event/stage1",
-        data={"n_archers": "4", "total_arrows": "36", "n_pass": "12", "setup_mode": "simple",
-              "distance": "20yd", "face_cm": "60"},
-    )
-    form = {}
-    for i, name in enumerate(("Ann", "Ben", "Cat", "Dan")):
-        form.update({f"name_{i}": name, f"bowstyle_{i}": "Recurve", f"handicap_{i}": str(20 + 10 * i)})
-    client.post("/event/stage2", data=form)
-    client.post("/event/stage3")
-    return client, state
-
-
-@pytest.mark.parametrize(
-    ("path", "content_type", "filename"),
-    [
-        ("/event/export/leaderboard.csv", "text/csv", f"leaderboard_{FILE_STAMP}.csv"),
-        ("/event/export/archer-results.csv", "text/csv", f"archer-results_{FILE_STAMP}.csv"),
-        ("/event/export/results.pdf", "application/pdf", f"results_{FILE_STAMP}.pdf"),
-    ],
-)
-def test_each_export_route_serves_the_right_type_and_a_stamped_filename(path, content_type, filename):
-    """Content type and an attachment disposition naming the file with the export time."""
-    client, _ = started_client()
-    score_current_pass(client, lambda archer: 80 + archer)
-    resp = client.get(path)
-    assert resp.status_code == 200
-    assert resp.headers["Content-Type"].startswith(content_type)
-    assert resp.headers["Content-Disposition"] == f"attachment; filename={filename}"
-
-
-def test_the_stamp_in_the_filename_equals_the_stamp_inside_the_file():
-    """One request, one clock reading: the name and the contents agree."""
-    times = iter([datetime(2026, 1, 2, 3, 4, 5), datetime(2027, 6, 7, 8, 9, 10), datetime(2028, 11, 12, 13, 14, 15)])
-    client, _ = started_client(clock=lambda: next(times))
-    score_current_pass(client, lambda archer: 80 + archer)
-
-    board = client.get("/event/export/leaderboard.csv")
-    assert "leaderboard_20260102-030405.csv" in board.headers["Content-Disposition"]
-    assert {row[-1] for row in rows_of(board.data.decode())[1:]} == {"2026-01-02 03:04:05"}
-
-    results = client.get("/event/export/archer-results.csv")
-    assert "archer-results_20270607-080910.csv" in results.headers["Content-Disposition"]
-    assert {row[-1] for row in rows_of(results.data.decode())[1:]} == {"2027-06-07 08:09:10"}
-
-    pdf = client.get("/event/export/results.pdf")
-    assert "results_20281112-131415.pdf" in pdf.headers["Content-Disposition"]
-    assert "Exported 2028-11-12 13:14:15" in pdf_text(pdf.data)[0]
-
-
-def test_the_default_clock_gives_a_filename_stamp_of_eight_digits_dash_six_digits():
-    """Without an injected clock the name still carries the real time."""
-    state = SessionState(rng=NoShuffle())
-    client = create_app(state=state).test_client()
-    client.post("/event/stage1", data={"n_archers": "2", "total_arrows": "12", "n_pass": "12",
-                                       "setup_mode": "simple", "distance": "20yd", "face_cm": "60"})
-    client.post("/event/stage2", data={"name_0": "A", "bowstyle_0": "Recurve", "handicap_0": "20",
-                                       "name_1": "B", "bowstyle_1": "Recurve", "handicap_1": "30"})
-    client.post("/event/stage3")
-    for path, pattern in (
-        ("/event/export/leaderboard.csv", r"leaderboard_\d{8}-\d{6}\.csv"),
-        ("/event/export/archer-results.csv", r"archer-results_\d{8}-\d{6}\.csv"),
-        ("/event/export/results.pdf", r"results_\d{8}-\d{6}\.pdf"),
-    ):
-        assert re.search(pattern, client.get(path).headers["Content-Disposition"])
-
-
-def test_the_pdf_route_returns_a_pdf_and_the_csv_routes_return_parseable_csv():
-    """The bodies are what the exports module produces."""
-    client, state = started_client()
-    score_current_pass(client, lambda archer: 80 + archer)
-    assert client.get("/event/export/results.pdf").data.startswith(b"%PDF-")
-    board = rows_of(client.get("/event/export/leaderboard.csv").data.decode("utf-8"))
-    assert board[0] == LEADERBOARD_HEADER and len(board) == 5
-    assert client.get("/event/export/leaderboard.csv").data.decode() == exports.leaderboard_csv(state.event, NOW)
-    assert not client.get("/event/export/archer-results.csv").data.startswith(b"\xef\xbb\xbf")
-
-
-@pytest.mark.parametrize(
-    "path",
-    ["/event/export/leaderboard.csv", "/event/export/archer-results.csv", "/event/export/results.pdf"],
-)
-def test_exports_redirect_to_stage_1_without_an_event(path):
-    """Nothing to export before an event exists."""
-    resp = create_app(state=SessionState(rng=NoShuffle())).test_client().get(path)
-    assert resp.status_code == 302 and resp.headers["Location"].endswith("/event/stage1")
-
-
-def test_the_results_and_archer_results_pages_link_to_all_three_exports():
-    """Download links on both pages."""
-    client, _ = started_client()
-    for page in ("/event/results", "/event/archers"):
-        html = client.get(page).data.decode()
-        for target in ("/event/export/leaderboard.csv", "/event/export/archer-results.csv",
-                       "/event/export/results.pdf"):
-            assert f'href="{target}"' in html, (page, target)
-
-
-def test_exports_are_live_saving_the_last_match_of_a_pass_changes_them():
-    """The next request after saving reflects the new completed pass."""
-    client, state = started_client()
-    first, second = state.event.matches(0)
-    client.post("/event/match/0", data={f"score_{p}": str(80 + p) for p in first})
-    before = client.get("/event/export/archer-results.csv").data.decode()
-    assert len(rows_of(before)) == 1  # the pass is not complete yet
-
-    client.post("/event/match/1", data={f"score_{p}": str(80 + p) for p in second})
-    after = client.get("/event/export/archer-results.csv").data.decode()
-    assert len(rows_of(after)) == 1 + 4
-    assert {row[2] for row in rows_of(after)[1:]} != {""}  # every archer now has a to-date handicap
-
-
 # --- Feedback 7: Pass starting handicap in the archer-results CSV and the PDF ---------------------
 
 
@@ -452,25 +330,3 @@ def test_the_pdf_average_row_includes_the_mean_pass_starting_handicap():
             f"{average.start_handicap:.1f} {average.handicap:.1f}"
         )
         assert expected in " ".join(text.split())
-
-
-def test_the_export_route_serves_the_wider_csv_for_an_updating_event():
-    """Over HTTP: an advanced updating event's archer-results CSV has the extra column."""
-    state = SessionState(rng=NoShuffle(), clock=lambda: NOW)
-    client = create_app(state=state).test_client()
-    client.post("/event/stage1", data={"n_archers": "2", "total_arrows": "24", "n_pass": "12",
-                                       "setup_mode": "advanced"})
-    form = {"update_handicaps": "yes", "n_lookback": "1", "start_weight": "2"}
-    for i, (name, handicap) in enumerate((("Ann", "30"), ("Ben", "40"))):
-        form.update({f"name_{i}": name, f"bowstyle_{i}": "Recurve", f"handicap_{i}": handicap,
-                     f"face_type_{i}": "10_zone", f"face_cm_{i}": "60", f"distance_{i}": "20yd"})
-    assert client.post("/event/stage2", data=form).status_code == 302
-    client.post("/event/stage3")
-    for scores in ({0: 80, 1: 100}, {0: 100, 1: 99}):
-        client.post("/event/match/0", data={f"score_{k}": str(v) for k, v in scores.items()})
-        if state.event.current_rotation_index == 0:
-            client.post("/event/advance")
-    rows = rows_of(client.get("/event/export/archer-results.csv").data.decode())
-    assert rows[0] == UPDATING_ARCHER_HEADER and len(rows) == 1 + 4
-    ann = [r for r in rows[1:] if r[0] == "Ann"]
-    assert [r[7] for r in ann][0] == "30.0" and [r[7] for r in ann][1] != "30.0"
