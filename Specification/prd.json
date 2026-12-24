@@ -1162,7 +1162,7 @@
       "The chart legend reads e.g. 'Archers A (handicaps 30, 45)'.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 85,

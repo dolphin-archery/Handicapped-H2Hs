@@ -4516,3 +4516,25 @@ Spec discrepancies and assumptions:
 - Assumptions: `team_arrow_options` also lists `k` whose pass is the whole event (one pass); the schedule builders
   are given passes per team `total_arrows / (team_size * k)`. A tie between two nearest valid `k` snaps to the
   smaller (the spec says only "nearest").
+## Task 84: Team outputs and exports (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed: `h2h/outputs.py`: separate frozen dataclasses for teams, so no handicap field exists at all:
+  `TeamLeaderboardRow` (`rank, archer_index, name, points, passes_decided`), `TeamResults` (`archer_index, name,
+  members` as `(name, starting handicap)` pairs, `arrows_shot` using `Event.pass_arrows`, `total_score`, `rows`,
+  `averages`), `TeamResultRow` (`pass_number, opponent, score, percentile`), `TeamAverages` (`score, percentile`) and
+  `TeamPassTableRow` (`archer, score, percentile, winner`). `leaderboard`, `archer_results` (dispatching to the new
+  `team_results`) and `pass_table_rows` return them for a team event and are unchanged for archers.
+  `h2h/exports.py`: a team leaderboard CSV `Rank,Team,Points,Passes decided,Exported`; a team results CSV
+  `Team,Pass,Opponent,Score,Percentile (%),Exported`; the PDF says "N teams of S, k arrows per archer per pass (P per
+  team)", has the leaderboard `Rank, Team, Points, Passes decided`, and per team a heading with the total score, a
+  "Members: Ann (handicap 30), Abe (handicap 45)" line and a table `Pass, Opponent, Score, Percentile` with the
+  Average row (new `_team_sections`). `h2h/chart_data.py`: the legend of a team is "Archers A (handicaps 30, 45)"
+  (members in order, `{:g}`); the curves and maxima already came from `Event.distribution_for`/`max_score_for`.
+- Tests (`tests/test_team_outputs.py`, 7): leaderboard rows and ranks of a 3-team event with byes shot (and the
+  dataclass fields, which hold no handicap), team results (members, rows, averages, arrows shot), the pass table
+  rows, the CSV headers and rows (no cell mentions a handicap), the individual headers unchanged, the PDF text
+  (members with handicaps, "Team" wording, no to-date or end handicap) and the chart legend.
+- Verification: `uv run python -m pytest`: 1143 passed. The Pyodide gate and Vitest are unaffected until the bridge
+  can build team events (task 86) and were run there.
+- Assumptions: the team results CSV does not list the members (the spec asks for "Team" headers and no handicap
+  columns; the members are in the PDF and the bridge view). `opponent` for a bye pass is still "bye".

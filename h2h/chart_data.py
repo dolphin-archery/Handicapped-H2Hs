@@ -138,6 +138,8 @@ def _legend_label(event: Event, archer: int) -> str:
         The legend text.
     """
     name = event.archers[archer].name
+    if event.is_team_event:  # "Archers A (handicaps 30, 45)": the members' handicaps (AISpec.md 5.11)
+        return f"{name} (handicaps {', '.join(f'{h:g}' for h in event.member_handicaps(archer))})"
     if event.update_handicaps:
         return f"{name} (handicap {event.handicap_for(archer):.1f})"
     return f"{name} (handicap {event.archers[archer].handicap:g})"
