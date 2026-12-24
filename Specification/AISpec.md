@@ -791,8 +791,8 @@ Assumption 33.
   information only and decides nothing (Assumption 69).
 - After the last end the match is decided by the **percentile of each competitor's total** in
   their own distribution of the match total: the higher percentile wins. If the two percentiles
-  are equal, a **shoot-off** decides the match, without comparing the totals first
-  (Assumption 68).
+  are equal, the higher total wins, as in the round robin's tie-break (§5.3); if the totals are
+  equal too, a **shoot-off** decides the match (Assumption 68).
 
 #### Shoot-off
 
@@ -861,10 +861,14 @@ Assumption 33.
   Individuals). With Teams it also asks:
   - *Team size*: a whole number from 2 to 6, default 2 (Assumption 75).
   - Round robin: *arrows per archer per pass* `k` replaces "arrows per pass". Each team member
-    shoots `k` arrows per pass, so a team's pass is `team_size * k` arrows. The default is 3
-    for a team of 2 and 2 for larger teams, editable; as for `n_pass`, it must divide
-    `total_arrows`, which is still per archer, so an event has `total_arrows / k` passes (20 for
-    a 60-arrow round with `k = 3`).
+    shoots `k` arrows per pass, so a team's pass is `team_size * k` arrows. **`total_arrows` is
+    the total shot by the whole team** (owner's correction, 2026-12-24), so a team's pass must
+    divide it: `team_size * k` must divide `total_arrows`, and an event has
+    `total_arrows / (team_size * k)` passes (10 for a 60-arrow round with a team of 2 and `k = 3`,
+    or a team of 3 and `k = 2`). The default `k` is 3 for a team of 2 and 2 for larger teams,
+    editable; the control offers only the values of `k` that satisfy the rule and snaps to the
+    nearest valid value, as the arrows-per-pass control does when the total changes (for
+    example a team of 4 with 60 arrows cannot use `k = 2`, since 8 does not divide 60).
   - Single match: arrows per set or end are per archer (§5.10's team defaults).
   - In the round robin, "number of archers" becomes **number of teams** (at least 2), and the
     schedule, byes and sitting out (§5.3) apply to teams unchanged.
@@ -1430,11 +1434,13 @@ Assumption 33.
     member for a team) but is judged like a pass: percentile in the one-arrow distribution, then
     score, then closest to the middle. In the set system it happens when both competitors have
     `set_points_to_win - 1` points, which with the default 6 is 5-5, as in World Archery.
-68. **Cumulative decision (owner's choice).** The winner has the higher percentile of their match
+68. ~~**Cumulative decision (owner's choice).** The winner has the higher percentile of their match
     total. If the percentiles are equal (for example both totals perfect) the shoot-off decides,
-    without first comparing totals. This differs from the round robin's tie-break, where score
-    comes before closest to the middle, because the owner chose the World Archery shoot-off for
-    this case.
+    without first comparing totals.~~ Superseded by the owner on 2026-12-24 ("change this tie
+    handling to match the round robin"): the winner has the higher percentile of their match
+    total; equal percentiles go to the higher total, as in the round robin; only equal totals too
+    go to the shoot-off, which takes the place of the round robin's closest-to-the-middle step
+    and itself ends with closest to the middle.
 69. **Running percentile.** The percentile of the running total after each cumulative end is
     shown, as in the option the owner chose, so the scorer can follow the match end by end; only
     the final total decides it.
@@ -1444,8 +1450,10 @@ Assumption 33.
 71. **Updated handicaps for a rematch (owner's choice).** "Rolling updated handicaps from how the
     archers show in the previous match": the handicap of the arrows shot in the previous match
     only (shoot-off excluded). The owner preferred this to reusing the round robin's weighted
-    moving average, knowing that a short match (15 arrows) gives a noisy handicap. Rounded to one
-    decimal place to match the precision of Stage 2 handicaps.
+    moving average. A short match (15 arrows) gives a noisy handicap, and that is intended: the
+    rematch should adapt quickly to an archer shooting differently from what their starting
+    handicap says (owner, 2026-12-24). Rounded to one decimal place to match the precision of
+    Stage 2 handicaps.
 72. **A rematch keeps the settings.** The series compares like with like, so the scoring system,
     match length, targets and competitors stay the same; a different match needs a new event.
 73. **No handicap updating within a single match.** The round robin's "Update handicaps during
@@ -1457,7 +1465,8 @@ Assumption 33.
     arrows per archer, first to 5, 4 ends; owner's choice for team matches).
 75. **Team size and arrows per archer (owner's choice).** Teams of 2 to 6. "How many arrows per
     archer (default 3 if team of 2, 2 if team of 3)" is arrows per archer per pass; the owner chose
-    a default of 2 for every team larger than 2.
+    a default of 2 for every team larger than 2. Total arrows counts every arrow the team shoots,
+    not each archer's (owner's correction, 2026-12-24), so team pass length must divide it.
 76. **Team distribution.** Arrows are independent (`mathsExplained.md` section 9, item 3, applies to
     every member), so a team total's distribution is the convolution of every member's arrow
     distributions, each on their own target. A team of archers with different targets is

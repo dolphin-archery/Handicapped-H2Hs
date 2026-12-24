@@ -4235,3 +4235,31 @@ Spec discrepancies:
 
 Verification: specification only. `prd.json` and `UI-prd.json` parse as JSON; existing entries are
 unchanged (diffs are insertions only); CRLF line endings kept in every edited file.
+
+## Feedback 9 to 12 specification: owner's amendments (2026-12-24) - DONE (spec only)
+
+What changed, at the owner's request after reviewing the specification:
+- Cumulative single match ties now follow the round robin: percentile, then total, then a
+  shoot-off (which ends with closest to the middle). AISpec 5.10 and Assumption 68 (old text
+  struck through); prd task 77.
+- Assumption 71 records why rematch handicaps come from one match: the noise is intended, so the
+  rematch adapts quickly to an archer shooting differently from their starting handicap.
+- Teams: total arrows counts every arrow the team shoots, not each archer's. `team_size * k` must
+  divide the total, giving `total_arrows / (team_size * k)` passes (10 for 60 arrows with teams of
+  2 and k = 3); the k control offers only valid values and snaps. AISpec 5.11 and Assumption 75;
+  UISpec 7.3 (Teams); prd task 83; UI-43.
+- `mathsExplained.md` sections 7.4 and 9 (item 6): the coin flip replaced by the closest-to-the-middle
+  tie-break. UI-33 no longer carries that correction.
+- Feedback 12 gained "& About" (an overview of the modes and a link to the maths page) just before
+  the previous commit, which included it without specifying it. Now specified: UISpec 7.1 and 7.3
+  (About), new task UI-51 About page; the review task is renumbered UI-52.
+
+Assumption: "match the round robin" is read as adding the total-score step before the shoot-off,
+keeping the shoot-off the owner chose earlier as the final step.
+
+Notes: `mathsExplained.md` has other stale statements not changed here (section 4.1 says outdoor
+events use one fixed WA720 target; section 9 item 7 says the maximum is hard-coded to 10 per arrow;
+section 10's code map names app functions). UI-33 builds the page from it, so these should be
+checked then.
+
+Verification: JSON files parse; CRLF kept in the Specification files.

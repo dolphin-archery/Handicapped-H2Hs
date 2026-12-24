@@ -475,8 +475,11 @@ uniform, which is why a tie-break is still needed.
 ### 7.4 Ties
 
 If the two percentiles are equal, the winner is the higher raw score; if that
-is also equal, a fair coin flip decides. Ties do arise: a perfect score has
-percentile exactly 1 for any archer, and two perfect passes are a genuine tie.
+is also equal, the archers inspect the target and the one whose arrow is
+closest to the middle wins (the scorer records which). There is no random
+element, so a pass between two archers always has a winner. Ties do arise: a
+perfect score has percentile exactly 1 for any archer, and two perfect passes
+are a genuine tie.
 
 ### 7.5 Over a whole event
 
@@ -535,7 +538,7 @@ Being explicit about these is part of using the system honestly.
    derived** (section 2.3).
 6. **Percentile comparison is approximately, not exactly, fair for discrete
    scores** (section 7.3), and perfect or near-ceiling passes tie, which is
-   resolved by raw score and then a coin flip.
+   resolved by raw score and then by whose arrow was closest to the middle.
 7. **Scoring faces come from `archeryutils`.** Whole-number scores only; a
    single "10" (no separate X), and a hard-coded maximum of 10 per arrow in
    `h2h/models.py`.

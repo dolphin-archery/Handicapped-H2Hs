@@ -1067,11 +1067,11 @@
   {
     "id": 77,
     "name": "Match-play decisions: sets, cumulative and shoot-off (Feedback 10)",
-    "description": "Implement the decision rules of AISpec 5.10 (Set system, Cumulative system, Shoot-off; Assumptions 66 to 68) as pure functions in a new module `h2h/match_play.py`, add it to `BUNDLE_MODULES`, and reuse `stats` for distributions, percentiles and the 1e-9 tolerance. Set: higher percentile wins 2 set points, then higher score, else a drawn set (1 point each); the match ends at `set_points_to_win`; a shoot-off is due when both have `set_points_to_win - 1`. Cumulative: higher percentile of the total wins; equal percentiles go to a shoot-off without comparing totals. Shoot-off: percentile in the one-arrow distribution, then score, then closest to the middle (raising `TieBreakRequired` when needed). Numpy-style docstrings.",
+    "description": "Implement the decision rules of AISpec 5.10 (Set system, Cumulative system, Shoot-off; Assumptions 66 to 68) as pure functions in a new module `h2h/match_play.py`, add it to `BUNDLE_MODULES`, and reuse `stats` for distributions, percentiles and the 1e-9 tolerance. Set: higher percentile wins 2 set points, then higher score, else a drawn set (1 point each); the match ends at `set_points_to_win`; a shoot-off is due when both have `set_points_to_win - 1`. Cumulative: higher percentile of the total wins; equal percentiles go to the higher total, and equal totals too go to a shoot-off (Assumption 68 as amended). Shoot-off: percentile in the one-arrow distribution, then score, then closest to the middle (raising `TieBreakRequired` when needed). Numpy-style docstrings.",
     "tests": [
       "A set where A's percentile is higher earns A 2 points even when B's score is higher; equal percentiles with different scores go to the higher score; equal percentile and score give 1 point each.",
       "Sets 2-0, 2-0, 0-2, 2-0 give 6-2 and the match is over after the fourth set; with 6 to win, 4-4 then a drawn set gives 5-5 and a shoot-off is due; 5-4 then a drawn set gives 6-5 and A wins.",
-      "Cumulative: the higher total percentile wins even with the lower total; two perfect totals (both percentile 1) need a shoot-off.",
+      "Cumulative: the higher total percentile wins even with the lower total; equal percentiles with different totals go to the higher total; equal percentiles and totals (e.g. two perfect totals on the same face) need a shoot-off.",
       "Shoot-off: percentile, then score, then closest; a full tie with no closest raises `TieBreakRequired`.",
       "The module imports no Flask, web or file code.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
@@ -1143,10 +1143,10 @@
   {
     "id": 83,
     "name": "Team round robin event (Feedback 11)",
-    "description": "Implement AISpec 5.11 (Setup, Handicaps and wording; Assumptions 75, 77, 78) for the round robin: `Team` (AISpec 6), team size 2 to 6, arrows per archer per pass `k` (default 3 for size 2, else 2) dividing `total_arrows`, `total_arrows / k` passes, teams in the schedule, byes and sitting out as for archers, distinct team names and member names across the event, no handicap updating, `PassResult.handicap` None for teams, team score maxima from task 82, and the tie-break by team.",
+    "description": "Implement AISpec 5.11 (Setup, Handicaps and wording; Assumptions 75, 77, 78) for the round robin: `Team` (AISpec 6), team size 2 to 6, arrows per archer per pass `k` (default 3 for size 2, else 2), `total_arrows` counted for the whole team so `team_size * k` must divide it, `total_arrows / (team_size * k)` passes, the valid `k` values reported to the UI, teams in the schedule, byes and sitting out as for archers, distinct team names and member names across the event, no handicap updating, `PassResult.handicap` None for teams, team score maxima from task 82, and the tie-break by team.",
     "tests": [
       "Team size 1 or 7, a `k` that does not divide the total, a repeated team name or a member name repeated across teams are refused with messages naming the rows.",
-      "A 3-team event with byes shot runs to completion with a winner for every paired pass; a 60-arrow event with `k = 3` has 20 passes.",
+      "A 3-team event with byes shot runs to completion with a winner for every paired pass; a 60-arrow event with teams of 2 and `k = 3` has 10 passes; teams of 4 with 60 arrows refuse `k = 2` (8 does not divide 60).",
       "Handicap updating is refused for teams; pass handicaps are None.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],

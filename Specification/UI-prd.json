@@ -595,13 +595,12 @@
     "id": "UI-33",
     "name": "Maths page: full explanation",
     "phase": "Phase 9 - Feedback 9",
-    "description": "UISpec 7.3 (How it works, full explanation). Build the derivation from `mathsExplained.md`: handicap to angular spread, the arrow landing model, ring probabilities and the line-cutter rule, the one-arrow distribution, convolution to a pass, percentiles and the tie-break chain (percentile, score, closest to the middle), the equivalent handicap, and the moving-average handicap update; a table of symbols; Limitations; a numbered References list citing Archery Geekery where appropriate and `archeryutils` only as a reference. Never name `archeryutils` or app functions, files or modules. Correct the coin-flip text in `mathsExplained.md` (sections 7.4 and 9) to the current tie-break.",
+    "description": "UISpec 7.3 (How it works, full explanation). Build the derivation from `mathsExplained.md`: handicap to angular spread, the arrow landing model, ring probabilities and the line-cutter rule, the one-arrow distribution, convolution to a pass, percentiles and the tie-break chain (percentile, score, closest to the middle), the equivalent handicap, and the moving-average handicap update; a table of symbols; Limitations; a numbered References list citing Archery Geekery where appropriate and `archeryutils` only as a reference. Never name `archeryutils` or app functions, files or modules. (`mathsExplained.md` was corrected to the current tie-break on 2026-12-24.)",
     "depends_on": ["UI-32"],
     "tests": [
       "Vitest: every symbol in the page's equations appears in the symbol table.",
       "Vitest or Playwright: the rendered text contains none of a list of code names (e.g. `per_arrow_pmf`, `handicap_scheme`, `stats.py`, `h2h`).",
       "Every reference's URL or DOI is checked and recorded in the logbook.",
-      "`mathsExplained.md` no longer mentions a coin flip.",
       "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
       "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
     ],
@@ -755,10 +754,10 @@
     "id": "UI-43",
     "name": "Teams in Stage 1",
     "phase": "Phase 11 - Feedback 11",
-    "description": "UISpec 7.3 (Teams); AISpec 5.11 (Setup). Competitors control in both formats; team size 2 to 6; round robin 'Arrows per archer per pass' (divisor slider) with the default following the team size until edited; 'Number of teams' label; team match defaults in single match. Depends on prd task 86.",
+    "description": "UISpec 7.3 (Teams); AISpec 5.11 (Setup). Competitors control in both formats; team size 2 to 6; round robin 'Total arrows (whole team)' and 'Arrows per archer per pass' (only values where team size times k divides the total, snapping) with the default following the team size until edited; 'Number of teams' label; team match defaults in single match. Depends on prd task 86.",
     "depends_on": ["UI-42"],
     "tests": [
-      "Playwright: the default is 3 for a team of 2 and 2 for sizes 3 to 6 until the user changes it; it stays a divisor of the total.",
+      "Playwright: the default is 3 for a team of 2 and 2 for sizes 3 to 6 until the user changes it, snapped when invalid (team of 4, 60 arrows: not 2); team size times k always divides the total and the summary shows 10 passes for 60 arrows, teams of 2, k = 3.",
       "Playwright: single match team defaults are 2 / 5 / 4.",
       "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
       "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
@@ -878,10 +877,25 @@
   },
   {
     "id": "UI-51",
+    "name": "About page",
+    "phase": "Phase 12 - Feedback 12",
+    "description": "UISpec 7.1 (Footer / About) and 7.3 (About). Add the overview of the modes (round robin and single match with set and cumulative systems and rematches, individuals or teams, simple or advanced setup, handicap updating, graph view, help) above the existing About text, with a prominent link to How it works.",
+    "depends_on": ["UI-50"],
+    "tests": [
+      "Playwright: the About page names every mode listed and its link opens #/maths.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": false
+  },
+  {
+    "id": "UI-52",
     "name": "Feedback 12 review",
     "phase": "Phase 12 - Feedback 12",
-    "description": "Full checks; screenshots of every page with Help on at both sizes and in both colour schemes; logbook. Then stop for the owner's review of the wording.",
-    "depends_on": ["UI-50"],
+    "description": "Full checks; screenshots of every page with Help on and the About page at both sizes and in both colour schemes; logbook. Then stop for the owner's review of the wording.",
+    "depends_on": ["UI-51"],
     "tests": [
       "Run pytest, the Pyodide gate, typecheck, lint, format check, Vitest, build and the affected Playwright specs on chromium; the owner pushes and CI runs all three browsers.",
       "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
