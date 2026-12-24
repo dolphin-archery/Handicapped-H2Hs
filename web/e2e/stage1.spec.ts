@@ -49,7 +49,11 @@ const round = () => page.getByRole("combobox", { name: "Round" });
 async function chooseRound(name: string) {
   await round().click();
   await round().fill(name);
-  await page.getByRole("option", { name, exact: true }).click();
+  // On small viewports the dropdown flips above the field just after filtering; clicking before it
+  // settles makes Playwright scroll the page, and Mantine then hides the detached dropdown.
+  const option = page.getByRole("option", { name, exact: true });
+  await expect(option).toBeInViewport({ ratio: 0.9 });
+  await option.click();
 }
 
 const nPass = () => page.getByTestId("n-pass-value");
@@ -136,7 +140,7 @@ test("typed values survive a reload before submit", async () => {
   await page.reload();
   await expect(page.getByLabel("Number of archers")).toHaveValue("7");
   await expect(page.getByLabel("Total arrows")).toHaveValue("72");
-  await expect(round()).toHaveValue("WA 70m");
+  await expect(round()).toHaveValue("WA 70m", { timeout: 240_000 }); // the engine restarts
   await expect(nPass()).toHaveText("12");
   await expect(page.getByTestId("shoot-byes").getByRole("radio", { name: "No" })).toBeChecked();
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixtureDoc, seed, setGraphView } from "./seed";
+import { fixtureDoc, readStored, seed, setGraphView } from "./seed";
 
 /**
  * UI-16: the pair chart in the match view, through the real engine (shared page, serial). The
@@ -55,6 +55,10 @@ test("the Graph view toggle is an outlined chip whose setting survives a reload 
   await expect(page.locator("label", { hasText: /^Graph view$/ })).toBeVisible();
   await setGraphView(page, true);
   await expect(graphView()).toBeChecked();
+  // The setting is written to IndexedDB without waiting; let it land before reloading.
+  await expect
+    .poll(async () => (await readStored(page, "settings")) as unknown)
+    .toMatchObject({ graph_view: true });
   await page.reload();
   await expect(graphView()).toBeChecked({ timeout: 240_000 });
   await expect(page.getByTestId("pair-chart")).toBeVisible({ timeout: 240_000 });
