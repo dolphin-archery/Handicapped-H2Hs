@@ -4034,3 +4034,17 @@ commit whose Stage 1 cannot submit.
   - nothing scored gives none, a bye match is not shared, and a pair that never met has none.
 - Bridge fixtures regenerated: only `shared_passes` was added to each `pair_chart` result.
 - Verification: `uv run pytest` 1012 passed; typecheck clean; Vitest 110 passed.
+
+## UI-23: winner highlight (2026-12-24) - DONE
+
+- `PassTable.tsx`, used by the match page's This pass table and the Results Passes tab: the Winner cell is
+  coloured `var(--mantine-color-green-text)` for "Yes" and `var(--mantine-color-red-text)` for "No",
+  in semibold. These are Mantine's text colours, which switch between light and dark mode. A bye's "-"
+  is plain. The text is unchanged, so colour is not the only signal (UISpec 7.5). The cell carries
+  `data-winner` for tests.
+- Tests:
+  - new `tests/passTable.test.tsx` (Vitest): Yes is green, No is red, the dash is uncoloured;
+  - `e2e/match.spec.ts`: after a save, the Yes cell's computed colour is green-dominant and the No
+    cell's red-dominant.
+- Verification: Vitest passed; lint clean; Playwright chromium `match.spec.ts` 14 passed. Screenshots
+  are in UI-30.

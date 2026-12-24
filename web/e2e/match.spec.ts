@@ -254,3 +254,23 @@ test("the This pass table shows the bridge's match rows exactly; Next unscored a
   await expect(page).toHaveURL(/pass\/match\/1$/);
   await expect(page.getByRole("button", { name: "Save scores" })).toBeVisible();
 });
+
+test("the This pass table shows the winner's Yes in green and No in red (Feedback 8)", async () => {
+  await openMatch(TIED, 0);
+  await fillScores(TIED, { "0": 100, "1": 60 });
+  await save();
+  await expect(page.getByTestId("match-saved")).toBeVisible();
+  const table = page.getByTestId("pass-table");
+  /** The cell's text colour as [red, green, blue]. */
+  const rgb = async (cell: ReturnType<Page["locator"]>) =>
+    (await cell.evaluate((el) => getComputedStyle(el).color))
+      .match(/\d+/g)!
+      .slice(0, 3)
+      .map(Number);
+  const [yesR, yesG] = await rgb(table.locator('td[data-winner="Yes"]'));
+  const [noR, noG] = await rgb(table.locator('td[data-winner="No"]'));
+  expect(yesG).toBeGreaterThan(yesR);
+  expect(noR).toBeGreaterThan(noG);
+  await expect(table.locator('td[data-winner="Yes"]')).toHaveText("Yes");
+  await expect(table.locator('td[data-winner="No"]')).toHaveText("No");
+});
