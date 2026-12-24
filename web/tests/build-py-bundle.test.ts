@@ -22,6 +22,7 @@ const EXPECTED_ENTRIES = [
   "h2h/models.py",
   "h2h/outputs.py",
   "h2h/rotation.py",
+  "h2h/single_match.py",
   "h2h/stats.py",
 ];
 

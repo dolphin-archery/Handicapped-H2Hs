@@ -4312,3 +4312,37 @@ Issues and notes:
 Assumptions:
 - With `set_points_to_win` of 1, no shoot-off is due before any set is shot (0-0 is level at
   `set_points_to_win - 1`), and a single drawn set (1-1) makes one due.
+
+## Task 78: Single match and series model (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/single_match.py` (in `BUNDLE_MODULES` and the bundle whitelist test) with `MatchSettings`,
+  `SingleMatch`, `Series`, `ShootOff`, `MatchState` and `MatchStateError`. A new module rather than
+  `models.py`, to keep the model files free for the team tasks; it reuses `resolve_target`,
+  `max_arrow_score`, `RoundSetup`/`TargetSetup` from `models` and the distributions from `stats`.
+- `MatchSettings(system, arrows_per_end, set_points_to_win, n_ends)`: whole numbers 1 to 30 with the
+  messages "Arrows per set must be a whole number from 1 to 30, got N." (also "Arrows per end", "Set
+  points to win", "Number of ends"); defaults 3 / 6 / 5 are constants (`DEFAULT_*`).
+- `SingleMatch(settings, archers, target_setup, handicaps=None)`: exactly two competitors; per
+  competitor a per-arrow pmf at the match's handicap, cached distributions of 1, `arrows_per_end` or
+  `k * arrows_per_end` arrows. `record_end(scores, index=None)` enters the next set or end or corrects
+  the latest (anything else, or anything once a shoot-off is entered, is a `MatchStateError`);
+  `record_shoot_off(scores, closest)` (only when due; `stats.TieBreakRequired` on a full tie);
+  `state()` derives set points, winner, `decided_by` ("sets", "total percentile", "total score",
+  "shoot-off"), `shoot_off_due`; `match_handicap(i)` (None for 0 or nothing entered);
+  `updated_handicaps()` (1 dp, 0 to 150, 150 for a total of 0).
+- `Series(settings, archers, target_setup)`: `matches`, `modes` ("start", "same", "updated"), `rematch(mode)`
+  (needs a decided latest match), `tally()` (matches won).
+- `MatchStateError` subclasses `ValueError`; the bridge will map it to the `state` code and plain
+  `ValueError` to `validation`.
+- `tests/test_single_match.py`: 16 tests (settings limits, two competitors, score ceilings including a
+  5-zone face, correction rules, shoot-off, cumulative decisions and running percentiles, match
+  handicap, rematch modes, clamping, tally).
+
+Verification: `uv run python -m pytest`: 1041 passed;
+`npm run gate`, `npm test` run as for task 77 (the bridge is not touched, so no fixture changes).
+
+Assumptions:
+- Correcting the latest set or end is allowed even after the match is decided (it may reopen it), but
+  not once a shoot-off has been entered (only the shoot-off is then correctable).
+- Score errors name the competitor: "Ann's set score must be a whole number from 0 to 30, got 31."

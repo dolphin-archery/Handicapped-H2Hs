@@ -1090,7 +1090,7 @@
       "A three-match series reports the tally of match wins.",
       "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
     ],
-    "completed": false
+    "completed": true
   },
   {
     "id": 79,
