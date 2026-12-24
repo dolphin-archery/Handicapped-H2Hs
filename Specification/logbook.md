@@ -4867,3 +4867,23 @@ Notes
   5. Team results CSVs gain a column listing the team's members.
   6. Task 77's test of "5-4 then a drawn set gives 6-5" uses scores that cannot happen with real sets (set points always differ by an even number); replace it with reachable values.
 - Implementation order unchanged: UI-36 onwards (Feedback 10, 11, 12) continue.
+
+## Task 87: owner decisions on single match and teams (2026-12-24) - DONE
+
+What changed
+- Team arrows per archer default: `nearest_team_arrows` now takes the larger of two equally near valid values (60 arrows, teams of 4: valid 1, 3, 5, 15, default 3). `team_arrows`, the `options` defaults and Stage 1 snapping use it; no payload fields changed, only the `default` value.
+- Team CSVs gain a `Members` column (names joined with "; " in team order) right after the team column: leaderboard `Rank,Team,Members,Points,Passes decided,Exported`; team results `Team,Members,Pass,Opponent,Score,Percentile (%),Exported`; team match results `Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported`. Individual CSVs unchanged.
+- Task 77's test of "5-4 then a drawn set gives 6-5" replaced by 5-3 (sets A, B, A, then a drawn set) then a second drawn set gives 6-4 and A wins, built from `decide_set`; prd.json task 77 wording corrected.
+- Specification: AISpec 5.10 (decided-by "total score", owner-approved), 5.11 (larger on a tie, Members column), section 6 (`decided_by` list), Assumption 70 note and new Assumptions 79 to 81; UISpec 5.4 (`team_arrows` command and Members column). prd.json task 87 added.
+
+Verification
+- `uv run python -m pytest`: 1220 passed.
+- Bridge fixtures regenerated; diff is only `team_arrows` default 1 to 3 and the three team CSV contents (team_round_robin, team_single_match).
+- `npm run gate`: PASSED after regenerating golden.json (diff: only the three team CSV strings). `npm test` 122 passed; `typecheck`, `lint`, `format:check` clean. Playwright not run.
+
+Issues and notes
+- Decision 2 (corrections reopening a decided match) recorded as an assumption; no code change. Once a shoot-off is entered only the shoot-off is correctable.
+- `web/src/setup/divisors.ts` (individual arrows per pass snap) still takes the smaller on a tie; it is not a team control and was left unchanged.
+
+Assumptions
+- In the match CSV the "Competitor" column is the team column, so `Members` follows it.

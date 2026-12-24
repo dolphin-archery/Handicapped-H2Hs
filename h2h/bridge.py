@@ -1797,7 +1797,7 @@ def team_arrows(total_arrows: object, team_size: object) -> dict:
     -------
     dict
         Envelope whose data is `{"valid": [k, ...] ascending (empty if none fits), "default":
-        the valid k nearest the default for this team size (3 for a pair, else 2; the smaller of
+        the valid k nearest the default for this team size (3 for a pair, else 2; the larger of
         two equally near), or None if none is valid, "default_wanted": that default, "passes":
         {k as text: passes per team}}`, or a `validation` error for a total that is not a
         positive whole number or a team size outside 2 to 6.

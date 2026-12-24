@@ -85,12 +85,13 @@ def test_team_csv_headers_say_team_and_have_no_handicap_columns():
     """Both CSVs use Team and leave out every handicap column."""
     event = played_event()
     board = rows_of(exports.leaderboard_csv(event, NOW))
-    assert board[0] == ["Rank", "Team", "Points", "Passes decided", "Exported"]
-    assert board[1] == ["1", "Archers A", "2", "2", STAMP]
+    assert board[0] == ["Rank", "Team", "Members", "Points", "Passes decided", "Exported"]
+    assert board[1] == ["1", "Archers A", "Ann; Abe", "2", "2", STAMP]
     results = rows_of(exports.archer_results_csv(event, NOW))
-    assert results[0] == ["Team", "Pass", "Opponent", "Score", "Percentile (%)", "Exported"]
+    assert results[0] == ["Team", "Members", "Pass", "Opponent", "Score", "Percentile (%)", "Exported"]
+    assert results[1][:2] == ["Archers A", "Ann; Abe"]
     assert len(results) == 1 + 3 * 3  # a row per team per pass, byes included
-    assert all(len(r) == 6 for r in results)
+    assert all(len(r) == 7 for r in results)
     assert not any("andicap" in cell for row in board + results for cell in row)
 
 

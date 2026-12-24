@@ -728,7 +728,7 @@ def team_arrow_options(total_arrows: int, team_size: int) -> list[int]:
 
 
 def nearest_team_arrows(total_arrows: int, team_size: int, wanted: int) -> int | None:
-    """The valid `k` (`team_arrow_options`) nearest to `wanted`; the smaller one on a tie.
+    """The valid `k` (`team_arrow_options`) nearest to `wanted`; the larger one on a tie (Task 87).
 
     Parameters
     ----------
@@ -745,7 +745,7 @@ def nearest_team_arrows(total_arrows: int, team_size: int, wanted: int) -> int |
         The nearest valid `k`, or None if there is none.
     """
     options = team_arrow_options(total_arrows, team_size)
-    return min(options, key=lambda k: (abs(k - wanted), k)) if options else None
+    return min(options, key=lambda k: (abs(k - wanted), -k)) if options else None
 
 
 @dataclass(frozen=True)

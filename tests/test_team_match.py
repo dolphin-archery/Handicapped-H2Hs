@@ -122,8 +122,11 @@ def test_team_match_outputs_have_no_handicaps_and_the_chart_names_the_members():
     series = set_series(points=1)
     series.current.record_end((20, 10))
     rows = list(csv.reader(io.StringIO(match_outputs.match_results_csv(series, NOW), newline="")))
-    assert rows[0] == ["Match", "Competitor", "Set/End", "Score", "Percentile (%)", "Set points/Running total", "Exported"]
-    assert len(rows) == 3 and all(len(r) == 7 for r in rows)
+    assert rows[0] == [
+        "Match", "Competitor", "Members", "Set/End", "Score", "Percentile (%)", "Set points/Running total", "Exported",
+    ]
+    assert len(rows) == 3 and all(len(r) == 8 for r in rows)
+    assert rows[1][2] == "R0; R1"
     assert not any("andicap" in cell for row in rows for cell in row)
     text = "\n".join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(match_outputs.match_report_pdf(series, NOW))).pages)
     flat = text.replace("\n", " ")

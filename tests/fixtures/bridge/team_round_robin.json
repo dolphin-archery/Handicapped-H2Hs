@@ -1112,7 +1112,7 @@
       5,
       15
      ],
-     "default": 1,
+     "default": 3,
      "default_wanted": 2,
      "passes": {
       "1": 15,
@@ -12155,7 +12155,7 @@
      "filename": "leaderboard_20261004-153012.csv",
      "mime_type": "text/csv",
      "encoding": "utf-8",
-     "content": "Rank,Team,Points,Passes decided,Exported\r\n1,Archers A,3,4,2026-10-04 15:30:12\r\n1,Cadets C,3,4,2026-10-04 15:30:12\r\n3,Bowmen B,0,4,2026-10-04 15:30:12\r\n"
+     "content": "Rank,Team,Members,Points,Passes decided,Exported\r\n1,Archers A,Ann; Abe,3,4,2026-10-04 15:30:12\r\n1,Cadets C,Cal; Cy,3,4,2026-10-04 15:30:12\r\n3,Bowmen B,Bea; Bob,0,4,2026-10-04 15:30:12\r\n"
     }
    }
   },
@@ -12348,7 +12348,7 @@
      "filename": "team-results_20261004-153012.csv",
      "mime_type": "text/csv",
      "encoding": "utf-8",
-     "content": "Team,Pass,Opponent,Score,Percentile (%),Exported\r\nArchers A,1,bye,52,5.3,2026-10-04 15:30:12\r\nArchers A,2,Cadets C,50,0.4,2026-10-04 15:30:12\r\nArchers A,3,Bowmen B,48,0.0,2026-10-04 15:30:12\r\nArchers A,4,bye,51,1.7,2026-10-04 15:30:12\r\nArchers A,5,Cadets C,49,0.1,2026-10-04 15:30:12\r\nArchers A,6,Bowmen B,53,14.0,2026-10-04 15:30:12\r\nBowmen B,1,Cadets C,45,0.0,2026-10-04 15:30:12\r\nBowmen B,2,bye,40,0.0,2026-10-04 15:30:12\r\nBowmen B,3,Archers A,44,0.0,2026-10-04 15:30:12\r\nBowmen B,4,Cadets C,46,0.0,2026-10-04 15:30:12\r\nBowmen B,5,bye,41,0.0,2026-10-04 15:30:12\r\nBowmen B,6,Archers A,43,0.0,2026-10-04 15:30:12\r\nCadets C,1,Bowmen B,30,0.3,2026-10-04 15:30:12\r\nCadets C,2,Archers A,28,0.1,2026-10-04 15:30:12\r\nCadets C,3,bye,32,0.9,2026-10-04 15:30:12\r\nCadets C,4,Bowmen B,31,0.5,2026-10-04 15:30:12\r\nCadets C,5,Archers A,29,0.2,2026-10-04 15:30:12\r\nCadets C,6,bye,33,1.5,2026-10-04 15:30:12\r\n"
+     "content": "Team,Members,Pass,Opponent,Score,Percentile (%),Exported\r\nArchers A,Ann; Abe,1,bye,52,5.3,2026-10-04 15:30:12\r\nArchers A,Ann; Abe,2,Cadets C,50,0.4,2026-10-04 15:30:12\r\nArchers A,Ann; Abe,3,Bowmen B,48,0.0,2026-10-04 15:30:12\r\nArchers A,Ann; Abe,4,bye,51,1.7,2026-10-04 15:30:12\r\nArchers A,Ann; Abe,5,Cadets C,49,0.1,2026-10-04 15:30:12\r\nArchers A,Ann; Abe,6,Bowmen B,53,14.0,2026-10-04 15:30:12\r\nBowmen B,Bea; Bob,1,Cadets C,45,0.0,2026-10-04 15:30:12\r\nBowmen B,Bea; Bob,2,bye,40,0.0,2026-10-04 15:30:12\r\nBowmen B,Bea; Bob,3,Archers A,44,0.0,2026-10-04 15:30:12\r\nBowmen B,Bea; Bob,4,Cadets C,46,0.0,2026-10-04 15:30:12\r\nBowmen B,Bea; Bob,5,bye,41,0.0,2026-10-04 15:30:12\r\nBowmen B,Bea; Bob,6,Archers A,43,0.0,2026-10-04 15:30:12\r\nCadets C,Cal; Cy,1,Bowmen B,30,0.3,2026-10-04 15:30:12\r\nCadets C,Cal; Cy,2,Archers A,28,0.1,2026-10-04 15:30:12\r\nCadets C,Cal; Cy,3,bye,32,0.9,2026-10-04 15:30:12\r\nCadets C,Cal; Cy,4,Bowmen B,31,0.5,2026-10-04 15:30:12\r\nCadets C,Cal; Cy,5,Archers A,29,0.2,2026-10-04 15:30:12\r\nCadets C,Cal; Cy,6,bye,33,1.5,2026-10-04 15:30:12\r\n"
     }
    }
   },

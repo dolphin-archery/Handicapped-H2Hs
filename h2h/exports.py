@@ -51,8 +51,8 @@ LEADERBOARD_PDF_HEADER = [
 ]
 RESULT_COLUMNS = ["Pass", "Opponent", "Score", "Percentile", "Handicap"]
 # A team event says "Team" and has no handicap columns (AISpec.md 5.11, Assumption 77).
-TEAM_LEADERBOARD_HEADER = ["Rank", "Team", "Points", "Passes decided", "Exported"]
-TEAM_RESULTS_HEADER = ["Team", "Pass", "Opponent", "Score", "Percentile (%)", "Exported"]
+TEAM_LEADERBOARD_HEADER = ["Rank", "Team", "Members", "Points", "Passes decided", "Exported"]
+TEAM_RESULTS_HEADER = ["Team", "Members", "Pass", "Opponent", "Score", "Percentile (%)", "Exported"]
 TEAM_LEADERBOARD_PDF_HEADER = ["Rank", "Team", "Points", "Passes decided"]
 TEAM_RESULT_COLUMNS = ["Pass", "Opponent", "Score", "Percentile"]
 TO_DATE = "To-date handicap"
@@ -96,6 +96,22 @@ def _csv_to_date(handicap: float | None) -> str:
     return "" if handicap is None else f"{handicap:.1f}"
 
 
+def _members_text(members: list) -> str:
+    """A team's member names for a CSV cell: joined with "; " in team order (Task 87).
+
+    Parameters
+    ----------
+    members : list
+        Members as `(name, handicap)` tuples or objects with a `name`.
+
+    Returns
+    -------
+    str
+        For example "Ann; Bob".
+    """
+    return "; ".join(m[0] if isinstance(m, tuple) else m.name for m in members)
+
+
 def _csv_text(header: list[str], rows: list[list[object]]) -> str:
     """Write a header and rows as CSV text with standard quoting.
 
@@ -125,7 +141,8 @@ def leaderboard_csv(event: Event, now: datetime | None = None) -> str:
     (`End handicap` instead of `To-date handicap` once the event is complete). The starting
     handicap is the one entered; the to-date handicap is to one decimal place (empty if the
     archer has none yet); `Exported` is the time of the export on every row. A team event has
-    `Rank,Team,Points,Passes decided,Exported`: no handicap columns.
+    `Rank,Team,Members,Points,Passes decided,Exported`: no handicap columns; `Members` lists the
+    team's member names joined with "; " in team order.
 
     Parameters
     ----------
@@ -141,7 +158,9 @@ def leaderboard_csv(event: Event, now: datetime | None = None) -> str:
     """
     stamp = timestamp_text(now or datetime.now())
     if event.is_team_event:
-        team_rows = [[r.rank, r.name, r.points, r.passes_decided, stamp] for r in leaderboard(event)]
+        team_rows = [
+            [r.rank, r.name, _members_text(event.archers[r.archer_index].members), r.points, r.passes_decided, stamp] for r in leaderboard(event)
+        ]
         return _csv_text(TEAM_LEADERBOARD_HEADER, team_rows)
     rows = [
         [
@@ -168,7 +187,7 @@ def archer_results_csv(event: Event, now: datetime | None = None) -> str:
     columns repeat the archer's values on each of their rows (the to-date one is empty if they
     have none); the percentile is a plain number such as 59.8; a score of 0, which has no
     implied handicap, leaves `Handicap of score` empty; `Exported` is the export time. A team
-    event has `Team,Pass,Opponent,Score,Percentile (%),Exported`: no handicap columns.
+    event has `Team,Members,Pass,Opponent,Score,Percentile (%),Exported`: no handicap columns.
 
     Parameters
     ----------
@@ -185,7 +204,7 @@ def archer_results_csv(event: Event, now: datetime | None = None) -> str:
     stamp = timestamp_text(now or datetime.now())
     if event.is_team_event:
         team_rows = [
-            [section.name, row.pass_number, row.opponent, row.score, _percent(row.percentile), stamp]
+            [section.name, _members_text(section.members), row.pass_number, row.opponent, row.score, _percent(row.percentile), stamp]
             for section in archer_results(event)
             for row in section.rows
         ]

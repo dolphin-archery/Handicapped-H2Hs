@@ -11,8 +11,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from .exports import _add_table, _csv_text, _csv_to_date, _handicap_text, _latin1, _percent, timestamp_text
+from .exports import (
+    _add_table,
+    _csv_text,
+    _csv_to_date,
+    _handicap_text,
+    _latin1,
+    _members_text,
+    _percent,
+    timestamp_text,
+)
 from .match_play import BY_SETS, BY_SHOOT_OFF, BY_TOTAL_PERCENTILE
+from .models import members_of
 from .outputs import percentile_pair_text
 from .single_match import SETS, Series, SingleMatch
 
@@ -27,7 +37,9 @@ MATCH_RESULTS_HEADER = [
     "Exported",
 ]
 # A team match has no handicap columns or rows (AISpec.md 5.11, Assumption 77).
+# The team CSV adds a "Members" column after "Competitor" (Task 87).
 TEAM_MATCH_RESULTS_HEADER = [name for name in MATCH_RESULTS_HEADER if name != "Handicap used"]
+TEAM_MATCH_RESULTS_HEADER.insert(TEAM_MATCH_RESULTS_HEADER.index("Competitor") + 1, "Members")
 SHOOT_OFF = "Shoot-off"
 MATCH_HANDICAP = "Match handicap"
 
@@ -235,7 +247,8 @@ def match_results_csv(series: Series, now: datetime | None = None) -> str:
     total), then one `Shoot-off` row per competitor if there was a shoot-off (score and one-arrow
     percentile), then one `Match handicap` row per competitor (the value in `Score`, empty for a
     total of 0). Match handicap rows are for individuals. A team series has no
-    `Handicap used` column and no `Match handicap` rows (AISpec.md 5.11).
+    `Handicap used` column and no `Match handicap` rows, and has a `Members` column (the team's
+    member names joined with "; ") right after `Competitor` (AISpec.md 5.11).
 
     Parameters
     ----------
@@ -256,7 +269,8 @@ def match_results_csv(series: Series, now: datetime | None = None) -> str:
     def add(number: int, match: SingleMatch, i: int, *cells: object) -> None:
         """Append a row: match number, the handicap used (individuals only), the competitor, then `cells`."""
         used = [] if teams else [handicap_used_text(match.handicaps[i])]
-        rows.append([number, *used, match.archers[i].name, *cells])
+        members = [_members_text(members_of(match.archers[i]))] if teams else []
+        rows.append([number, *used, match.archers[i].name, *members, *cells])
 
     for number, match in enumerate(series.matches, start=1):
         displayed = match_rows(match)

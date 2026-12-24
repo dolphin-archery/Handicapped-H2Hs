@@ -51,14 +51,16 @@ def test_four_four_then_a_draw_is_five_five_and_a_shoot_off():
     assert state.winner is None and state.shoot_off_due
 
 
-def test_five_four_then_a_draw_is_six_five_to_a():
-    """5-4 then a drawn set gives 6-5: A has 6 and wins, no shoot-off.
+def test_five_three_then_a_draw_is_six_four_and_a_wins():
+    """5-3 then a drawn set gives 6-4: A reaches 6 and wins, no shoot-off.
 
-    With 2 points for a win and 1 each for a draw the points always differ by an even number, so
-    5-4 cannot arise from real sets; the decisions are built by hand to test the totals rule.
+    Set points are 2 for a win and 1 each for a draw, so the totals always differ by an even number;
+    5-3 is reachable (A, B, A, then a drawn set) and every decision here comes from `decide_set`.
     """
-    state = set_match_state([match_play.SetDecision("a", "percentile", 5, 4), decide_set(*DRAW)], 6)
-    assert (state.points_a, state.points_b) == (6, 5)
+    before = set_match_state(sets(A_WINS, B_WINS, A_WINS, DRAW), 6)
+    assert (before.points_a, before.points_b, before.winner, before.shoot_off_due) == (5, 3, None, False)
+    state = set_match_state(sets(A_WINS, B_WINS, A_WINS, DRAW, DRAW), 6)
+    assert (state.points_a, state.points_b) == (6, 4)
     assert state.winner == "a" and not state.shoot_off_due
 
 
