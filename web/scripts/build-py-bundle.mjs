@@ -27,6 +27,7 @@ export const BUNDLE_MODULES = Object.freeze([
   "exports.py",
   "chart_data.py",
   "draw.py",
+  "match_play.py",
   "bridge.py",
 ]);
 

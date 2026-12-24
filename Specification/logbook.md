@@ -4282,3 +4282,33 @@ current engine (`h2h/models.py`, `h2h/stats.py`):
 - 10: code map rows for target selection, maximum score, tie-break, draw, outputs and updating.
 Single match and teams are not added yet; they belong in the document when they are built (UI-41,
 UI-47 add them to the maths page).
+
+## Task 77: Match-play decisions: sets, cumulative and shoot-off (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/match_play.py` (added to `BUNDLE_MODULES` and the bundle whitelist test): pure functions
+  `decide_set`, `set_match_state`, `decide_cumulative` and `decide_shoot_off`, with the small
+  result types `SetDecision`, `SetMatchState` and `CumulativeDecision`. It imports only `h2h.stats`
+  (distribution percentiles are computed by callers) and reuses `stats.PERCENTILE_REL_TOLERANCE`,
+  `stats.decide_pass_winner` (the shoot-off chain, so `TieBreakRequired` is the existing one) and
+  `stats.PassDecision`.
+- Set: higher percentile wins 2 set points, then higher score, else a drawn set with 1 point each.
+  `set_match_state` ends the match at `set_points_to_win` (the higher total if both have it) and
+  reports a shoot-off as due when the totals are equal, at least one set was shot and both have at
+  least `set_points_to_win - 1`.
+- Cumulative: higher total percentile; equal percentiles go to the higher total (`decided_by`
+  "total score", the one `decided_by` value the spec does not list); equal totals too: shoot-off.
+- `tests/test_match_play.py`: 13 tests for the task's cases, the tolerance, short matches and the
+  import rule.
+
+Verification: `uv run python -m pytest`: 1025 passed. `npm run gate`: GATE PASSED (no scenario
+change yet). `npm test` (Vitest): 112 passed. No bridge output changed, so no fixture regenerated.
+
+Issues and notes:
+- The task's example "5-4 then a drawn set gives 6-5" cannot arise from real sets: with 2 points for a
+  win and 1 each for a draw the two totals always differ by an even number. The test builds the
+  decisions by hand to check the totals rule, and says so.
+
+Assumptions:
+- With `set_points_to_win` of 1, no shoot-off is due before any set is shot (0-0 is level at
+  `set_points_to_win - 1`), and a single drawn set (1-1) makes one due.
