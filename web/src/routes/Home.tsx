@@ -1,5 +1,6 @@
 import {
   Alert,
+  Anchor,
   Badge,
   Button,
   Card,
@@ -15,7 +16,7 @@ import {
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useCurrentEvent } from "../app/currentEvent";
 import { eventHomePath, setupPath } from "../app/guards";
 import { nowIso, useServices } from "../app/services";
@@ -251,7 +252,11 @@ export function Home() {
         <Text c="dimmed" maw={640}>
           Run fair head-to-head archery matches between archers of different skill levels, using
           their Archery GB handicaps. Start a new event to set up the archers and the pairings; it
-          is saved in this browser as you go.
+          is saved in this browser as you go.{" "}
+          <Anchor component={Link} to="/maths">
+            How it works
+          </Anchor>{" "}
+          explains the maths.
         </Text>
       )}
 

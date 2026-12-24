@@ -47,6 +47,7 @@ export const ROUTES: ReviewRoute[] = [
   { name: "results-archers-none", hash: "#/e/ev-run/results/archers", title: "Results: Archers" },
   { name: "calculator", hash: "#/calculator", title: "Handicap calculator" },
   { name: "about", hash: "#/about", title: "About" },
+  { name: "maths", hash: "#/maths", title: "How it works" },
   { name: "not-found", hash: "#/e/missing/pass", title: "Event not found" },
 ];
 

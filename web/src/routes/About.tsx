@@ -1,4 +1,5 @@
 import { Anchor, List, Stack, Text, Title } from "@mantine/core";
+import { Link } from "react-router";
 import { usePageTitle } from "../components/usePageTitle";
 
 /**
@@ -15,7 +16,11 @@ export function About() {
       <Text>
         Handicapped H2Hs runs fair head-to-head archery matches between archers of different skill
         levels and bowstyles. Each pass is won by the archer whose score is better for their own
-        Archery GB handicap.
+        Archery GB handicap.{" "}
+        <Anchor component={Link} to="/maths">
+          How it works
+        </Anchor>{" "}
+        explains the maths.
       </Text>
 
       <Title order={2} size="h3">

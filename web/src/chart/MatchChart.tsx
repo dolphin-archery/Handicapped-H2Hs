@@ -1,6 +1,7 @@
 import {
   Accordion,
   Alert,
+  Anchor,
   Box,
   Checkbox,
   Loader,
@@ -11,6 +12,7 @@ import {
 } from "@mantine/core";
 import { Chart } from "chart.js";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import type { EventDocument, PairChart } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import {
@@ -153,6 +155,11 @@ export function PairChartPanel({
               A <strong>percentile</strong> says how good a score is for that archer&apos;s
               handicap: it is the chance of scoring that much or less. Whoever has the higher
               percentile did better for their handicap and wins the pass.
+            </Text>
+            <Text size="sm" mt="xs">
+              <Anchor component={Link} to="/maths" size="sm">
+                Read how it works in full
+              </Anchor>
             </Text>
           </Accordion.Panel>
         </Accordion.Item>

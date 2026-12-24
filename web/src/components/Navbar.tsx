@@ -126,6 +126,12 @@ export function Navbar({ onNavigate }: { onNavigate: () => void }) {
             active={pathname === "/calculator"}
             onNavigate={onNavigate}
           />
+          <Item
+            label="How it works"
+            to="/maths"
+            active={pathname === "/maths"}
+            onNavigate={onNavigate}
+          />
           <Item label="About" to="/about" active={pathname === "/about"} onNavigate={onNavigate} />
         </nav>
       </AppShell.Section>

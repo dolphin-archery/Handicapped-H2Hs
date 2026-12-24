@@ -4282,3 +4282,40 @@ current engine (`h2h/models.py`, `h2h/stats.py`):
 - 10: code map rows for target selection, maximum score, tie-break, draw, outputs and updating.
 Single match and teams are not added yet; they belong in the document when they are built (UI-41,
 UI-47 add them to the maths page).
+
+## UI-31: Maths page shell and KaTeX (2026-12-24) - DONE
+
+What changed:
+- Added `katex` 0.19.1 (exact pin, owner-approved, D19); `THIRD_PARTY_NOTICES.md` regenerated (`npm ci`, then
+  `uv run python scripts/generate_third_party_notices.py`; 65 lines added).
+- `web/src/maths/Tex.tsx`: a `Tex` component (`katex.renderToString`, `throwOnError: true`, so invalid
+  LaTeX fails the tests) that also imports KaTeX's stylesheet; the fonts are emitted into `dist/assets`
+  by Vite, so nothing comes from a CDN.
+- `web/src/routes/Maths.tsx`: the page (title, a one-line intro, the "Show the full explanation" /
+  "Hide the full explanation" button with `aria-expanded`, `Collapse` holding a placeholder equation).
+  Loaded with `React.lazy` and a `Suspense` loader from `App.tsx` at `#/maths`.
+- Navbar item "How it works" after Handicap calculator; links from the chart's "How the winner is
+  decided" panel ("Read how it works in full"), the About page's first paragraph and Home's empty state.
+- `e2e/routes.ts` gained the `maths` route (so the a11y/layout and screenshot specs cover it);
+  `e2e/maths.spec.ts` new; `tests/maths-tex.test.tsx` new.
+
+Verification:
+- `uv run python -m pytest`: 1012 passed. `npm run typecheck`, `lint`, `format:check`: clean.
+  `npm test`: 115 passed (3 new: KaTeX markup, display mode, invalid LaTeX throws).
+- `npm run build`: KaTeX is in the maths route only. `dist/assets/Maths-*.js` (260 kB, 78 kB gzip)
+  contains "katex" (3 matches) and `Maths-*.css` holds the KaTeX stylesheet; `index-*.js` and
+  `index-*.css` (main) contain none.
+- Playwright, chromium, `maths.spec.ts`, `shell.spec.ts`, `chart.spec.ts`: 17 passed. The new tests: the
+  navbar opens `#/maths`; the full explanation is hidden until the button is pressed and hidden again by
+  "Hide the full explanation", with a `.katex` element visible when open; the page (with the
+  explanation open) requests nothing outside the site's origin except `cdn.jsdelivr.net`, `pypi.org` and
+  `files.pythonhosted.org` (the existing Pyodide and PyPI hosts).
+- Screenshots (1440x900 and 390x844, light and dark, closed and open, 8 files) taken; I looked at
+  desktop-dark-open and phone-light-open. Both show the heading, the intro, the button (label flips to
+  "Hide...") and the typeset equation under "The full explanation"; the navbar highlights "How it works";
+  the phone layout is a single readable column with no horizontal scroll. The page is a skeleton until
+  UI-32/33, so the remaining six were not inspected individually.
+
+Notes:
+- `npm ci` was run in `web/` as AGENTS.md says for dependency changes.
+- Files in the checkout use CRLF; edits keep each file's existing endings.
