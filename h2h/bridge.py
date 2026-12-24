@@ -14,13 +14,13 @@ their form fields, as text or numbers, so every error message is the existing on
 display (scores, percentiles, handicaps, winners) are returned as the text the Flask templates
 showed, so the UI never formats a number itself.
 
-The event document, schema version 1 (JSON, snake_case keys)::
+The event document, schema version 2 (JSON, snake_case keys)::
 
-    {"schema_version": 1, "id": str, "name": str, "created_at": ISO-8601, "updated_at": ISO-8601,
+    {"schema_version": 2, "id": str, "name": str, "created_at": ISO-8601, "updated_at": ISO-8601,
      "revision": int, "status": "setup" | "running" | "complete",
      "setup": {"stage": 0 to 3 (furthest stage completed), "n_archers": int,
                "total_arrows": int, "n_pass": int, "setup_mode": "simple" | "advanced",
-               "shoot_byes": bool, "target": {"distance_key": str, "face_cm": int},
+               "shoot_byes": bool, "target": {"round": str} | {"distance_key": str, "face_cm": int},
                "update_handicaps": bool, "n_lookback": int | None, "start_weight": int | None},
      "archers": [{"name": str, "bowstyle": str, "handicap": float,
                   "target": None | {"distance_key": str, "face_cm": int, "face_type": str}}],
@@ -31,6 +31,11 @@ The event document, schema version 1 (JSON, snake_case keys)::
 After the Stage 3 draw the event's archer indices are schedule positions: position `p` is
 `archers[assignment[p]]`, and the score keys and `closest` use positions. The schedule is not
 stored; `schedule_for` rebuilds it deterministically. Only inputs are stored, never results.
+
+Schema version 2 (Feedback 8) stores a simple-setup target as an archeryutils round codename,
+`{"round": "portsmouth"}`. Version 1 stored a distance and a face size; a version 1 document is
+read as version 2 with its target unchanged, which version 2 still accepts, so an event set up
+before Feedback 8 computes exactly as it did (AISpec.md Assumption 60).
 """
 
 from __future__ import annotations
@@ -50,6 +55,7 @@ from .models import (
     DEFAULT_CALCULATOR_ROUND,
     DEFAULT_FACE_TYPE,
     DEFAULT_N_LOOKBACK,
+    DEFAULT_SIMPLE_ROUND,
     DEFAULT_TARGET_SETUP,
     FACE_TYPES,
     INDOOR,
@@ -60,14 +66,19 @@ from .models import (
     Archer,
     Bowstyle,
     Event,
+    RoundSetup,
     TargetSetup,
     calculator_round,
     calculator_rounds,
     distance_option_groups,
+    simple_round_arrows,
+    simple_round_groups,
 )
 from .rotation import Rotation, build_schedule, build_sit_out_schedule
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+# The versions `validate_document` reads (and migrates to `SCHEMA_VERSION`).
+READABLE_SCHEMA_VERSIONS = (1, 2)
 
 # Stage 1 defaults, as the Flask app's form and `SessionState` start.
 DEFAULT_N_ARCHERS = 4
@@ -131,7 +142,7 @@ _DOCUMENT_KEYS = (
 
 
 class DocumentError(ValueError):
-    """An event document that does not follow schema version 1."""
+    """An event document that does not follow the schema."""
 
 
 def _ok(data: object) -> dict:
@@ -186,6 +197,31 @@ def schedule_for(setup: dict) -> list[Rotation]:
     if setup["n_archers"] % 2 == 1 and not setup["shoot_byes"]:
         return build_sit_out_schedule(setup["n_archers"], passes_per_archer)
     return build_schedule(setup["n_archers"], passes_per_archer)
+
+
+def shared_target(target: dict) -> TargetSetup | RoundSetup:
+    """The simple-setup target a document's `setup.target` describes.
+
+    Parameters
+    ----------
+    target : dict
+        `{"round": codename}` (schema 2) or `{"distance_key", "face_cm"}` (an event set up
+        before Feedback 8, AISpec.md Assumption 60).
+
+    Returns
+    -------
+    h2h.models.RoundSetup | h2h.models.TargetSetup
+        The round, or the legacy distance and face size.
+
+    Raises
+    ------
+    ValueError
+        If the round is not one simple setup offers, or the distance or face size is not a
+        standard option (the core's message).
+    """
+    if "round" in target:
+        return RoundSetup(target["round"])
+    return TargetSetup.parse(target["distance_key"], target["face_cm"])
 
 
 def _archer(entry: dict) -> Archer:
@@ -246,9 +282,7 @@ def rebuild_event(doc: dict) -> Event:
         raise ValueError(msg)
     setup = doc["setup"]
     entered = [_archer(entry) for entry in doc["archers"]]
-    shared_setup = None
-    if setup["setup_mode"] != ADVANCED:
-        shared_setup = TargetSetup.parse(setup["target"]["distance_key"], setup["target"]["face_cm"])
+    shared_setup = None if setup["setup_mode"] == ADVANCED else shared_target(setup["target"])
     event = Event(
         [entered[i] for i in doc["assignment"]],
         setup["n_pass"],
@@ -459,7 +493,8 @@ def _checked_setup(raw: object) -> dict:
         If any field is missing, of the wrong type, or inconsistent (for example arrows per
         pass not dividing total arrows, or handicap updating outside advanced setup).
     ValueError
-        If the shared target is not one of the standard options (the core's message).
+        If the shared target is not one of the offered rounds or standard options (the core's
+        message).
     """
     setup = _fields(raw, "setup", _SETUP_KEYS)
     stage = _whole(setup["stage"], "setup.stage", 0)
@@ -474,9 +509,15 @@ def _checked_setup(raw: object) -> dict:
     if setup["setup_mode"] not in (SIMPLE, ADVANCED):
         msg = "setup.setup_mode must be 'simple' or 'advanced'."
         raise DocumentError(msg)
-    target = _fields(setup["target"], "setup.target", ("distance_key", "face_cm"))
-    distance_key = _text(target["distance_key"], "setup.target.distance_key")
-    TargetSetup.parse(distance_key, _whole(target["face_cm"], "setup.target.face_cm", 1))
+    if isinstance(setup["target"], dict) and "round" in setup["target"]:
+        target = {"round": _text(setup["target"]["round"], "setup.target.round")}
+    else:
+        found = _fields(setup["target"], "setup.target", ("distance_key", "face_cm"))
+        target = {
+            "distance_key": _text(found["distance_key"], "setup.target.distance_key"),
+            "face_cm": _whole(found["face_cm"], "setup.target.face_cm", 1),
+        }
+    shared_target(target)
     updating = _flag(setup["update_handicaps"], "setup.update_handicaps")
     if updating and (setup["setup_mode"] != ADVANCED or stage < 2):
         msg = "setup.update_handicaps can only be true in advanced setup once Stage 2 is complete."
@@ -494,7 +535,7 @@ def _checked_setup(raw: object) -> dict:
         "n_pass": n_pass,
         "setup_mode": setup["setup_mode"],
         "shoot_byes": _flag(setup["shoot_byes"], "setup.shoot_byes"),
-        "target": {"distance_key": target["distance_key"], "face_cm": target["face_cm"]},
+        "target": target,
         "update_handicaps": updating,
         "n_lookback": setup["n_lookback"],
         "start_weight": setup["start_weight"],
@@ -644,17 +685,21 @@ def _checked_document(raw: object) -> dict:
     Raises
     ------
     DocumentError
-        If the document is not a schema-version-1 document or its parts are inconsistent.
+        If the document is not a schema version 1 or 2 document or its parts are inconsistent.
+        A version 1 document is returned as version 2 (nothing else changes).
     ValueError
         If a target is not one of the offered options (the core's message).
     """
     doc = _fields(raw, "The document", ("schema_version",))
     version = doc["schema_version"]
-    if version != SCHEMA_VERSION or type(version) is not int:
-        msg = f"schema version {version!r} is not supported (this app reads version {SCHEMA_VERSION})."
+    if version not in READABLE_SCHEMA_VERSIONS or type(version) is not int:
+        msg = f"schema version {version!r} is not supported (this app reads versions 1 and {SCHEMA_VERSION})."
         raise DocumentError(msg)
     _fields(doc, "The document", _DOCUMENT_KEYS)
     setup = _checked_setup(doc["setup"])
+    if version == 1 and "round" in setup["target"]:
+        msg = "setup.target.round needs schema version 2."
+        raise DocumentError(msg)
     stage = setup["stage"]
 
     status = doc["status"]
@@ -725,8 +770,8 @@ def validate_document(raw: object) -> dict:
     are replayed through the core (`rebuild_event`), so a score the app would refuse, a tie
     without a closest archer, or an earlier pass left unscored is rejected with the core's own
     message, and `status` must say "complete" exactly when the event is complete (decision
-    D11). Schema migrations will live here (UISpec.md section 6, rule 9); version 1 is the only
-    version so far.
+    D11). Schema migrations live here (UISpec.md section 6, rule 9): a version 1 document is
+    returned as version 2 with nothing else changed (version 2 added round targets).
 
     Parameters
     ----------
@@ -877,8 +922,10 @@ def options() -> dict:
     Returns
     -------
     dict
-        Envelope whose data has `distance_groups` (`[{"group": "Metric" | "Imperial",
-        "items": [{"value": "18m", "label": "18 m"}, ...]}]`), `face_sizes` and
+        Envelope whose data has `rounds` (simple setup's rounds, `[{"group": e.g. "AGB
+        indoor", "items": [{"value": codename, "label": round name}, ...]}]`), `round_arrows`
+        (`{codename: arrows in the round}`), `distance_groups` (`[{"group": "Metric" |
+        "Imperial", "items": [{"value": "18m", "label": "18 m"}, ...]}]`), `face_sizes` and
         `advanced_face_sizes` (cm), `face_types` (`[{"value", "label"}]`), `bowstyles`,
         `min_handicap`, `max_handicap`, `defaults` (Stage 1 and Stage 2 defaults) and
         `calculator` (`{"kinds", "rounds": {kind: [{"value", "label"}]}, "defaults": {kind:
@@ -886,6 +933,11 @@ def options() -> dict:
     """
     return _ok(
         {
+            "rounds": [
+                {"group": group, "items": [{"value": v, "label": label} for v, label in items]}
+                for group, items in simple_round_groups().items()
+            ],
+            "round_arrows": simple_round_arrows(),
             "distance_groups": [
                 {"group": group, "items": [{"value": v, "label": label} for v, label in items]}
                 for group, items in distance_option_groups().items()
@@ -902,6 +954,7 @@ def options() -> dict:
                 "n_pass": DEFAULT_N_PASS,
                 "setup_mode": SIMPLE,
                 "shoot_byes": True,
+                "round": DEFAULT_SIMPLE_ROUND,
                 "distance_key": DEFAULT_TARGET_SETUP.distance_key,
                 "face_cm": DEFAULT_TARGET_SETUP.face_cm,
                 "face_type": DEFAULT_FACE_TYPE,
@@ -957,10 +1010,7 @@ def new_document(event_id: str, now_iso: str) -> dict:
                 "n_pass": DEFAULT_N_PASS,
                 "setup_mode": SIMPLE,
                 "shoot_byes": True,
-                "target": {
-                    "distance_key": DEFAULT_TARGET_SETUP.distance_key,
-                    "face_cm": DEFAULT_TARGET_SETUP.face_cm,
-                },
+                "target": {"round": DEFAULT_SIMPLE_ROUND},
                 "update_handicaps": False,
                 "n_lookback": None,
                 "start_weight": None,
@@ -987,7 +1037,8 @@ def apply_stage1(doc: dict, form: dict) -> dict:
         The event document; its status must be "setup".
     form : dict
         `{"n_archers", "total_arrows", "n_pass"}` (text or numbers), `"setup_mode"` ("simple"
-        or "advanced"), `"distance"` (e.g. "20yd") and `"face_cm"` (simple setup), and
+        or "advanced"), `"round"` (an archeryutils codename from `options()["rounds"]`,
+        simple setup), and
         `"shoot_byes"` (bool, or "yes"/"no"; default yes).
 
     Returns
@@ -1007,8 +1058,11 @@ def apply_stage1(doc: dict, form: dict) -> dict:
         if setup_mode == ADVANCED:
             target = dict(doc["setup"]["target"])  # keep the last simple choice
         else:
-            parsed = TargetSetup.parse(form.get("distance", ""), form.get("face_cm", ""))
-            target = {"distance_key": parsed.distance_key, "face_cm": parsed.face_cm}
+            codename = str(form.get("round") or "").strip()
+            if not codename:
+                msg = "Choose a round."
+                raise ValueError(msg)
+            target = {"round": RoundSetup(codename).codename}
         shoot_byes = form.get("shoot_byes", True) not in (False, "no")
         if setup_mode not in (SIMPLE, ADVANCED):
             msg = f"Setup mode must be Simple or Advanced, got {setup_mode!r}."
@@ -1023,6 +1077,7 @@ def apply_stage1(doc: dict, form: dict) -> dict:
         return _error(VALIDATION, str(exc) or "Invalid input.")
 
     new = copy.deepcopy(doc)
+    new["schema_version"] = SCHEMA_VERSION  # a version 1 event re-set up may now hold a round
     new["setup"] = {
         "stage": 1,
         "n_archers": n_archers,
@@ -1092,19 +1147,33 @@ def stage2_info(doc: dict) -> dict:
     -------
     dict
         Envelope whose data is `{"n_archers": int, "setup_mode": "simple" | "advanced",
-        "target": {"distance_label": e.g. "20 yd", "face_cm": int, "indoor": bool},
+        "target": {"round_name": str | None, "compound_round_name": str | None,
+        "distance_label": e.g. "20 yd", "face_cm": int, "indoor": bool},
         "default_start_weight": int (passes per archer), "default_n_lookback": int}`, or a
-        `state` error before Stage 1.
+        `state` error before Stage 1. `round_name` is the simple-setup round's name and
+        `compound_round_name` the name of the compound version Compound archers shoot (None if
+        the round has none); both are None for a target set up before Feedback 8, a distance
+        and face size on which indoor Compound archers score the reduced 10.
     """
     setup = doc["setup"]
     if setup["stage"] < 1:
         return _error(STATE, STAGE1_FIRST)
-    target = TargetSetup.parse(setup["target"]["distance_key"], setup["target"]["face_cm"])
+    target = shared_target(setup["target"])
+    if isinstance(target, RoundSetup):
+        twin = target.compound_round
+        names = {"round_name": target.round.name, "compound_round_name": None if twin is None else twin.name}
+    else:
+        names = {"round_name": None, "compound_round_name": None}
     return _ok(
         {
             "n_archers": setup["n_archers"],
             "setup_mode": setup["setup_mode"],
-            "target": {"distance_label": target.distance_label, "face_cm": target.face_cm, "indoor": target.indoor},
+            "target": {
+                **names,
+                "distance_label": target.distance_label,
+                "face_cm": target.face_cm,
+                "indoor": target.indoor,
+            },
             "default_start_weight": setup["total_arrows"] // setup["n_pass"],
             "default_n_lookback": DEFAULT_N_LOOKBACK,
         }
@@ -1115,7 +1184,9 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     """Submit Stage 2: validate and store the archers, then draw their first assignment.
 
     Reads each row as the Flask route `stage2_submit` did, with the same row-numbered
-    messages; the first problem found is reported, with its row and field. Handicap updating
+    messages; the first problem found is reported, with its row and field. Once every row is
+    valid, two names that are equal ignoring case and outer spaces are refused, naming both rows
+    and reporting the later one (Feedback 8, AISpec.md Assumption 61). Handicap updating
     applies only in advanced setup. The draw is `h2h.draw.draw_assignment` with
     `random.Random(seed)`.
 
@@ -1186,6 +1257,9 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
             {"name": values["name"], "bowstyle": values["bowstyle"], "handicap": handicap, "target": target}
         )
 
+    if (refusal := _repeated_name_error(entries)) is not None:
+        return refusal
+
     updating = updating if isinstance(updating, dict) else {}
     update = advanced and updating.get("update_handicaps") in (True, "yes")
     n_lookback = start_weight = None
@@ -1205,6 +1279,36 @@ def apply_stage2(doc: dict, archers: list, updating: dict, seed: int) -> dict:
     new["assignment"] = draw_assignment(schedule_for(setup), len(entries), random.Random(seed))
     new.update(scores={}, current_pass=0)
     return _ok({"document": new})
+
+
+def _repeated_name_error(entries: list[dict]) -> dict | None:
+    """The Stage 2 error for the first name that repeats an earlier row's, if any.
+
+    Parameters
+    ----------
+    entries : list[dict]
+        The checked archers in row order, each with a stripped `name`.
+
+    Returns
+    -------
+    dict | None
+        A `validation` error naming both rows (1-based) and asking for names that tell the
+        archers apart, with the later row (0-based) and field "name"; or None if every name
+        differs once case is ignored.
+    """
+    first_row: dict[str, int] = {}
+    for i, entry in enumerate(entries):
+        key = entry["name"].casefold()
+        if key in first_row:
+            j = first_row[key]
+            return _row_error(
+                i,
+                "name",
+                f"Rows {j + 1} and {i + 1} have the same name ('{entry['name']}'). Use names that "
+                "tell the archers apart, e.g. 'Alex W' and 'Alex T'.",
+            )
+        first_row[key] = i
+    return None
 
 
 def redraw(doc: dict, seed: int) -> dict:

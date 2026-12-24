@@ -271,7 +271,7 @@ def _outputs(rec: _Recorder, doc: dict, pair: tuple[int, int] = (0, 1)) -> None:
 def _simple_form(**changes: object) -> dict:
     """The Stage 1 form for 4 archers, 60 arrows in 12-arrow passes at 20 yd on a 60 cm face, with changes."""
     form = {"n_archers": "4", "total_arrows": "60", "n_pass": "12", "setup_mode": "simple",
-            "distance": "20yd", "face_cm": "60", "shoot_byes": True}
+            "round": "portsmouth", "shoot_byes": True}
     return {**form, **changes}
 
 

@@ -69,6 +69,9 @@ function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings 
     }
   }
 
+  // Feedback 8: the column only when some pass has an archer sitting out.
+  const anySittingOut = pairings.passes.some((pass) => pass.sitting_out.length > 0);
+
   return (
     <Stack>
       <Text size="sm">
@@ -89,7 +92,7 @@ function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings 
             <Table.Tr>
               <Table.Th>Pass</Table.Th>
               <Table.Th>Matches</Table.Th>
-              <Table.Th>Sitting out</Table.Th>
+              {anySittingOut && <Table.Th>Sitting out</Table.Th>}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -105,9 +108,11 @@ function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings 
                     </div>
                   ))}
                 </Table.Td>
-                <Table.Td>
-                  {pass.sitting_out.length > 0 ? pass.sitting_out.join(", ") : "-"}
-                </Table.Td>
+                {anySittingOut && (
+                  <Table.Td>
+                    {pass.sitting_out.length > 0 ? pass.sitting_out.join(", ") : "-"}
+                  </Table.Td>
+                )}
               </Table.Tr>
             ))}
           </Table.Tbody>

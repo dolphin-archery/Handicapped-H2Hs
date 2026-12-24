@@ -13,7 +13,7 @@
    "result": {
     "ok": true,
     "data": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -28,8 +28,7 @@
       "setup_mode": "simple",
       "shoot_byes": true,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -46,7 +45,7 @@
    "command": "apply_stage1",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -61,8 +60,7 @@
       "setup_mode": "simple",
       "shoot_byes": true,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -78,8 +76,7 @@
      "total_arrows": "24",
      "n_pass": "12",
      "setup_mode": "simple",
-     "distance": "20yd",
-     "face_cm": "60",
+     "round": "portsmouth",
      "shoot_byes": "no"
     }
    },
@@ -87,7 +84,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -102,8 +99,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -123,7 +119,7 @@
    "command": "stage2_info",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -138,8 +134,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -157,6 +152,8 @@
      "n_archers": 5,
      "setup_mode": "simple",
      "target": {
+      "round_name": "Portsmouth",
+      "compound_round_name": "Portsmouth Compound",
       "distance_label": "20 yd",
       "face_cm": 60,
       "indoor": true
@@ -170,7 +167,7 @@
    "command": "apply_stage2",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -185,8 +182,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -233,7 +229,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -248,8 +244,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -304,7 +299,7 @@
    "command": "redraw",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -319,8 +314,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -374,7 +368,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -389,8 +383,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -445,7 +438,7 @@
    "command": "pairings",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -460,8 +453,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -569,7 +561,7 @@
    "command": "start_event",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -584,8 +576,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -638,7 +629,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -653,8 +644,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -709,7 +699,7 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -724,8 +714,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -822,7 +811,7 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -837,8 +826,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -925,7 +913,7 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -940,8 +928,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -1000,7 +987,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1015,8 +1002,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -1127,7 +1113,7 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1142,8 +1128,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -1212,7 +1197,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1227,8 +1212,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -1346,7 +1330,7 @@
    "command": "advance",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1361,8 +1345,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -1432,7 +1415,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1447,8 +1430,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -1520,7 +1502,7 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1535,8 +1517,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -1650,7 +1631,7 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1665,8 +1646,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -1770,7 +1750,7 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1785,8 +1765,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -1862,7 +1841,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1877,8 +1856,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -2005,7 +1983,7 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2020,8 +1998,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -2106,7 +2083,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2121,8 +2098,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -2256,7 +2232,7 @@
    "command": "advance",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2271,8 +2247,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -2358,7 +2333,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2373,8 +2348,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -2462,7 +2436,7 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2477,8 +2451,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -2598,7 +2571,7 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2613,8 +2586,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -2734,7 +2706,7 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2749,8 +2721,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -2842,7 +2813,7 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2857,8 +2828,7 @@
        "setup_mode": "simple",
        "shoot_byes": false,
        "target": {
-        "distance_key": "20yd",
-        "face_cm": 60
+        "round": "portsmouth"
        },
        "update_handicaps": false,
        "n_lookback": null,
@@ -3001,7 +2971,7 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3016,8 +2986,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -3146,7 +3115,7 @@
    "command": "results",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3161,8 +3130,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -3477,7 +3445,7 @@
    "command": "archer_results",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3492,8 +3460,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -3754,7 +3721,7 @@
    "command": "pair_chart",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3769,8 +3736,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -4117,7 +4083,8 @@
      "x_min": 94,
      "x_max": 120,
      "y_max": 0.2582930941713661,
-     "current_pass": 2
+     "current_pass": 2,
+     "shared_passes": []
     }
    }
   },
@@ -4125,7 +4092,7 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4140,8 +4107,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -4240,7 +4206,7 @@
      "filename": "leaderboard_20261004-153012.csv",
      "mime_type": "text/csv",
      "encoding": "utf-8",
-     "content": "Rank,Archer,Points,Passes decided,Starting handicap,To-date handicap,Exported\r\n1,Eve,2,2,80,78.1,2026-10-04 15:30:12\r\n2,Ann,1,2,35,55.0,2026-10-04 15:30:12\r\n2,Ben,1,2,20,30.5,2026-10-04 15:30:12\r\n2,Cat,1,2,50,68.8,2026-10-04 15:30:12\r\n5,Dan,0,2,35,57.0,2026-10-04 15:30:12\r\n"
+     "content": "Rank,Archer,Points,Passes decided,Starting handicap,End handicap,Exported\r\n1,Eve,2,2,80,78.1,2026-10-04 15:30:12\r\n2,Ann,1,2,35,55.0,2026-10-04 15:30:12\r\n2,Ben,1,2,20,30.5,2026-10-04 15:30:12\r\n2,Cat,1,2,50,68.8,2026-10-04 15:30:12\r\n5,Dan,0,2,35,57.0,2026-10-04 15:30:12\r\n"
     }
    }
   },
@@ -4248,7 +4214,7 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4263,8 +4229,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -4363,7 +4328,7 @@
      "filename": "archer-results_20261004-153012.csv",
      "mime_type": "text/csv",
      "encoding": "utf-8",
-     "content": "Archer,Starting handicap,To-date handicap,Pass,Opponent,Score,Percentile (%),Handicap of score,Exported\r\nAnn,35,55.0,2,Eve,95,0.0,59.3,2026-10-04 15:30:12\r\nAnn,35,55.0,3,Cat,104,0.0,50.0,2026-10-04 15:30:12\r\nBen,20,30.5,1,Eve,110,2.3,33.9,2026-10-04 15:30:12\r\nBen,20,30.5,2,Dan,112,21.3,26.9,2026-10-04 15:30:12\r\nDan,35,57.0,1,Cat,100,0.0,54.5,2026-10-04 15:30:12\r\nDan,35,57.0,2,Ben,95,0.0,59.3,2026-10-04 15:30:12\r\nCat,50,68.8,1,Dan,85,0.0,67.1,2026-10-04 15:30:12\r\nCat,50,68.8,3,Ann,80,0.0,70.3,2026-10-04 15:30:12\r\nEve,80,78.1,1,Ben,60,42.6,81.1,2026-10-04 15:30:12\r\nEve,80,78.1,2,Ann,72,86.4,74.9,2026-10-04 15:30:12\r\n"
+     "content": "Archer,Starting handicap,End handicap,Pass,Opponent,Score,Percentile (%),Handicap of score,Exported\r\nAnn,35,55.0,2,Eve,95,0.0,59.3,2026-10-04 15:30:12\r\nAnn,35,55.0,3,Cat,104,0.0,50.0,2026-10-04 15:30:12\r\nBen,20,30.5,1,Eve,110,2.3,33.9,2026-10-04 15:30:12\r\nBen,20,30.5,2,Dan,112,21.3,26.9,2026-10-04 15:30:12\r\nDan,35,57.0,1,Cat,100,0.0,54.5,2026-10-04 15:30:12\r\nDan,35,57.0,2,Ben,95,0.0,59.3,2026-10-04 15:30:12\r\nCat,50,68.8,1,Dan,85,0.0,67.1,2026-10-04 15:30:12\r\nCat,50,68.8,3,Ann,80,0.0,70.3,2026-10-04 15:30:12\r\nEve,80,78.1,1,Ben,60,42.6,81.1,2026-10-04 15:30:12\r\nEve,80,78.1,2,Ann,72,86.4,74.9,2026-10-04 15:30:12\r\n"
     }
    }
   },
@@ -4371,7 +4336,7 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 1,
+     "schema_version": 2,
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4386,8 +4351,7 @@
       "setup_mode": "simple",
       "shoot_byes": false,
       "target": {
-       "distance_key": "20yd",
-       "face_cm": 60
+       "round": "portsmouth"
       },
       "update_handicaps": false,
       "n_lookback": null,
@@ -4500,7 +4464,7 @@
        "Passes decided",
        "Starting",
        "handicap",
-       "To-date handicap",
+       "End handicap",
        "1",
        "Eve",
        "2",
@@ -4531,7 +4495,7 @@
        "2",
        "35",
        "57.0",
-       "Ann - total score 199 - starting handicap 35 - to-date handicap 55.0",
+       "Ann - total score 199 - starting handicap 35 - end handicap 55.0",
        "Pass",
        "Opponent",
        "Score",
@@ -4551,7 +4515,7 @@
        "99.5",
        "0.0%",
        "54.7",
-       "Ben - total score 222 - starting handicap 20 - to-date handicap 30.5",
+       "Ben - total score 222 - starting handicap 20 - end handicap 30.5",
        "Pass",
        "Opponent",
        "Score",
@@ -4571,7 +4535,7 @@
        "111.0",
        "11.8%",
        "30.4",
-       "Dan - total score 195 - starting handicap 35 - to-date handicap 57.0",
+       "Dan - total score 195 - starting handicap 35 - end handicap 57.0",
        "Pass",
        "Opponent",
        "Score",
@@ -4591,7 +4555,7 @@
        "97.5",
        "0.0%",
        "56.9",
-       "Cat - total score 165 - starting handicap 50 - to-date handicap 68.8",
+       "Cat - total score 165 - starting handicap 50 - end handicap 68.8",
        "Pass",
        "Opponent",
        "Score",
@@ -4611,7 +4575,7 @@
        "82.5",
        "0.0%",
        "68.7",
-       "Eve - total score 132 - starting handicap 80 - to-date handicap 78.1",
+       "Eve - total score 132 - starting handicap 80 - end handicap 78.1",
        "Pass",
        "Opponent",
        "Score",

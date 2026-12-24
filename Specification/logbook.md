@@ -3921,3 +3921,268 @@ Spec discrepancies:
     reinstalled.
   - `Specification/deploymentConstrains.md` section 2 still lists pandas and scipy among the packages tested
     in Pyodide on 2026-10-03. That is a record of a test, so it is left unchanged.
+
+## Feedback 8: spec and tasks (2026-12-24) - DONE
+
+- The owner asked to continue with Feedback 8. Three choices about "simple mode select round" were asked
+  first, and the owner took the recommended option each time:
+  - only rounds shot at one distance on one face (Assumption 56);
+  - choosing a round prefills Total arrows, which stays editable (Assumption 59);
+  - compound versions of rounds are hidden and given to Compound archers automatically (Assumption 57).
+- `AISpec.md`: intro, 5.1 (simple setup by round), 5.2 (distinguishable names), 5.2a (round targets,
+  compound twins, legacy targets), 5.4a (end handicap), 5.6 (shared passes in the results pair chart), and
+  Assumptions 56 to 63. Assumptions 22, 23 and 31 carry notes on what supersedes them.
+- `UISpec.md`: header toggle, 7.2 and 7.3 for every Feedback 8 item, schema version 2 in 5.2, and a Phase 8
+  plan (UI-23 to UI-30). The "no name uniqueness rules" line in section 12 now points to AISpec 5.2.
+- `prd.json`: tasks 73 to 76 (engine). `UI-prd.json`: UI-23 to UI-30 (UI, with UI-30 a review stop).
+
+## 73 and UI-27: simple setup by round (2026-12-24) - DONE
+
+Done together in one commit: the engine change breaks the old Stage 1 form, so splitting them would leave a
+commit whose Stage 1 cannot submit.
+
+- `h2h/models.py`:
+  - `simple_round_groups()` and `simple_round_arrows()`: the rounds simple setup offers, built from every
+    `archeryutils` round set at import time. A round is offered if all its passes share one distance,
+    diameter, scoring system and indoor flag; its compound twin (codename with `_compound` inserted and the
+    same distance and diameter) is hidden. 86 rounds in 10 groups with the pinned archeryutils.
+  - `RoundSetup(codename)`: refuses a round that is not offered, and gives the round, its compound twin,
+    target, indoor flag, face size and distance label. `resolve_target` gives Compound archers the twin's
+    target and everyone else the round's own, both exactly as archeryutils defines them.
+- `h2h/bridge.py`:
+  - Schema version 2: a simple target is `{"round": codename}`. A version 1 document is accepted and
+    returned as version 2 with nothing else changed; its legacy `{"distance_key", "face_cm"}` target
+    stays valid and computes as before (`shared_target`). A version 1 document holding a round is refused.
+  - `options()` adds `rounds`, `round_arrows` and `defaults.round`. `new_document` defaults to Portsmouth.
+  - `apply_stage1` reads `round` ("Choose a round." when empty). It also sets the schema version to 2,
+    because stored events are not validated on load, so a version 1 event re-set up could otherwise hold
+    a round under version 1.
+  - `stage2_info` adds `round_name` and `compound_round_name` (both null for a legacy target).
+- Web:
+  - `types.ts` follows the payloads.
+  - Stage 1: a grouped, searchable Round select replaces Distance and Face size. Choosing a round sets
+    Total arrows from `round_arrows`, and the arrows-per-pass control snaps as for any change of the total.
+    A started legacy event shows "Target: 20 yd on a 60 cm face (set up before rounds could be chosen)."
+    An unstarted one starts with an empty select and a note naming the old target. A draft saved before
+    this change, which has no round, is filled in from the document.
+  - Stage 2's description names the round and, where there is one, the compound version.
+- Tests:
+  - `test_target_resolution.py` (new section):
+    - the round list includes and excludes the rounds the task names;
+    - every offered round is single-target;
+    - every offered round resolves to its own or its twin's archeryutils target, for every bowstyle;
+    - WA 40m Compound is listed, not a twin;
+    - Portsmouth by round gives the same distribution as the legacy 20 yd / 60 cm setup.
+  - `test_bridge.py`:
+    - fixtures moved to schema 2;
+    - new tests: schema 1 migration (same replayed event); Portsmouth round vs legacy results identical;
+      `apply_stage1` on a version 1 document; invalid, hidden and blank rounds.
+  - `test_bridge_ported.py`: the simple-target tests now use rounds. The compound test covers Portsmouth,
+    WA 18, Bray II, Stafford (indoor at 30 m), WA 18m Triple, Worcester (no twin), Metric 80-50 and WA 70m.
+  - Bridge fixtures regenerated. Apart from the schema version, the stored target, the Stage 1 form and
+    the new `options`/`stage2_info` keys, no value changed.
+  - `e2e/stage1.spec.ts`: covers the round select and its grouping, the Total arrows prefill (Bray I gives
+    30, and the total stays editable), the round in the draft, the stored target and Stage 2's text, and
+    the read-only legacy target.
+- Verification:
+  - `uv run pytest`: 1006 passed. The Pyodide gate passed.
+  - `web/`: typecheck, lint and Vitest (110 passed) clean.
+  - Playwright chromium, `stage1.spec.ts` and `stage2.spec.ts`: 18 passed.
+  - Screenshots are taken together with the other Feedback 8 views in UI-30.
+- Spec discrepancies: none. The AISpec group list was corrected after implementation to include the
+  Miscellaneous and Archery Australia sets, which the "single-target only" rule also admits. Flagged to the
+  owner in Assumption 56 in case the list should be trimmed.
+
+## 74: Stage 2 rejects names that cannot be told apart (2026-12-24) - DONE
+
+- `apply_stage2`: after every row's own checks pass, `_repeated_name_error` compares the stripped names
+  with `casefold()`. The first repeat found is refused as "Rows 1 and 3 have the same name ('ann'). Use
+  names that tell the archers apart, e.g. 'Alex W' and 'Alex T'.", reported with the later row and field
+  `name`, so the Stage 2 page's existing row highlight applies. Names are stored as typed (trimmed).
+- `validate_document` does not check names: a stored or imported event with repeated names still loads.
+- Tests:
+  - `test_bridge.py`, 3 new tests: a repeat in rows 1 and 3 ("Ann" and "ann ") is refused, naming both
+    rows, with row 2 (0-based), field `name` and the document unchanged; "Alex W" and "Alex T" are
+    accepted; a later missing handicap is reported before the repeat.
+  - `e2e/stage2.spec.ts`: the message, the highlighted 4th row, its `aria-invalid` name, and the typed
+    values kept.
+- Verification: `uv run pytest` 1009 passed; lint clean; the new Playwright test passed on chromium.
+
+## 75: End handicap in the exports once the event is complete (2026-12-24) - DONE
+
+- `h2h/exports.py`: `_handicap_name(event)` is "End handicap" when `event.is_complete`, else "To-date
+  handicap". `_named` renames that column in the leaderboard CSV, archer-results CSV and PDF leaderboard
+  headers, and the PDF archer headings say "end handicap" instead of "to-date handicap". The values are
+  unchanged.
+- Tests:
+  - `test_exports.py`: a new test checks that a running event (2 of 3 passes) still says to-date in both
+    CSVs and the PDF, and that a complete one says end, with no "to-date" anywhere and unchanged values.
+    The existing tests that export a complete event now expect "End handicap" (an `ended()` helper).
+  - `test_bridge_ported.py`: the two export tests on complete events now expect "End handicap".
+- Bridge fixtures regenerated: only the CSV header rows and the PDF bytes of the complete-event exports
+  changed.
+- Verification: `uv run pytest` 1010 passed; Vitest 110 passed.
+
+## 76: the pair chart lists the passes the pair shared (2026-12-24) - DONE
+
+- `h2h/chart_data.py`: `_shared_passes(event, a, b)` gives the rotation indices (ascending) where `a` and `b`
+  shot a match against each other and both scores are recorded. `build_pair_chart_data` adds it as
+  `shared_passes`; nothing else in the payload changes. `types.ts` gains the field.
+- Tests (`test_pair_chart_data.py`, 2 new):
+  - a pair that meets twice over two round-robin cycles lists only the first meeting until the second is
+    scored, then both, in either argument order;
+  - nothing scored gives none, a bye match is not shared, and a pair that never met has none.
+- Bridge fixtures regenerated: only `shared_passes` was added to each `pair_chart` result.
+- Verification: `uv run pytest` 1012 passed; typecheck clean; Vitest 110 passed.
+
+## UI-23: winner highlight (2026-12-24) - DONE
+
+- `PassTable.tsx`, used by the match page's This pass table and the Results Passes tab: the Winner cell is
+  coloured `var(--mantine-color-green-text)` for "Yes" and `var(--mantine-color-red-text)` for "No",
+  in semibold. These are Mantine's text colours, which switch between light and dark mode. A bye's "-"
+  is plain. The text is unchanged, so colour is not the only signal (UISpec 7.5). The cell carries
+  `data-winner` for tests.
+- Tests:
+  - new `tests/passTable.test.tsx` (Vitest): Yes is green, No is red, the dash is uncoloured;
+  - `e2e/match.spec.ts`: after a save, the Yes cell's computed colour is green-dominant and the No
+    cell's red-dominant.
+- Verification: Vitest passed; lint clean; Playwright chromium `match.spec.ts` 14 passed. Screenshots
+  are in UI-30.
+
+## UI-24: Stage 3 Sitting out column only when needed (2026-12-24) - DONE
+
+- `Stage3.tsx`: the Sitting out header and cells are rendered only when some pass has an archer sitting
+  out (odd archers with byes sat out). Even events and odd events with byes shot show Pass and Matches.
+- `e2e/stage3.spec.ts`:
+  - the byes-shot case now expects no Sitting out column and 2 cells per row; the byes-sat-out case
+    expects the column (it used to expect a "-" cell when byes were shot);
+  - new test: a 4-archer event's headers are exactly Pass and Matches.
+- Verification: lint and typecheck clean; Playwright chromium `stage3.spec.ts` 6 passed. Screenshots in UI-30.
+
+## UI-23 follow-up: winner colours that pass the contrast check (2026-12-24) - DONE
+
+- The first UI-23 version used Mantine's `--mantine-color-green-text`, which is only 3.44:1 on white;
+  axe (4.5:1 needed) failed on the match-saved and results-passes pages. `PassTable.tsx` now sets the
+  classes `winner-yes` and `winner-no` (`styles.css`): semibold, #237032 and #c92a2a in light mode,
+  #69db7c and #ff8787 in dark mode (`[data-mantine-color-scheme="dark"]`), all above 4.5:1 on their
+  backgrounds.
+- `tests/passTable.test.tsx` now checks the classes; the bye cell has neither.
+- Verification: `a11y.spec.ts` passes on every route (chromium); `match.spec.ts` colour test passes.
+
+## UI-25: Graph view is a chip (2026-12-24) - DONE
+
+- `Header.tsx`: the Graph view `Switch` is now an outlined Mantine `Chip` ("Graph view", size sm), so it
+  reads as its own control rather than part of the header text. It still writes `graph_view` to the
+  settings.
+- Tests:
+  - Mantine's `Chip` renders a visually hidden checkbox, so Playwright's `check()` cannot act on it.
+    `e2e/seed.ts` gains `setGraphView(page, on)`, which clicks the visible label and asserts the
+    checkbox state; `chart`, `match`, `results` specs and `routes.ts` use it.
+  - New `chart.spec.ts` test: the chip is visible, its setting survives a reload, and the chart
+    follows it.
+- Verification: chromium `chart`, `match`, `results` and `a11y` specs passed (53 tests); lint,
+  typecheck clean.
+- Note: the chip's `data-testid` lands on the hidden input, so tests find the chip by its label.
+
+## UI-26: bowstyle by typing (2026-12-24) - DONE
+
+- `Stage2.tsx`: the bowstyle `Select` is `searchable` with a `startsWith` filter (option labels
+  starting with the typed text, ignoring case) and `selectFirstOptionOnChange`, so "R" leaves only
+  Recurve and Enter chooses it. The placeholder is "Choose or type...".
+- `autoSelectOnBlur` was tried and removed. With it, a blur within Mantine's 0 ms timer tick
+  re-clicked a stale highlighted option: it cleared a just-chosen bowstyle (allowDeselect) or replaced
+  it with Recurve. This showed up as intermittent failures of the existing "rejected submit" test.
+  The spec asks only for Enter, so typing a letter then Tab leaves the field unchanged.
+- Tests (`e2e/stage2.spec.ts`):
+  - typing R, c, B, L then Enter chooses each bowstyle in the table, and "b" then Enter in the phone
+    card layout; the draft stores them;
+  - new: tabbing into and out of a chosen bowstyle keeps it.
+  - The typing test pauses 50 ms after opening the field and after the highlight appears. Mantine
+    settles its keyboard index on 0 ms timers, and Playwright's keys arrive within that tick; a probe
+    with 50 ms gaps (as a person types) always worked.
+- Verification: `stage2.spec.ts` 11 tests passed twice in a row (`--repeat-each=2`); the bowstyle tests
+  passed 3 times each.
+
+## UI-28: End handicap on Results (2026-12-24) - DONE
+
+- `Results.tsx`: the leaderboard column is "End handicap" when `event_complete`, else "To-date
+  handicap"; the Archers tab headings say "end handicap" or "to-date handicap" likewise. Values are
+  unchanged.
+- `e2e/results.spec.ts`: the complete fixtures expect "End"; the `start_event` document expects
+  "To-date".
+- Verification: chromium `results.spec.ts` passed. Committed with UI-29, as both change
+  `results.spec.ts`.
+
+## UI-29: pairwise chart shows shared passes (2026-12-24) - DONE
+
+- `chartSetup.ts`: `pairDatasets` takes an optional `shared` flag. Without "Show previous passes'
+  scores too", it marks the passes in `pair_chart.shared_passes` instead of the current pass.
+  `MatchChart` and `PairChartPanel` pass it through (default off); Results' Pairwise "View chart"
+  sets it. The match page is unchanged.
+- Tests:
+  - Vitest (`tests/chart.test.ts`): for every fixture `pair_chart`, the shared default draws exactly
+    two markers per shared pass, with the right labels and scores; at least one fixture has more than
+    one shared pass.
+  - Playwright (`results.spec.ts`): in `handicap_updating`, Ann and Cat met in passes 1 and 4; their
+    Results chart shows P1, P1, P4, P4 with the checkbox unticked. The match page's default (current
+    pass only) is still covered by `chart.spec.ts`.
+- Verification: Vitest 112 passed; chromium `results` and `chart` specs passed; typecheck, lint and
+  Prettier clean.
+
+## UI-30: Feedback 8 review (2026-12-24) - AWAITING OWNER REVIEW
+
+- Checks:
+  - `uv run pytest` 1012 passed; Vitest 112 passed; typecheck, lint, Prettier clean; build (via
+    Playwright) succeeded.
+  - Pyodide gate: first failed with 8 mismatches, all intended changes from tasks 75 and 76 (the "End
+    handicap" CSV headers, the PDF hashes, the new `shared_passes` key); all 492 floats bit-identical.
+    `golden.json` regenerated with `uv run web/scripts/pyodide-gate/scenario.py`; the gate now passes.
+  - Full Playwright suite (chromium, webkit, mobile): the first run had 3 failures, fixed in the tests
+    (see below). The second run: 348 passed, 1 failed. The failure was the mobile Graph view reload test,
+    where the app reported "The engine took too long to start" after the reload, under the load of the
+    full parallel run. Alone, `chart.spec.ts` on mobile passed 12 of 12 (`--repeat-each=3`). CI runs
+    each browser in its own job.
+- Test fixes (no behaviour change):
+  - `stage1.spec.ts` "typed values survive a reload": the round assertion after the reload now allows
+    240 s, like the others, as the round list comes from the restarted engine.
+  - `stage1.spec.ts` `chooseRound`: on webkit and mobile, the round dropdown flips above the field just
+    after filtering; clicking before it settles made Playwright scroll the page, and Mantine then hid
+    the detached dropdown. The helper now waits until the option is in the viewport. `stage1.spec.ts` on
+    webkit and mobile: 60 of 60 passed (`--repeat-each=3`).
+  - `chart.spec.ts` chip reload test: settings are written to IndexedDB without waiting, so the test
+    polls the stored `graph_view` before reloading.
+  - `routes.ts`: the Results chart route no longer ticks "Show previous passes' scores too", so the review
+    screenshot shows the shared-pass default.
+- Screenshots (1440x900 and 390x844, light and dark, plus 1280 and 768 from the screenshot spec):
+  - Stage 1: a grouped Round select showing Portsmouth with the explanatory text; Total arrows 36.
+  - Stage 2: the duplicate-name alert ("Rows 1 and 4 have the same name ('ann')...") with row 4
+    outlined in red. On the phone, typing "b" in a bowstyle card leaves only Barebow, highlighted.
+  - Stage 3: the five-archer draw (byes sat out) shows Sitting out; the four-archer event shows only
+    Pass and Matches.
+  - Match page: the Graph view chip sits beside the colour-scheme button, outlined when off and
+    checked (tick, blue outline) when on. Winner Yes in green, No in red, readable in both schemes.
+  - Results: the complete event's leaderboard says "End handicap"; Ann and Ben met only in pass 3, so
+    their chart shows P3 for each with the checkbox unticked; the Passes tab colours the winners.
+- Notes for the owner:
+  - On the phone the header is tighter: the event name truncates ("Finish...") beside the chip, as it did
+    with the old switch.
+  - UI-30 stays `completed: false` until the owner has reviewed it.
+
+## UI-26 amendment: leaving the bowstyle field chooses the best match (2026-12-24) - DONE
+
+- Owner request after reviewing Feedback 8: Tab (or any way of leaving the field) should choose the
+  bowstyle, not only Enter.
+- `Stage2.tsx`: the bowstyle `Select` has an `onBlur` handler. It reads the text still in the box and
+  `bestBowstyle(typed, bowstyles)` picks the first bowstyle starting with it, else the first containing
+  it, ignoring case. Blank text, or text matching nothing, keeps the current value; locked setups are
+  not changed. Enter still chooses the highlighted match as before.
+- Why not Mantine's `autoSelectOnBlur`: it clicks Mantine's highlighted option index, which its 0 ms
+  timers can leave stale, so it cleared or changed just-chosen bowstyles (UI-26 entry). The new handler
+  uses only the typed text, so it has no timing dependence: the Tab test types and tabs with no pause.
+- Spec: UISpec 7.2, 7.3 and the UI-26 plan line, and the UI-26 task in `UI-prd.json`, describe the blur
+  behaviour (marked as the owner's amendment).
+- Tests (`e2e/stage2.spec.ts`), new: "L" then Tab gives Longbow (focus moves on to Handicap); "comp"
+  then a click elsewhere gives Compound; "bow" then Tab gives Barebow (substring); "xyz" then Tab keeps
+  Compound; the draft stores them; "r" then Tab in a phone card gives Recurve.
+- Verification: `stage2.spec.ts` on chromium, webkit and mobile, twice each: 72 passed. Vitest,
+  typecheck, lint and Prettier clean.

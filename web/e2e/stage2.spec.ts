@@ -86,6 +86,21 @@ test("a rejected submit keeps every typed value and highlights the row the bridg
   await expect(input("Handicap", 3)).toHaveAttribute("aria-invalid", "true");
 });
 
+test("two archers with the same name are refused, the later row highlighted (Feedback 8)", async () => {
+  await openStage2(SIMPLE);
+  await typeArchers([ARCHERS[0], ARCHERS[1], ARCHERS[2], { ...ARCHERS[3], name: "ann" }]);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("stage2-error")).toContainText(
+    "Rows 1 and 4 have the same name ('ann'). Use names that tell the archers apart, e.g. 'Alex W' and 'Alex T'.",
+  );
+  await expect(page).toHaveURL(/setup\/2$/);
+  const rows = page.getByTestId("archer-table").locator("tbody tr");
+  await expect(rows.nth(3)).toHaveAttribute("data-invalid", "true");
+  await expect(input("Name", 4)).toHaveAttribute("aria-invalid", "true");
+  await expect(input("Name", 4)).toHaveValue("ann");
+  await expect(input("Handicap", 4)).toHaveValue(ARCHERS[3].handicap);
+});
+
 test("Enter in a name moves to the next row's name", async () => {
   await openStage2(SIMPLE);
   await input("Name", 1).fill("Ann");
@@ -146,6 +161,103 @@ test("archers are cards at 390 px wide and a table at 1440 px", async () => {
   await expect(page.getByTestId("archer-cards").getByText("Archer 4")).toBeVisible();
   await expect(page.getByTestId("archer-cards").getByLabel("Name")).toHaveCount(4);
   await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+test("a bowstyle can be chosen by typing its first letter and Enter (Feedback 8)", async () => {
+  const typed = [
+    ["R", "Recurve"],
+    ["c", "Compound"],
+    ["B", "Barebow"],
+    ["L", "Longbow"],
+  ] as const;
+  await openStage2(SIMPLE);
+  for (const [i, [letter, bowstyle]] of typed.entries()) {
+    const field = page.getByRole("combobox", { name: `Bowstyle, archer ${i + 1}` });
+    await field.click();
+    await page.waitForTimeout(50); // see below: a person types after the dropdown has opened
+    await field.pressSequentially(letter);
+    await expect(page.getByRole("option")).toHaveText([bowstyle]);
+    // Mantine settles its keyboard index on 0 ms timers after the dropdown opens and after each
+    // keystroke; a key sent within that tick is lost. A person is never that fast (50 ms gaps always
+    // worked), so wait out the ticks rather than test Playwright's speed.
+    await expect(page.locator("[data-combobox-selected]")).toHaveText(bowstyle);
+    await page.waitForTimeout(50);
+    await field.press("Enter");
+    await expect(field).toHaveValue(bowstyle);
+  }
+  await expect
+    .poll(async () => (await readStored(page, "draft:ev-simple")) as unknown, { timeout: 5000 })
+    .toMatchObject({ stage2: { rows: typed.map(([, bowstyle]) => ({ bowstyle })) } });
+
+  // The phone layout (one card per archer, the field labelled "Bowstyle") works the same way.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = page.getByTestId("archer-cards").locator(".mantine-Card-root").first();
+  const field = card.getByRole("combobox", { name: "Bowstyle" });
+  await field.click();
+  await field.fill("");
+  await page.waitForTimeout(50);
+  await field.pressSequentially("b");
+  await expect(page.locator("[data-combobox-selected]")).toHaveText("Barebow");
+  await page.waitForTimeout(50);
+  await field.press("Enter");
+  await expect(field).toHaveValue("Barebow");
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+test("leaving a bowstyle field chooses the best match for what was typed (Feedback 8)", async () => {
+  await openStage2(SIMPLE);
+  const bowstyle = (row: number) => page.getByRole("combobox", { name: `Bowstyle, archer ${row}` });
+  // Tab straight after typing, with no pause: the choice does not depend on the dropdown.
+  await bowstyle(1).click();
+  await bowstyle(1).pressSequentially("L");
+  await page.keyboard.press("Tab");
+  await expect(bowstyle(1)).toHaveValue("Longbow");
+  await expect(input("Handicap", 1)).toBeFocused();
+  // Clicking elsewhere also chooses; a name's start is preferred, then any part of it.
+  await bowstyle(2).click();
+  await bowstyle(2).pressSequentially("comp");
+  await input("Name", 1).click();
+  await expect(bowstyle(2)).toHaveValue("Compound");
+  await bowstyle(3).click();
+  await bowstyle(3).pressSequentially("bow");
+  await page.keyboard.press("Tab");
+  await expect(bowstyle(3)).toHaveValue("Barebow");
+  // Text that matches nothing keeps the bowstyle already chosen.
+  await bowstyle(2).click();
+  await bowstyle(2).fill("xyz");
+  await page.keyboard.press("Tab");
+  await expect(bowstyle(2)).toHaveValue("Compound");
+  await expect
+    .poll(async () => (await readStored(page, "draft:ev-simple")) as unknown, { timeout: 5000 })
+    .toMatchObject({
+      stage2: {
+        rows: [{ bowstyle: "Longbow" }, { bowstyle: "Compound" }, { bowstyle: "Barebow" }, {}],
+      },
+    });
+
+  // The phone layout works the same way.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = page.getByTestId("archer-cards").locator(".mantine-Card-root").nth(3);
+  const field = card.getByRole("combobox", { name: "Bowstyle" });
+  await field.click();
+  await field.pressSequentially("r");
+  await page.keyboard.press("Tab");
+  await expect(field).toHaveValue("Recurve");
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+test("tabbing through a chosen bowstyle keeps it (Feedback 8)", async () => {
+  await openStage2(SIMPLE);
+  const field = page.getByRole("combobox", { name: "Bowstyle, archer 1" });
+  await field.click();
+  await page.getByRole("option", { name: "Compound", exact: true }).click();
+  await expect(field).toHaveValue("Compound");
+  await input("Name", 1).click();
+  await page.keyboard.press("Tab");
+  await expect(field).toBeFocused();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(field).toHaveValue("Compound");
 });
 
 test("typed values survive a reload (draft restored)", async () => {

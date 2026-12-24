@@ -19,7 +19,7 @@ import { setupLocked, setupPath } from "../app/guards";
 import { useServices } from "../app/services";
 import { useFormDraft, type FormDraft } from "../app/useFormDraft";
 import { EngineError } from "../engine/client";
-import type { EventDocument, Options, SetupMode, Stage1Form } from "../engine/types";
+import type { EventDocument, Options, SetupMode, SharedTarget, Stage1Form } from "../engine/types";
 import { useBridgeQuery, type Query } from "../engine/useBridgeQuery";
 import { useEngineStatus } from "../engine/useEngineStatus";
 import { byesApply, snapToDivisor } from "./divisors";
@@ -34,8 +34,20 @@ export interface Stage1Values {
   preferred_n_pass: number;
   setup_mode: SetupMode;
   shoot_byes: boolean;
-  distance: string;
-  face_cm: string;
+  /** The simple-setup round's codename; "" until one is chosen (a target saved before Feedback 8). */
+  round: string;
+}
+
+/**
+ * The distance and face size of a simple target saved before Feedback 8, for display.
+ *
+ * @param target - The document's shared target.
+ * @returns E.g. "20 yd on a 60 cm face", or null for a round target.
+ */
+function legacyTargetText(target: SharedTarget): string | null {
+  if ("round" in target) return null;
+  const distance = target.distance_key.replace(/^(\d+)(m|yd)$/, "$1 $2");
+  return `${distance} on a ${target.face_cm} cm face`;
 }
 
 /**
@@ -52,8 +64,7 @@ function fromDocument(doc: EventDocument): Stage1Values {
     preferred_n_pass: setup.n_pass,
     setup_mode: setup.setup_mode,
     shoot_byes: setup.shoot_byes,
-    distance: setup.target.distance_key,
-    face_cm: String(setup.target.face_cm),
+    round: "round" in setup.target ? setup.target.round : "",
   };
 }
 
@@ -71,9 +82,7 @@ function toForm(values: Stage1Values): Stage1Form {
     n_pass: options[index],
     setup_mode: values.setup_mode,
     shoot_byes: values.shoot_byes,
-    ...(values.setup_mode === "simple"
-      ? { distance: values.distance, face_cm: values.face_cm }
-      : {}),
+    ...(values.setup_mode === "simple" ? { round: values.round } : {}),
   };
 }
 
@@ -89,7 +98,7 @@ function unchanged(doc: EventDocument, form: Stage1Form): boolean {
   const { setup } = doc;
   const sameTarget =
     form.setup_mode === "advanced" ||
-    (form.distance === setup.target.distance_key && Number(form.face_cm) === setup.target.face_cm);
+    ("round" in setup.target && form.round === setup.target.round);
   return (
     setup.stage >= 1 &&
     String(form.n_archers) === String(setup.n_archers) &&
@@ -118,7 +127,10 @@ export function Stage1({ doc }: { doc: EventDocument }) {
         <Stage1Fields
           doc={doc}
           draft={draft}
-          initial={setupLocked(doc) ? fromDocument(doc) : (draft.draft ?? fromDocument(doc))}
+          initial={
+            // A draft saved before Feedback 8 has no round: the document's fills it in.
+            setupLocked(doc) ? fromDocument(doc) : { ...fromDocument(doc), ...draft.draft }
+          }
           options={options}
         />
       ) : (
@@ -161,6 +173,7 @@ function Stage1Fields({
     values.preferred_n_pass,
   );
   const lists = options.state === "ok" ? options.data : null;
+  const legacyTarget = legacyTargetText(doc.setup.target);
 
   function change(next: Partial<Stage1Values>) {
     const merged = { ...values, ...next };
@@ -326,37 +339,43 @@ function Stage1Fields({
         {values.setup_mode === "simple" ? (
           <>
             <Text size="xs" c="dimmed">
-              Simple setup: every archer shoots the same distance at the same target face size (the
-              standard single-face target, not 3-spot). Distances up to 25 m / 25 yd count as indoor
-              (indoor arrow size, and Compound archers score only the inner ring as 10); longer
-              distances count as outdoor.
+              Simple setup: every archer shoots the same standard round, with its distance, target
+              face, scoring and indoor or outdoor arrow size as the round defines them. Compound
+              archers shoot the round&apos;s compound version (inner 10 only) where it has one.
+              Choosing a round sets Total arrows to the round&apos;s number of arrows, which you can
+              still change.
             </Text>
-            <SimpleGrid cols={{ base: 1, sm: 2 }}>
+            {locked && legacyTarget !== null ? (
+              <Text size="sm" data-testid="legacy-target">
+                Target: {legacyTarget} (set up before rounds could be chosen).
+              </Text>
+            ) : (
               <Select
-                label="Distance"
+                label="Round"
                 searchable
                 allowDeselect={false}
-                data={lists?.distance_groups ?? []}
-                value={lists === null ? null : values.distance}
-                placeholder={lists === null ? "Loading..." : undefined}
-                onChange={(value) => value !== null && change({ distance: value })}
+                maxDropdownHeight={320}
+                data={lists?.rounds ?? []}
+                value={lists === null || values.round === "" ? null : values.round}
+                placeholder={lists === null ? "Loading..." : "Choose a round"}
+                description={
+                  legacyTarget !== null && values.round === ""
+                    ? `This event was set up before rounds could be chosen, with ${legacyTarget}. Choose a round.`
+                    : undefined
+                }
+                nothingFoundMessage="No round matches"
+                onChange={(value) =>
+                  value !== null &&
+                  change({
+                    round: value,
+                    total_arrows: lists?.round_arrows[value] ?? values.total_arrows,
+                  })
+                }
                 readOnly={locked}
                 disabled={lists === null}
+                data-testid="round-select"
               />
-              <Select
-                label="Face size"
-                allowDeselect={false}
-                data={(lists?.face_sizes ?? []).map((size) => ({
-                  value: String(size),
-                  label: `${size} cm`,
-                }))}
-                value={lists === null ? null : values.face_cm}
-                placeholder={lists === null ? "Loading..." : undefined}
-                onChange={(value) => value !== null && change({ face_cm: value })}
-                readOnly={locked}
-                disabled={lists === null}
-              />
-            </SimpleGrid>
+            )}
           </>
         ) : (
           <Text size="sm" data-testid="advanced-note">

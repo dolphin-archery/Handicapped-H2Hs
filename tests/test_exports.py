@@ -31,6 +31,11 @@ ARCHER_RESULTS_HEADER = [
 ]
 
 
+def ended(header):
+    """A header as a complete event's export has it: "End handicap" for "To-date handicap" (Feedback 8)."""
+    return ["End handicap" if name == "To-date handicap" else name for name in header]
+
+
 def make_event(names, rotations=None, n_pass=12, handicap_step=7):
     """An Event of the named archers (distinct handicaps) with a round-robin schedule."""
     archers = [Archer(n, 20 + handicap_step * i, Bowstyle.RECURVE) for i, n in enumerate(names)]
@@ -93,7 +98,7 @@ def test_leaderboard_csv_has_the_header_the_handicaps_and_the_stamp_on_every_row
     event = make_event(["Ann", "Ben", "Cat", "Dan"])
     play(event)
     rows = rows_of(exports.leaderboard_csv(event, NOW))
-    assert rows[0] == LEADERBOARD_HEADER
+    assert rows[0] == ended(LEADERBOARD_HEADER)
     expected = [
         [str(r.rank), r.name, str(r.points), str(r.passes_decided), f"{r.starting_handicap:g}",
          to_date_cell(r.to_date_handicap), STAMP]
@@ -108,7 +113,7 @@ def test_archer_results_csv_is_a_tidy_table_with_both_handicaps_and_the_stamp():
     event = make_event(["Ann", "Ben", "Cat", "Dan"])
     play(event)
     rows = rows_of(exports.archer_results_csv(event, NOW))
-    assert rows[0] == ARCHER_RESULTS_HEADER
+    assert rows[0] == ended(ARCHER_RESULTS_HEADER)
     expected = []
     for section in outputs.archer_results(event):
         for r in section.rows:
@@ -217,16 +222,40 @@ def test_pdf_is_a_valid_pdf_with_the_stamp_the_handicaps_and_every_archer():
     assert f"Exported {STAMP}" in text
     assert "3 of 3 passes completed" in text
     flat = " ".join(text.split())  # a long column heading may wrap inside its cell
-    for heading in ("Rank", "Archer", "Points", "Passes decided", "Starting handicap", "To-date handicap",
+    for heading in ("Rank", "Archer", "Points", "Passes decided", "Starting handicap", "End handicap",
                     "Pass", "Opponent", "Score", "Percentile"):
         assert heading in flat, heading
     for section in outputs.archer_results(event):
         heading = (
             f"{section.name} - total score {section.total_score} - starting handicap "
-            f"{section.handicap:g} - to-date handicap {section.to_date_handicap:.1f}"
+            f"{section.handicap:g} - end handicap {section.to_date_handicap:.1f}"
         )
         assert heading in " ".join(text.split())
     assert text.count("Average") == 4
+    assert "to-date" not in flat.lower()
+
+
+def test_a_running_event_says_to_date_and_a_complete_one_says_end():
+    """Feedback 8 (Assumption 62): the CSV headers and the PDF name the handicap over every arrow so far
+    "to-date" until the last pass is completed, then "end"; the values do not change."""
+    running = make_event(["Ann", "Ben", "Cat", "Dan"])
+    play(running, upto=2)
+    assert not running.is_complete
+    assert rows_of(exports.leaderboard_csv(running, NOW))[0] == LEADERBOARD_HEADER
+    assert rows_of(exports.archer_results_csv(running, NOW))[0] == ARCHER_RESULTS_HEADER
+    flat = " ".join(pdf_text(exports.results_pdf(running, NOW))[0].split())
+    assert "To-date handicap" in flat and "to-date handicap" in flat and "End handicap" not in flat
+
+    complete = make_event(["Ann", "Ben", "Cat", "Dan"])
+    play(complete)
+    assert complete.is_complete
+    for text in (exports.leaderboard_csv(complete, NOW), exports.archer_results_csv(complete, NOW)):
+        assert "End handicap" in rows_of(text)[0] and "To-date" not in text
+    flat = " ".join(pdf_text(exports.results_pdf(complete, NOW))[0].split())
+    assert "End handicap" in flat and "end handicap" in flat and "to-date" not in flat.lower()
+    assert [row[5] for row in rows_of(exports.leaderboard_csv(complete, NOW))[1:]] == [
+        to_date_cell(r.to_date_handicap) for r in outputs.leaderboard(complete)
+    ]
 
 
 def test_a_long_pdf_flows_onto_further_pages_with_each_archer_listed_once():
@@ -276,8 +305,8 @@ def make_updating_event(update=True, rotations=3):
     return event
 
 
-UPDATING_ARCHER_HEADER = [
-    "Archer", "Starting handicap", "To-date handicap", "Pass", "Opponent", "Score",
+UPDATING_ARCHER_HEADER = [  # a complete event's, so "End handicap"
+    "Archer", "Starting handicap", "End handicap", "Pass", "Opponent", "Score",
     "Percentile (%)", "Pass starting handicap", "Handicap of score", "Exported",
 ]
 
@@ -300,14 +329,14 @@ def test_with_updating_off_the_archer_results_csv_is_exactly_the_previous_nine_c
     """Header and rows unchanged."""
     event = make_updating_event(update=False)
     rows = rows_of(exports.archer_results_csv(event, NOW))
-    assert rows[0] == ARCHER_RESULTS_HEADER and all(len(row) == 9 for row in rows)
+    assert rows[0] == ended(ARCHER_RESULTS_HEADER) and all(len(row) == 9 for row in rows)
     assert "Pass starting handicap" not in exports.archer_results_csv(event, NOW)
 
 
 def test_the_leaderboard_csv_is_unchanged_by_updating():
     """Only the per-pass tables gain the column."""
     event = make_updating_event()
-    assert rows_of(exports.leaderboard_csv(event, NOW))[0] == LEADERBOARD_HEADER
+    assert rows_of(exports.leaderboard_csv(event, NOW))[0] == ended(LEADERBOARD_HEADER)
 
 
 def test_the_pdf_has_the_pass_starting_handicap_in_the_archer_tables_only_when_updating():

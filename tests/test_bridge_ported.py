@@ -100,17 +100,15 @@ def _fresh():
     return _data(bridge.new_document("e1", NOW))
 
 
-def _form(n_archers=4, total_arrows=60, n_pass=12, distance="20yd", face_cm=60, setup_mode="simple", **extra):
+def _form(n_archers=4, total_arrows=60, n_pass=12, round="portsmouth", setup_mode="simple", **extra):
     """A Stage 1 form as the UI sends it (text values, like the Flask form).
 
     Parameters
     ----------
     n_archers, total_arrows, n_pass : int | str
         The event size.
-    distance : str, default="20yd"
-        The shared distance key (simple setup).
-    face_cm : int | str, default=60
-        The shared face size in cm (simple setup).
+    round : str, default="portsmouth"
+        The archeryutils codename of the round (simple setup, Feedback 8).
     setup_mode : str, default="simple"
         "simple" or "advanced".
     **extra
@@ -126,8 +124,7 @@ def _form(n_archers=4, total_arrows=60, n_pass=12, distance="20yd", face_cm=60, 
         "total_arrows": str(total_arrows),
         "n_pass": str(n_pass),
         "setup_mode": setup_mode,
-        "distance": distance,
-        "face_cm": str(face_cm),
+        "round": round,
         **extra,
     }
 
@@ -393,6 +390,7 @@ def test_the_options_are_the_flask_forms_choices_and_defaults():
     defaults = data["defaults"]
     assert (defaults["setup_mode"], defaults["shoot_byes"]) == ("simple", True)
     assert (defaults["distance_key"], defaults["face_cm"], defaults["face_type"]) == ("20yd", 60, "10_zone")
+    assert defaults["round"] == "portsmouth"
 
 
 # --- Stage 1 -----------------------------------------------------------------------------------
@@ -424,32 +422,31 @@ def test_fewer_than_two_archers_is_rejected(setup_mode):
     assert _refusal(result, "validation") == "Need at least 2 archers, got 1."
 
 
-@pytest.mark.parametrize(("distance", "face_cm"), [("50m", 80), ("70m", 122)])
-def test_a_simple_setup_stores_the_chosen_target(distance, face_cm):
-    """Stage 1 stores the shared distance and face, outdoor ones included."""
+@pytest.mark.parametrize("round_codename", ["wa720_50_c", "wa720_70", "wa18_triple"])
+def test_a_simple_setup_stores_the_chosen_round(round_codename):
+    """Stage 1 stores the chosen round, outdoor ones and listed "Compound" rounds included (Feedback 8)."""
     # ports test_event_routes.py::test_posting_a_simple_setup_stores_it_and_it_is_remembered_on_return
     # ports test_event_routes.py::test_an_outdoor_distance_is_accepted_like_any_other
-    doc = _stage1(distance=distance, face_cm=face_cm)
+    doc = _stage1(round=round_codename)
     assert doc["setup"]["stage"] == 1
-    assert doc["setup"]["target"] == {"distance_key": distance, "face_cm": face_cm}
+    assert doc["setup"]["target"] == {"round": round_codename}
 
 
 @pytest.mark.parametrize(
-    ("distance", "face_cm", "message"),
+    ("round_codename", "message"),
     [
-        ("20m", 60, "'20m' is not one of the standard distances."),
-        ("abc", 60, "'abc' is not one of the standard distances."),
-        ("", 60, "'' is not one of the standard distances."),
-        ("18m", 50, "'50' is not one of the standard face sizes."),
-        ("18m", "abc", "'abc' is not one of the standard face sizes."),
+        ("york", "'york' is not one of the rounds simple setup offers."),  # changes distance
+        ("portsmouth_compound", "'portsmouth_compound' is not one of the rounds simple setup offers."),  # a twin
+        ("abc", "'abc' is not one of the rounds simple setup offers."),
+        ("", "Choose a round."),
     ],
 )
-def test_a_distance_or_face_outside_the_options_is_rejected_and_stores_nothing(distance, face_cm, message):
-    """A forged distance or face gets the core's message and the document is left as it was."""
+def test_a_round_outside_the_options_is_rejected_and_stores_nothing(round_codename, message):
+    """A forged or hidden round gets a clear message and the document is left as it was."""
     # ports test_event_routes.py::test_a_distance_or_face_outside_the_options_is_rejected_and_stores_nothing
     doc = _fresh()
     before = copy.deepcopy(doc)
-    result = bridge.apply_stage1(doc, _form(distance=distance, face_cm=face_cm))
+    result = bridge.apply_stage1(doc, _form(round=round_codename))
     assert _refusal(result, "validation") == message
     assert doc == before
 
@@ -465,12 +462,12 @@ def test_advanced_stage1_ignores_the_simple_fields_and_keeps_the_last_simple_tar
     """Advanced setup does not read the shared target fields and keeps the last simple choice."""
     # ports test_event_routes.py::test_posting_advanced_mode_goes_to_stage_2_and_keeps_the_last_simple_choice
     # ports test_event_routes.py::test_advanced_mode_ignores_the_hidden_simple_dropdowns
-    doc = _stage1(distance="50m", face_cm=80)
-    form = _form(n_archers=6, total_arrows=36, distance="not-a-distance", face_cm="abc", setup_mode="advanced")
+    doc = _stage1(round="metric_80_50")
+    form = _form(n_archers=6, total_arrows=36, round="not-a-round", setup_mode="advanced")
     data = _data(bridge.apply_stage1(doc, form))
     setup = data["document"]["setup"]
     assert (setup["stage"], setup["setup_mode"], setup["n_archers"], data["n_passes"]) == (1, "advanced", 6, 3)
-    assert setup["target"] == {"distance_key": "50m", "face_cm": 80}
+    assert setup["target"] == {"round": "metric_80_50"}
 
 
 @pytest.mark.parametrize(
@@ -1239,18 +1236,22 @@ def test_an_advanced_events_leaderboard_follows_the_winners_after_every_pass():
 
 
 @pytest.mark.parametrize(
-    ("distance", "face_cm", "metres", "indoor"),
+    ("round_codename", "scoring", "compound_scoring", "face_cm", "metres", "indoor", "score"),
     [
-        ("20yd", 60, 20 * 0.9144, True),
-        ("18m", 40, 18, True),
-        ("25yd", 60, 25 * 0.9144, True),  # 22.9 m counts as indoor
-        ("30yd", 60, 30 * 0.9144, False),  # 27.4 m counts as outdoor
-        ("50m", 80, 50, False),
-        ("70m", 122, 70, False),
+        ("portsmouth", "10_zone", "10_zone_compound", 60, 20 * 0.9144, True, 100),
+        ("wa18", "10_zone", "10_zone_compound", 40, 18, True, 100),
+        ("bray_ii", "10_zone", "10_zone_compound", 60, 25 * 0.9144, True, 100),
+        ("stafford", "10_zone", "10_zone_compound", 80, 30, True, 100),  # 30 m, indoor by its own flag
+        ("wa18_triple", "10_zone_5_ring", "10_zone_5_ring_compound", 40, 18, True, 100),
+        ("worcester", "Worcester", "Worcester", 41, 20 * 0.9144, True, 45),  # no compound twin
+        ("metric_80_50", "10_zone", "10_zone", 80, 50, False, 100),
+        ("wa720_70", "10_zone", "10_zone", 122, 70, False, 100),
     ],
 )
-def test_a_simple_setup_gives_compound_the_reduced_ten_only_indoors(distance, face_cm, metres, indoor):
-    """Everyone shoots the shared face; indoors Compound scores the reduced 10, outdoors every bowstyle scores the plain one."""
+def test_a_simple_round_gives_compound_its_compound_twin(
+    round_codename, scoring, compound_scoring, face_cm, metres, indoor, score
+):
+    """Everyone shoots the round's target; Compound shoots its compound twin where there is one (Feedback 8)."""
     # ports test_integration.py::test_indoor_mode_compound_archer_uses_compound_target
     # ports test_integration.py::test_outdoor_mode_ignores_bowstyle_for_target
     # ports test_integration.py::test_indoor_event_with_all_four_bowstyles_uses_the_right_targets
@@ -1258,17 +1259,17 @@ def test_a_simple_setup_gives_compound_the_reduced_ten_only_indoors(distance, fa
     # ports test_integration.py::test_outdoor_distance_event_gives_everyone_the_chosen_face_and_no_reduced_ten
     # ports test_integration.py::test_indoor_distance_event_gives_compound_the_reduced_ten_only
     # ports test_integration.py::test_imperial_distance_is_converted_and_classified_by_its_length_in_metres
-    doc = _start(SAME_HANDICAP_BOWS, total_arrows=36, distance=distance, face_cm=face_cm)
+    doc = _start(SAME_HANDICAP_BOWS, total_arrows=36, round=round_codename)
     event = _event(doc)
     targets = [event.target_for(i) for i in range(4)]
-    compound = "10_zone_compound" if indoor else "10_zone"
-    assert [t.scoring_system for t in targets] == ["10_zone", compound, "10_zone", "10_zone"]
+    assert [t.scoring_system for t in targets] == [scoring, compound_scoring, scoring, scoring]
     assert all(t.indoor is indoor for t in targets)
-    assert all(t.diameter == pytest.approx(face_cm / 100) and t.distance == pytest.approx(metres) for t in targets)
+    assert all(t.diameter == pytest.approx(face_cm / 100, abs=0.005) for t in targets)
+    assert all(t.distance == pytest.approx(metres) for t in targets)
     # Same handicap and the same score: only a different scoring can give a different percentile.
-    percentiles = {r.archer_index: r.percentile for r in _event(_score_pass(doc, lambda p: 100)).results}
+    percentiles = {r.archer_index: r.percentile for r in _event(_score_pass(doc, lambda p: score)).results}
     assert percentiles[0] == percentiles[2] == percentiles[3]
-    assert (percentiles[1] != percentiles[0]) is indoor
+    assert (percentiles[1] != percentiles[0]) is (compound_scoring != scoring)
 
 
 # --- Byes and sit-outs over whole events --------------------------------------------------------
@@ -1651,7 +1652,7 @@ def test_a_full_advanced_event_with_updating_agrees_across_outputs_and_exports()
         assert {(r[1], r[2]) for r in mine} == {(f"{section.handicap:g}", f"{section.to_date_handicap:.1f}")}
         assert (
             f"{section.name} - total score {section.total_score} - starting handicap {section.handicap:g}"
-            f" - to-date handicap {section.to_date_handicap:.1f}"
+            f" - end handicap {section.to_date_handicap:.1f}"
         ) in pdf_text
 
 
@@ -1724,11 +1725,12 @@ def test_exports_have_the_flask_file_names_types_and_header_rows():
         ("results_20261004-153012.pdf", "application/pdf", "base64"),
     ]
     assert base64.b64decode(files["results_pdf"]["content"]).startswith(b"%PDF-")
+    # One pass of one pass: the event is complete, so "End handicap" (Feedback 8).
     assert _csv(doc, "leaderboard_csv")[0] == [
-        "Rank", "Archer", "Points", "Passes decided", "Starting handicap", "To-date handicap", "Exported",
+        "Rank", "Archer", "Points", "Passes decided", "Starting handicap", "End handicap", "Exported",
     ]
     assert _csv(doc, "archer_results_csv")[0] == [
-        "Archer", "Starting handicap", "To-date handicap", "Pass", "Opponent", "Score", "Percentile (%)",
+        "Archer", "Starting handicap", "End handicap", "Pass", "Opponent", "Score", "Percentile (%)",
         "Handicap of score", "Exported",
     ]
 

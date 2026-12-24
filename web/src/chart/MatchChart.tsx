@@ -34,9 +34,18 @@ const AXIS_COLORS = {
  *
  * @param props.data - The `pair_chart` payload.
  * @param props.showPrevious - Also mark every earlier pass of both archers.
+ * @param props.shared - Mark the passes the pair shot against each other, not just the current one.
  * @returns The chart.
  */
-export function MatchChart({ data, showPrevious }: { data: PairChart; showPrevious: boolean }) {
+export function MatchChart({
+  data,
+  showPrevious,
+  shared = false,
+}: {
+  data: PairChart;
+  showPrevious: boolean;
+  shared?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const scheme = useComputedColorScheme("light");
 
@@ -52,7 +61,7 @@ export function MatchChart({ data, showPrevious }: { data: PairChart; showPrevio
     });
     const chart = new Chart(canvas.current, {
       type: "line",
-      data: { datasets: pairDatasets(data, showPrevious, colors) },
+      data: { datasets: pairDatasets(data, showPrevious, colors, shared) },
       plugins: [markerLabels],
       options: {
         parsing: false,
@@ -78,7 +87,7 @@ export function MatchChart({ data, showPrevious }: { data: PairChart; showPrevio
       },
     });
     return () => chart.destroy();
-  }, [data, showPrevious, scheme]);
+  }, [data, showPrevious, shared, scheme]);
 
   return (
     <Box pos="relative" w="100%">
@@ -100,9 +109,20 @@ export function MatchChart({ data, showPrevious }: { data: PairChart; showPrevio
  * @param props.doc - The event document.
  * @param props.a - The first archer's schedule position.
  * @param props.b - The second archer's schedule position.
+ * @param props.shared - Mark by default every pass the pair shot against each other (Results).
  * @returns The panel.
  */
-export function PairChartPanel({ doc, a, b }: { doc: EventDocument; a: number; b: number }) {
+export function PairChartPanel({
+  doc,
+  a,
+  b,
+  shared = false,
+}: {
+  doc: EventDocument;
+  a: number;
+  b: number;
+  shared?: boolean;
+}) {
   const chart = useBridgeQuery("pair_chart", { doc, a, b }, true);
   const [showPrevious, setShowPrevious] = useState(false);
   return (
@@ -117,7 +137,9 @@ export function PairChartPanel({ doc, a, b }: { doc: EventDocument; a: number; b
       />
       {chart.state === "loading" && <Loader role="status" aria-label="Loading the chart" />}
       {chart.state === "error" && <Alert color="red">{chart.error.message}</Alert>}
-      {chart.state === "ok" && <MatchChart data={chart.data} showPrevious={showPrevious} />}
+      {chart.state === "ok" && (
+        <MatchChart data={chart.data} showPrevious={showPrevious} shared={shared} />
+      )}
       <Accordion variant="contained">
         <Accordion.Item value="maths">
           <Accordion.Control>How the winner is decided</Accordion.Control>

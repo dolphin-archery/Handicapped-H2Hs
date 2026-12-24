@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { ArcherResults, Results } from "../src/engine/types";
-import { fixtureDoc, fixtureSteps, seed } from "./seed";
+import type { ArcherResults, PairChart, Results } from "../src/engine/types";
+import { fixtureDoc, fixtureSteps, seed, setGraphView } from "./seed";
 
 /**
  * UI-17: the Results tabs through the real engine, on one shared page (serial). Each scenario's
@@ -63,8 +63,6 @@ const cells = (table: Locator) =>
       rows.map((row) => Array.from(row.querySelectorAll("td"), (td) => td.textContent ?? "")),
     );
 
-const graphView = () => page.getByRole("switch", { name: "Graph view" });
-
 for (const name of ["simple", "handicap_updating"]) {
   test(`${name}: every tab shows the bridge's values exactly`, async () => {
     const { doc, results, archers } = scenario(name, `ev-${name}`);
@@ -86,6 +84,11 @@ for (const name of ["simple", "handicap_updating"]) {
       );
     await expect(page.getByTestId("leaderboard-caption")).toContainText(
       `${results.completed_passes} of ${results.n_passes} so far`,
+    );
+    // These fixtures' events are complete, so the handicap over every arrow is the end handicap.
+    expect(results.event_complete).toBe(true);
+    await expect(page.getByTestId("leaderboard-table").getByRole("columnheader").last()).toHaveText(
+      "End handicap",
     );
 
     await page.getByRole("tab", { name: "Pairwise" }).click();
@@ -122,7 +125,7 @@ for (const name of ["simple", "handicap_updating"]) {
     for (const [i, s] of archers.sections.entries()) {
       await expect(sections.nth(i).getByRole("heading")).toHaveText(s.name);
       await expect(sections.nth(i).getByTestId("archer-heading")).toHaveText(
-        `Total score ${s.total_score} - starting handicap ${s.starting_handicap} - to-date handicap ${s.to_date_handicap}`,
+        `Total score ${s.total_score} - starting handicap ${s.starting_handicap} - ${results.event_complete ? "end" : "to-date"} handicap ${s.to_date_handicap}`,
       );
       const expected = s.rows.map((r) => [
         r.pass_number,
@@ -176,7 +179,7 @@ test("'View chart' opens the pair chart with Graph view on, and is absent with i
   const { doc, results } = scenario("simple", "ev-v");
   await openResults(doc, "pairwise");
   await expect(page.getByRole("button", { name: /^View chart/ })).toHaveCount(0);
-  await graphView().check();
+  await setGraphView(page, true);
   await expect(page.getByRole("button", { name: /^View chart/ })).toHaveCount(
     results.pairwise.length,
   );
@@ -192,13 +195,47 @@ test("'View chart' opens the pair chart with Graph view on, and is absent with i
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await graphView().uncheck();
+  await setGraphView(page, false);
   await expect(page.getByRole("button", { name: /^View chart/ })).toHaveCount(0);
+});
+
+test("the pairwise chart marks every pass the pair shared, without the checkbox (Feedback 8)", async () => {
+  const { doc } = scenario("handicap_updating", "ev-shared");
+  const chart = fixtureSteps("handicap_updating", "pair_chart")[0].result
+    .data as unknown as PairChart;
+  expect(chart.shared_passes.length).toBe(2);
+  const expected = chart.shared_passes.flatMap((i) => [`P${i + 1}`, `P${i + 1}`]).sort();
+  await openResults(doc, "pairwise");
+  await setGraphView(page, true);
+  await page
+    .getByRole("button", { name: `View chart: ${chart.archer_a.name} and ${chart.archer_b.name}` })
+    .click();
+  const dialog = page.getByRole("dialog");
+  const labels = async () =>
+    (
+      JSON.parse(
+        (await dialog.getByTestId("pair-chart").getAttribute("data-marker-labels")) ?? "[]",
+      ) as { text: string }[]
+    )
+      .map((l) => l.text)
+      .sort();
+  await expect.poll(labels).toEqual(expected);
+  await expect(
+    dialog.getByRole("checkbox", { name: "Show previous passes' scores too" }),
+  ).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await setGraphView(page, false);
 });
 
 test("before any pass is complete the Archers tab says so", async () => {
   const doc = fixtureDoc("start_event", { id: "ev-none" });
-  await openResults(doc, "archers");
+  await openResults(doc, "leaderboard");
+  // A running event: still the to-date handicap (Feedback 8 renames it only once complete).
+  await expect(page.getByTestId("leaderboard-table").getByRole("columnheader").last()).toHaveText(
+    "To-date handicap",
+  );
+  await page.getByRole("tab", { name: "Archers" }).click();
+  await expect(page.getByTestId("archer-heading").first()).toContainText("- to-date handicap -");
   await expect(page.getByTestId("no-completed-pass")).toHaveText(
     "No pass has been completed yet, so there are no results to show. They appear here once every match in a pass has been scored.",
   );

@@ -3,9 +3,11 @@ import {
   Anchor,
   Button,
   Card,
+  type ComboboxItem,
   Group,
   Loader,
   NumberInput,
+  type OptionsFilter,
   SegmentedControl,
   Select,
   SimpleGrid,
@@ -251,10 +253,20 @@ function Stage2Form({
         return (
           <Select
             {...common}
-            placeholder="Choose..."
+            placeholder="Choose or type..."
             data={options.bowstyles}
+            searchable
+            filter={startsWith}
+            selectFirstOptionOnChange
             value={row.bowstyle || null}
             onChange={(value) => changeRow(index, { bowstyle: value ?? "" })}
+            onBlur={(e) => {
+              // The box still holds what was typed: leaving it chooses the best match.
+              const match = bestBowstyle(e.currentTarget.value, options.bowstyles);
+              if (!locked && match !== null && match !== row.bowstyle) {
+                changeRow(index, { bowstyle: match });
+              }
+            }}
           />
         );
       case "handicap":
@@ -322,6 +334,15 @@ function Stage2Form({
                 distance each of them shoots. A distance of up to 25 m / 25 yd counts as indoor and
                 anything further as outdoor. The face type is used exactly as chosen, so a Compound
                 archer who should score only the inner ring as 10 needs a compound face type.
+              </>
+            ) : info.target.round_name !== null ? (
+              <>
+                Enter each of the {info.n_archers} archers. Everyone shoots the{" "}
+                {info.target.round_name} round ({info.target.distance_label}, {info.target.face_cm}{" "}
+                cm face, {info.target.indoor ? "indoor" : "outdoor"})
+                {info.target.compound_round_name !== null &&
+                  `; Compound archers shoot ${info.target.compound_round_name}, where only the inner ring scores 10`}
+                .
               </>
             ) : (
               <>
@@ -473,6 +494,37 @@ function Stage2Form({
       <CalculatorDrawer opened={calculatorOpen} onClose={() => setCalculatorOpen(false)} />
     </>
   );
+}
+
+/**
+ * Bowstyle matching by the start of the name (Feedback 8): "R" leaves only Recurve, so typing a
+ * letter then Enter, or leaving the field, chooses it (the four bowstyles start with different
+ * letters).
+ *
+ * @param input - Mantine's filter input: the options and the typed search.
+ * @returns The options whose label starts with the search, ignoring case.
+ */
+const startsWith: OptionsFilter = ({ options, search }) => {
+  const typed = search.trim().toLowerCase();
+  return (options as ComboboxItem[]).filter((option) =>
+    option.label.toLowerCase().startsWith(typed),
+  );
+};
+
+/**
+ * The bowstyle that best matches typed text (Feedback 8), chosen when the field is left: the first
+ * whose name starts with the text, else the first that contains it, ignoring case.
+ *
+ * @param typed - The text in the bowstyle box.
+ * @param bowstyles - The bowstyles, in their listed order.
+ * @returns The matching bowstyle, or null when the text is blank or matches none (the field then
+ *   keeps its value).
+ */
+function bestBowstyle(typed: string, bowstyles: string[]): string | null {
+  const text = typed.trim().toLowerCase();
+  if (text === "") return null;
+  const starts = bowstyles.find((b) => b.toLowerCase().startsWith(text));
+  return starts ?? bowstyles.find((b) => b.toLowerCase().includes(text)) ?? null;
 }
 
 const FIELD_LABELS: Record<Stage2Field, string> = {

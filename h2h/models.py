@@ -194,6 +194,177 @@ def calculator_round(kind: str, codename: str, compound: bool) -> rounds.Round:
     return available[codename]
 
 
+# --- Simple-setup rounds (AISpec.md sections 5.1 and 5.2a, Assumptions 56 to 58) ---------
+
+# Every archeryutils round set, in the order its group is listed, with the group's label. Only
+# the rounds shot at one distance on one face are offered (`_single_target`), so sets with
+# none (imperial outdoor, field, AGB VI) give no group.
+_SIMPLE_ROUND_SETS = (
+    ("AGB indoor", load_rounds.AGB_indoor),
+    ("WA indoor", load_rounds.WA_indoor),
+    ("AGB outdoor metric", load_rounds.AGB_outdoor_metric),
+    ("AGB outdoor imperial", load_rounds.AGB_outdoor_imperial),
+    ("WA outdoor", load_rounds.WA_outdoor),
+    ("Miscellaneous", load_rounds.misc),
+    ("WA experimental", load_rounds.WA_experimental),
+    ("Archery Australia indoor", load_rounds.AA_indoor),
+    ("Archery Australia outdoor metric", load_rounds.AA_outdoor_metric),
+    ("IFAA", load_rounds.IFAA_field),
+    ("WA visually impaired", load_rounds.WA_VI),
+    ("AGB visually impaired", load_rounds.AGB_VI),
+    ("WA field", load_rounds.WA_field),
+    ("Archery Australia field", load_rounds.AA_field),
+)
+DEFAULT_SIMPLE_ROUND = "portsmouth"
+
+
+def _single_target(rnd: rounds.Round) -> bool:
+    """Whether every pass of a round is shot at one distance on one face (Assumption 56).
+
+    Parameters
+    ----------
+    rnd : archeryutils.rounds.Round
+        The round.
+
+    Returns
+    -------
+    bool
+        True if all its passes share one distance, diameter, scoring system and indoor flag.
+    """
+    found = {
+        (p.target.distance, p.target.diameter, p.target.scoring_system, p.target.indoor)
+        for p in rnd.passes
+    }
+    return len(found) == 1
+
+
+def _twin_codename(codename: str) -> str:
+    """The codename a round's compound twin would have: "portsmouth" -> "portsmouth_compound",
+    "wa18_triple" -> "wa18_compound_triple" (Assumption 57)."""
+    if codename.endswith("_triple"):
+        return codename.removesuffix("_triple") + "_compound_triple"
+    return codename + "_compound"
+
+
+def _build_simple_rounds() -> tuple[dict[str, tuple[str, rounds.Round]], dict[str, rounds.Round]]:
+    """Find the rounds simple setup offers and their compound twins.
+
+    Returns
+    -------
+    tuple[dict[str, tuple[str, archeryutils.rounds.Round]], dict[str, archeryutils.rounds.Round]]
+        Offered rounds, codename -> (group label, round), in group order and, within a group,
+        archeryutils's order; and base codename -> its compound twin round. A twin (same
+        distance and diameter, codename from `_twin_codename`) is not offered itself.
+    """
+    single = {
+        codename: (group, rnd)
+        for group, round_set in _SIMPLE_ROUND_SETS
+        for codename, rnd in round_set.items()
+        if _single_target(rnd)
+    }
+    twins = {}
+    for codename, (_, rnd) in single.items():
+        twin = single.get(_twin_codename(codename))
+        if twin is None:
+            continue
+        base_target, twin_target = rnd.passes[0].target, twin[1].passes[0].target
+        same_place = (
+            base_target.distance == twin_target.distance
+            and base_target.diameter == twin_target.diameter
+        )
+        if same_place:
+            twins[codename] = twin[1]
+    hidden = {_twin_codename(codename) for codename in twins}
+    offered = {codename: entry for codename, entry in single.items() if codename not in hidden}
+    return offered, twins
+
+
+_SIMPLE_ROUNDS, _COMPOUND_TWINS = _build_simple_rounds()
+
+
+def simple_round_groups() -> dict[str, list[tuple[str, str]]]:
+    """The rounds simple setup offers, grouped for a dropdown (AISpec.md section 5.1).
+
+    Returns
+    -------
+    dict[str, list[tuple[str, str]]]
+        Group label -> `[(codename, round name), ...]`, groups and rounds in listing order;
+        only groups with at least one round.
+    """
+    groups: dict[str, list[tuple[str, str]]] = {}
+    for codename, (group, rnd) in _SIMPLE_ROUNDS.items():
+        groups.setdefault(group, []).append((codename, rnd.name))
+    return groups
+
+
+def simple_round_arrows() -> dict[str, int]:
+    """Each offered round's number of arrows (the Total arrows it prefills, Assumption 59).
+
+    Returns
+    -------
+    dict[str, int]
+        Codename -> arrows in the whole round.
+    """
+    return {codename: int(rnd.n_arrows) for codename, (_, rnd) in _SIMPLE_ROUNDS.items()}
+
+
+@dataclass(frozen=True)
+class RoundSetup:
+    """A simple-setup target: one archeryutils round shot by every archer (Feedback 8).
+
+    Attributes
+    ----------
+    codename : str
+        The archeryutils codename of a round `simple_round_groups` offers.
+    """
+
+    codename: str
+
+    def __post_init__(self) -> None:
+        """Check the codename is an offered round.
+
+        Raises
+        ------
+        ValueError
+            If it is not (unknown, multi-distance, or a hidden compound twin).
+        """
+        if self.codename not in _SIMPLE_ROUNDS:
+            msg = f"'{self.codename}' is not one of the rounds simple setup offers."
+            raise ValueError(msg)
+
+    @property
+    def round(self) -> rounds.Round:
+        """archeryutils.rounds.Round: the round."""
+        return _SIMPLE_ROUNDS[self.codename][1]
+
+    @property
+    def compound_round(self) -> rounds.Round | None:
+        """archeryutils.rounds.Round | None: the compound twin Compound archers shoot, if any."""
+        return _COMPOUND_TWINS.get(self.codename)
+
+    @property
+    def target(self) -> targets.Target:
+        """archeryutils.targets.Target: the round's target, as archeryutils defines it."""
+        return self.round.passes[0].target
+
+    @property
+    def indoor(self) -> bool:
+        """bool: the round's own indoor flag (Assumption 58)."""
+        return bool(self.target.indoor)
+
+    @property
+    def face_cm(self) -> int:
+        """int: the face diameter in centimetres, rounded to a whole number."""
+        return round(self.target.diameter * 100)
+
+    @property
+    def distance_label(self) -> str:
+        """str: the distance in the round's own units, for display, e.g. "20 yd" or "18 m"."""
+        native = self.target.native_distance
+        unit = "yd" if str(native.units).startswith("yard") else "m"
+        return f"{native.value:g} {unit}"
+
+
 # --- Shared target setup (AISpec.md sections 5.1 and 5.2a) --------------------
 
 METRE = "metre"
@@ -413,10 +584,12 @@ def distance_option_groups() -> dict[str, list[tuple[str, str]]]:
     return groups
 
 
-def resolve_target(setup: TargetSetup, bowstyle: Bowstyle) -> targets.Target:
+def resolve_target(setup: TargetSetup | RoundSetup, bowstyle: Bowstyle) -> targets.Target:
     """Resolve an archer's effective target from the target setup and bowstyle.
 
-    Per AISpec.md section 5.2a: the target has the setup's face size and
+    Per AISpec.md section 5.2a. A `RoundSetup` (simple setup since Feedback 8)
+    gives the round's own target, or its compound twin's for a Compound archer
+    when the round has one (Assumption 57). For a `TargetSetup`, the target has the setup's face size and
     distance and its inferred indoor/outdoor flag (which picks the arrow
     diameter in `h2h.stats.per_arrow_pmf`). If the setup names a face type
     (advanced setup) that scoring system is used exactly as given and the
@@ -427,8 +600,9 @@ def resolve_target(setup: TargetSetup, bowstyle: Bowstyle) -> targets.Target:
 
     Parameters
     ----------
-    setup : TargetSetup
-        The distance and face size (and, in advanced setup, the face type).
+    setup : TargetSetup | RoundSetup
+        The round (simple setup), or the distance and face size (and, in advanced
+        setup, the face type).
     bowstyle : Bowstyle | None
         The archer's bowstyle.
 
@@ -437,6 +611,11 @@ def resolve_target(setup: TargetSetup, bowstyle: Bowstyle) -> targets.Target:
     archeryutils.targets.Target
         The target to compute this archer's score distribution against.
     """
+    if isinstance(setup, RoundSetup):
+        twin = setup.compound_round
+        if bowstyle == Bowstyle.COMPOUND and twin is not None:
+            return twin.passes[0].target
+        return setup.target
     if setup.face_type is not None:
         scoring_system = setup.face_type
     else:

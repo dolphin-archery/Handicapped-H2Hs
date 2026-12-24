@@ -34,9 +34,26 @@ async function openStage1(doc: Record<string, unknown>) {
   await expect(page.getByRole("heading", { name: "Stage 1" })).toBeVisible();
 }
 
-/** Wait for the engine (the distance list comes from `options`). */
+/** Wait for the engine (the round list comes from `options`). */
 async function engineReady() {
-  await expect(page.getByRole("combobox", { name: "Distance" })).toBeEnabled({ timeout: 240_000 });
+  await expect(round()).toBeEnabled({ timeout: 240_000 });
+}
+
+const round = () => page.getByRole("combobox", { name: "Round" });
+
+/**
+ * Choose a round by typing part of its name and clicking the option.
+ *
+ * @param name - The round's name, e.g. "WA 18m Triple".
+ */
+async function chooseRound(name: string) {
+  await round().click();
+  await round().fill(name);
+  // On small viewports the dropdown flips above the field just after filtering; clicking before it
+  // settles makes Playwright scroll the page, and Mantine then hides the detached dropdown.
+  const option = page.getByRole("option", { name, exact: true });
+  await expect(option).toBeInViewport({ ratio: 0.9 });
+  await option.click();
 }
 
 const nPass = () => page.getByTestId("n-pass-value");
@@ -80,19 +97,31 @@ test("Shoot byes? is shown only for an odd number of archers of 3 or more", asyn
   }
 });
 
-test("Simple mode shows distance (20 yd, grouped) and face size (60 cm); Advanced hides them", async () => {
+test("Simple mode shows the round (Portsmouth, grouped by round set); Advanced hides it", async () => {
   await openStage1(NEW);
   await engineReady();
-  await expect(page.getByRole("combobox", { name: "Distance" })).toHaveValue("20 yd");
-  await expect(page.getByRole("combobox", { name: "Face size" })).toHaveValue("60 cm");
-  await page.getByRole("combobox", { name: "Distance" }).click();
-  await expect(page.getByRole("group", { name: "Metric" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Imperial" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByText("Advanced", { exact: true }).click();
+  await expect(round()).toHaveValue("Portsmouth");
   await expect(page.getByRole("combobox", { name: "Distance" })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Face size" })).toHaveCount(0);
+  await round().click();
+  await expect(page.getByRole("group", { name: "AGB indoor" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "WA indoor" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Portsmouth Compound" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByText("Advanced", { exact: true }).click();
+  await expect(round()).toHaveCount(0);
   await expect(page.getByTestId("advanced-note")).toBeVisible();
+});
+
+test("choosing a round sets Total arrows, which can still be changed", async () => {
+  await openStage1(NEW);
+  await engineReady();
+  await chooseRound("Bray I");
+  await expect(page.getByLabel("Total arrows")).toHaveValue("30");
+  await expect(nPass()).toHaveText("10"); // the divisor of 30 nearest the remembered 12
+  await page.getByLabel("Total arrows").fill("36");
+  await expect(round()).toHaveValue("Bray I");
+  await expect(nPass()).toHaveText("12");
 });
 
 test("typed values survive a reload before submit", async () => {
@@ -100,12 +129,18 @@ test("typed values survive a reload before submit", async () => {
   await page.getByLabel("Number of archers").fill("7");
   await page.getByLabel("Total arrows").fill("72");
   await page.getByText("No", { exact: true }).click();
+  await engineReady();
+  await chooseRound("WA 70m");
+  await page.getByLabel("Total arrows").fill("72");
   await expect
     .poll(async () => (await readStored(page, "draft:ev-new")) as unknown, { timeout: 5000 })
-    .toMatchObject({ stage1: { n_archers: 7, total_arrows: 72, shoot_byes: false } });
+    .toMatchObject({
+      stage1: { n_archers: 7, total_arrows: 72, shoot_byes: false, round: "wa720_70" },
+    });
   await page.reload();
   await expect(page.getByLabel("Number of archers")).toHaveValue("7");
   await expect(page.getByLabel("Total arrows")).toHaveValue("72");
+  await expect(round()).toHaveValue("WA 70m", { timeout: 240_000 }); // the engine restarts
   await expect(nPass()).toHaveText("12");
   await expect(page.getByTestId("shoot-byes").getByRole("radio", { name: "No" })).toBeChecked();
 });
@@ -129,11 +164,9 @@ test("a valid submit stores the document, discards the draft and opens Stage 2",
   await openStage1(NEW);
   await engineReady();
   await page.getByLabel("Number of archers").fill("5");
+  await chooseRound("WA 18m Triple");
+  await expect(page.getByLabel("Total arrows")).toHaveValue("60");
   await page.getByLabel("Total arrows").fill("36");
-  await page.getByRole("combobox", { name: "Distance" }).click();
-  await page.getByRole("option", { name: "18 m" }).click();
-  await page.getByRole("combobox", { name: "Face size" }).click();
-  await page.getByRole("option", { name: "40 cm" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/#\/e\/ev-new\/setup\/2$/);
   const stored = (await readStored(page, "event:ev-new")) as { setup: Record<string, unknown> };
@@ -144,9 +177,11 @@ test("a valid submit stores the document, discards the draft and opens Stage 2",
     n_pass: 12,
     setup_mode: "simple",
     shoot_byes: true,
-    target: { distance_key: "18m", face_cm: 40 },
+    target: { round: "wa18_triple" },
   });
   expect(await readStored(page, "draft:ev-new")).toBeUndefined();
+  await expect(page.getByText(/Everyone shoots the WA 18m Triple round/)).toBeVisible();
+  await expect(page.getByText(/Compound archers shoot WA 18m Compound Triple/)).toBeVisible();
 });
 
 test("changing Stage 1 after Stage 2 asks first and keeps the archers as Stage 2's draft", async () => {
@@ -179,4 +214,19 @@ test("after the start, Stage 1 is a read-only summary", async () => {
   await expect(page.getByTestId("setup-locked")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   await expect(page.getByLabel("Number of archers")).toHaveAttribute("readonly", "");
+});
+
+test("an event set up before rounds (schema 1) shows its distance and face size read-only", async () => {
+  const setup = RUNNING.setup as Record<string, unknown>;
+  const legacy = {
+    ...RUNNING,
+    id: "ev-legacy",
+    schema_version: 1,
+    setup: { ...setup, target: { distance_key: "20yd", face_cm: 60 } },
+  };
+  await openStage1(legacy);
+  await expect(page.getByTestId("legacy-target")).toHaveText(
+    "Target: 20 yd on a 60 cm face (set up before rounds could be chosen).",
+  );
+  await expect(round()).toHaveCount(0);
 });

@@ -37,7 +37,11 @@ update each archer's handicap as the event goes on (a weighted moving average). 
 `Specification/feedback.md` "Feedback 7", the chart legend shows each archer's handicap again
 (the one the plotted curve is built from), the tables that show a pass's handicap also show the
 handicap the pass started from when handicaps are being updated, and the default `n_lookback`
-is 4.
+is 4. As of `Specification/feedback.md` "Feedback 8", simple setup chooses a standard
+`archeryutils` round instead of a distance and a face size, Stage 2 rejects two archers with the
+same name, the to-date handicap is called the end handicap once the event is complete, and the
+pair chart on the results page marks every pass the pair shared by default (with web UI polish
+recorded in `UISpec.md`).
 
 ## 2. Statistical model (summary — see `Testing/idea_evaluation.md` for full derivation)
 
@@ -209,25 +213,35 @@ event-wide settings (no archer identities yet):
   divisors-of-60 slider).
 - **Setup mode** toggle: `Simple` or `Advanced` (default Simple). This replaces the
   earlier Indoor/Outdoor + Portsmouth/WA 18 choice.
-  - **Simple:** every archer shoots at the same distance and face size, chosen from
-    two dropdowns that are shown only in Simple mode:
-    - *Distance* — the standard distances, grouped Metric (18, 25, 30, 40, 50, 60,
-      70, 90 m) and Imperial (20, 25, 30, 40, 50, 60, 80, 100 yd). Default 20 yd.
-    - *Face size* — the standard WA/AGB face diameters 40, 60, 80, 122 cm. Default
-      60 cm. (The two defaults together are the Portsmouth round.)
-    - The face is the standard single-face 10-zone target, not a 3-spot face.
-    - Whether that distance counts as **indoor or outdoor** is inferred, not asked:
-      indoor if the distance is at most 25 m, outdoor otherwise (so 18 m, 25 m,
-      20 yd and 25 yd are indoor; 30 m / 30 yd and beyond are outdoor). This picks
-      the arrow diameter used in the handicap maths (the AGB scheme's indoor 9.3 mm
-      or outdoor 5.5 mm arrow) and decides whether Compound archers score the
-      reduced 10 (§5.2a). Rationale and the survey behind the threshold:
-      Assumption 22.
+  - **Simple:** every archer shoots the same standard **round**, chosen from one
+    dropdown shown only in Simple mode (Feedback 8; this replaces Feedback 4's Distance and
+    Face size dropdowns):
+    - *Round* — every round `archeryutils` defines that is shot at a single distance on a
+      single target face (Assumption 56), grouped by the `archeryutils` set it comes from
+      (AGB indoor, WA indoor, AGB outdoor metric, WA outdoor, Miscellaneous, WA experimental,
+      Archery Australia indoor and outdoor metric, IFAA, WA visually impaired; 86 rounds with
+      the pinned `archeryutils`), searchable, shown by its `archeryutils` name (e.g.
+      "Portsmouth"). Default Portsmouth.
+      Compound versions of a round that differ only in scoring (e.g. "Portsmouth
+      Compound") are not listed: Compound archers get them automatically (§5.2a,
+      Assumption 57). Triple-face versions are listed as rounds of their own.
+    - The round fixes the distance, face size, scoring system and **indoor or outdoor**
+      classification, all exactly as `archeryutils` defines them (Assumption 58). Indoor
+      or outdoor picks the arrow diameter used in the handicap maths (the AGB scheme's
+      indoor 9.3 mm or outdoor 5.5 mm arrow).
+    - Choosing a round sets *Total arrows* to the round's number of arrows (Portsmouth:
+      60), which can still be changed afterwards (Assumption 59). `n_pass` then snaps to a
+      divisor of the new total as it does whenever the total changes.
+    - An event saved before Feedback 8 keeps the distance and face size it was set up
+      with, and computes exactly as before (Assumption 60).
   - **Advanced:** each archer shoots their own target face type, face size and
     distance, so Stage 1 asks for none of them: selecting Advanced hides the
-    distance and face-size dropdowns and shows a note that they are chosen per archer
-    in Stage 2 (§5.2). Everything else on Stage 1 is unchanged. (Feedback 4 left this
-    mode as a "TBA" placeholder; Feedback 5 builds it.)
+    round dropdown (before Feedback 8, the distance and face-size dropdowns) and shows a
+    note that they are chosen per archer in Stage 2 (§5.2). Everything else on Stage 1 is
+    unchanged. (Feedback 4 left this mode as a "TBA" placeholder; Feedback 5 builds it.)
+    Feedback 8 changes only simple setup: advanced setup still chooses a distance, face
+    size and face type per archer, and still infers indoor or outdoor from the distance
+    (indoor if at most 25 m, Assumption 22).
 - Submitting this stage computes and stores the full rotation schedule (§5.3)
   over `n_archers` archer *positions* (not yet bound to names/handicaps), then
   proceeds to Stage 2. The schedule has `total_arrows // n_pass` rotations,
@@ -238,6 +252,12 @@ event-wide settings (no archer identities yet):
 - Exactly `n_archers` rows (fixed from Stage 1, not a generic fixed-size form),
   each collecting: `name`, `bowstyle` (dropdown: Recurve / Compound / Barebow /
   Longbow — required, no longer optional free text), `handicap`.
+- **Names must tell the archers apart** (Feedback 8). Two archers whose names are the same,
+  ignoring case and leading or trailing spaces, are rejected with a message naming both rows
+  and asking for names that can be told apart, e.g. "Rows 1 and 3 have the same name
+  ('Alex'). Use names that tell the archers apart, e.g. 'Alex W' and 'Alex T'." The later
+  of the two rows is the one reported as the offending row; nothing is stored
+  (Assumption 61).
 - `handicap` must be a number in the allowed AGB handicap range **0 to 150**
   (inclusive); anything else (including non-numeric input) is rejected with a
   message naming the row and the range, and nothing is stored.
@@ -248,8 +268,9 @@ event-wide settings (no archer identities yet):
     Assumption 34). Default `10 zone` (the standard 10-ring face).
   - *Face size* — the diameters (in cm) that `archeryutils`'s standard rounds use:
     20, 35, 40, 50, 60, 65, 80 and 122. Default 60 cm.
-  - *Distance* — the same grouped Metric/Imperial dropdown as simple setup (§5.1).
-    Default 20 yd.
+  - *Distance* — the standard distances, grouped Metric (18, 25, 30, 40, 50, 60, 70,
+    90 m) and Imperial (20, 25, 30, 40, 50, 60, 80, 100 yd), as simple setup offered
+    before Feedback 8. Default 20 yd.
   Any combination can be chosen (a combination is not checked against a real round,
   Assumption 24). Invalid values are rejected naming the row, and nothing is stored.
 - A standalone score-to-handicap conversion utility is also reachable from this
@@ -265,10 +286,30 @@ event-wide settings (no archer identities yet):
 
 #### 5.2a Per-archer target resolution (target setup x bowstyle)
 
-Each archer's target (and therefore their per-arrow PMF, per §2) is resolved
-from a target setup (a distance and a face size) and that archer's bowstyle, by
-building an `archeryutils` `Target` directly. In **simple** setup the setup is the
-one chosen for the event (§5.1) and the bowstyle picks the scoring system:
+Each archer's target (and therefore their per-arrow PMF, per §2) is an `archeryutils`
+`Target`, resolved from the event's or the archer's target setup and the archer's bowstyle.
+
+In **simple** setup (Feedback 8) the setup is the round chosen for the event (§5.1). Every
+archer shoots that round's target (distance, diameter, scoring system and `indoor` flag
+exactly as `archeryutils` defines them), except that a **Compound** archer shoots the round's
+**compound twin** when it has one: the `archeryutils` round named like it with
+"compound" added (codename `<round>_compound`, or `<round>_compound_triple` for a
+`<round>_triple`) that has the same distance and diameter and differs only in its scoring
+system (Assumption 57). For example:
+
+| Round chosen | Recurve / Barebow / Longbow | Compound |
+|---|---|---|
+| Portsmouth | `10_zone` | `10_zone_compound` (Portsmouth Compound; only the inner X-ring scores 10) |
+| WA 18m Triple | `10_zone_5_ring` | `10_zone_5_ring_compound` (WA 18m Compound Triple) |
+| Worcester, Vegas 300, any outdoor round | as the round | as the round (no compound twin) |
+
+The existing `per_arrow_pmf` picks the arrow diameter from `target.indoor`, so no separate
+handling is needed for that.
+
+**Events saved before Feedback 8** (Assumption 60) keep a simple setup of a distance and a
+face size, resolved as Feedback 4 specified: the standard 10-zone face at that distance and
+size, `indoor` inferred from the distance (at most 25 m, Assumption 22), and the bowstyle
+picking the scoring system:
 
 | Bowstyle | Scoring system | Condition |
 |---|---|---|
@@ -276,17 +317,12 @@ one chosen for the event (§5.1) and the bowstyle picks the scoring system:
 | Compound | `10_zone` | the distance is outdoor |
 | Recurve / Barebow / Longbow | `10_zone` | always |
 
-The target's diameter and distance are the chosen face size and distance, and
-its `indoor` flag is the inferred indoor/outdoor classification; the existing
-`per_arrow_pmf` then picks the matching arrow diameter automatically (it reads
-`target.indoor`), so no separate handling is needed for that. The reduced 10 is
-applied only indoors, as in Feedback 2 ("if indoor ensure compounds are using
-small 10"), and matches how `archeryutils` models compound rounds (Assumption 23).
-
-Two choices reproduce `archeryutils`'s own rounds exactly (and are tested against
-them): 20 yd / 60 cm is Portsmouth (and `portsmouth_compound` for Compound), and
-18 m / 40 cm is WA 18 (and `wa18_compound`). Longbow was added by Feedback 3 and is
-scored exactly like Recurve/Barebow (Assumption 18).
+The reduced 10 is applied only indoors, as in Feedback 2 ("if indoor ensure compounds are
+using small 10"), matching how `archeryutils` models compound rounds (Assumption 23). Two of
+these choices reproduce `archeryutils`'s own rounds exactly (and are tested against them):
+20 yd / 60 cm is Portsmouth (and `portsmouth_compound` for Compound), and 18 m / 40 cm is
+WA 18 (and `wa18_compound`). Longbow was added by Feedback 3 and is scored exactly like
+Recurve/Barebow (Assumption 18).
 
 In **advanced** setup each archer has their own setup, with a face type chosen
 explicitly, and that face type is used exactly as chosen: the target is built from
@@ -510,6 +546,10 @@ show an empty state (every archer on 0 points, no result rows).
   way as a pass's handicap but over every arrow so far, so after the last pass it equals the
   handicap a full-round calculation of their whole score would give. It is "-" (empty in a
   CSV) until the archer has a completed pass or if their total is 0, which has none.
+  **Once the event is complete** (every pass of the schedule completed) it is called the
+  **end handicap** instead, everywhere "to-date handicap" is shown: the leaderboard column,
+  the archer headings, the CSV column headers (`End handicap`) and the PDF (Feedback 8;
+  Assumption 62). The value is the same; only the name changes.
 - **Leaderboard** (on the Results page, above the pairwise results): a table with
   **Rank | Archer | Points | Passes decided | Starting handicap | To-date handicap**,
   ordered by points, highest first. Points are passes won; "Passes decided" is the number
@@ -618,10 +658,12 @@ built by Feedback 5) exists.
     the side of its own line that does not cross the other's). A marker is drawn for **every pass the archer has scored so
     far, whoever their opponent was** (including a bye pass shot alone) — not only for
     passes shared with the opponent on this page (a bug fixed by Feedback 5). By
-    default only the scores of the pass currently being scored are shown (none until
-    that match has scores); a "Show previous passes' scores too" checkbox adds the
-    earlier passes' scores for both archers, so the number of lines grows as the event
-    goes on (Assumption 31).
+    default a match page shows only the scores of the pass currently being scored (none
+    until that match has scores), and the pair chart on the results page shows the scores
+    of **every pass the two archers shot against each other** (Feedback 8; Assumption 63);
+    a "Show previous passes' scores too" checkbox adds every other scored pass of both
+    archers, so the number of lines grows as the event goes on (Assumption 31). The chart
+    payload lists the passes the pair shared (`shared_passes`).
   - **Axis limits:** the x-axis always covers every score marker the chart can show,
     with a small margin, widening beyond the trimmed range of the curves when a score
     falls outside it (so no line is drawn outside the plot). The range is computed once
@@ -827,7 +869,9 @@ built by Feedback 5) exists.
     the final pass has been scored (there is no advance button on the last pass),
     rather than requiring an extra confirmation click.
 22. **Indoor/outdoor is inferred from the distance: indoor if at most 25 m, else
-    outdoor.** Feedback 4 asked for this to be inferred ("I think all distances >30m
+    outdoor.** (Feedback 8: in simple setup this is superseded by the chosen round's own
+    `indoor` flag, Assumption 58; it still applies to advanced setup and to simple-setup
+    events saved before Feedback 8, Assumption 60.) Feedback 4 asked for this to be inferred ("I think all distances >30m
     class as outdoor though check this"). Surveying every round in `archeryutils`
     (its AGB, WA, AA and IFAA sets): no round beyond 30 m is flagged indoor, which
     confirms that expectation. The indoor-flagged rounds are at 18 m, 25 m (WA 25m,
@@ -842,7 +886,9 @@ built by Feedback 5) exists.
     Revisit when the advanced setup mode lets the scorer state indoor/outdoor.
     Arrow diameters are the AGB handicap scheme's own (indoor 9.3 mm, outdoor 5.5 mm),
     chosen by the existing `per_arrow_pmf` from `target.indoor`.
-23. **Compound's reduced 10 is applied only when the distance is indoor.**
+23. **Compound's reduced 10 is applied only when the distance is indoor.** (Feedback 8:
+    in simple setup this is superseded by the round's compound twin, Assumption 57; it still
+    applies to simple-setup events saved before Feedback 8.)
     Feedback 4 says compound archers must "still have the reduced size 10"; the
     earlier requirement (Feedback 2) was explicitly "if indoor ensure compounds are
     using small 10", and `archeryutils` uses `10_zone_compound` only for indoor
@@ -899,8 +945,9 @@ built by Feedback 5) exists.
     (the old chart used only passes the pair had shared, so a pair that has not met
     before showed nothing). "Latest" is the pass currently being scored, so by default
     a match page shows just this pass's two scores (none before they are saved), and
-    the pair-history page, which has no match being scored, shows the current pass's
-    scores of the two archers too. Pass labels are drawn on the chart as "P" and the
+    ~~the pair-history page, which has no match being scored, shows the current pass's
+    scores of the two archers too.~~ Superseded by Feedback 8: the pair chart on the results
+    page shows every pass the pair shared by default (Assumption 63). Pass labels are drawn on the chart as "P" and the
     pass number, rotated beside the line near its top, in the archer's colour: the first
     archer's on the left of the line and the second's on the right by default, switched to
     the other side if that would stick out of the plot or cross another marker line, and
@@ -1109,3 +1156,61 @@ built by Feedback 5) exists.
 55. **Numbering.** The Feedback 7 list in `feedback.md` numbers its items 1, 2, 2, 3; they are
     taken as four items (legend, confirm, per-pass starting handicap, default `n_lookback`),
     which are Assumptions 51, 54, 53 and 52.
+
+56. **Which rounds simple setup offers (Feedback 8; the owner's choice).** "Simple mode select
+    round rather than face and distance. Use archery utils round definitions, such as
+    Portsmouth 60cm 10 zone, 20y." Asked, the owner chose rounds shot at **one distance on one
+    target face** only: every pass of an event uses one target, as before, and a round that
+    changes distance (York, WA 1440, most imperial outdoor rounds) would need each pass mapped
+    to a distance. The list is built from `archeryutils`'s own round sets at run time (every
+    round whose passes all share one distance, diameter and scoring system), so it follows
+    the installed `archeryutils` version. Every round set is searched, including Archery
+    Australia's and the miscellaneous set (Frostbite, Lancaster, the 252s and the 2 and 3 dozen
+    practice rounds, which suit club head-to-heads); imperial outdoor, field and AGB VI rounds
+    all change distance or face, so that rule leaves them out. The single-target IFAA Indoor
+    and WA VI rounds are kept. Owner: the list can be trimmed to chosen sets if it is too long.
+57. **Compound twins (Feedback 8; the owner's choice).** `archeryutils` lists the compound and
+    triple-face versions of many rounds as separate rounds. Asked, the owner chose to hide the
+    compound versions and give Compound archers that round's compound scoring automatically, as
+    simple setup already did indoors. A round counts as another's compound twin only if its
+    codename is the other's with `_compound` inserted (`portsmouth_compound`,
+    `wa18_compound_triple`) **and** it has the same distance and diameter; rounds named
+    "Compound" that are not twins by that rule (WA 50m Compound, WA 40m Compound, WA 660 (50m)
+    Compound and its 6-zone version) are different targets, so they are listed as rounds of
+    their own and shot as defined by every archer. A round with no twin (Worcester, Vegas
+    300, every outdoor round) is shot as defined by Compound archers too; outdoors this
+    matches Assumption 23, and indoors it follows `archeryutils`, which defines no compound
+    version of those rounds.
+58. **Indoor or outdoor comes from the round (Feedback 8).** The round's own `indoor` flag
+    is used rather than the 25 m rule of Assumption 22, so the round is computed exactly as
+    `archeryutils` (and the calculator, §5.5) computes it. This resolves the Stafford case
+    Assumption 22 noted (30 m, indoor). One quirk is inherited: `archeryutils` flags the IFAA
+    Indoor rounds (10 yd) as outdoor, so they use the outdoor arrow diameter.
+59. **Total arrows follows the round, but can be changed (Feedback 8; the owner's choice).**
+    Choosing a round sets Total arrows to the round's arrow count, because a round implies
+    one; the scorer can still change it, since a head-to-head event is often shorter or
+    longer than the round. Only choosing a round sets it: changing Total arrows afterwards
+    does not change the round.
+60. **Events saved before Feedback 8.** Their simple setup stores a distance and a face size,
+    not a round, and they may have been started. Changing their target would change their
+    results, so they keep it and compute exactly as before (§5.2a); the event document's
+    schema version goes from 1 to 2, and a version 1 document is read unchanged apart from
+    its version number. Only a new or re-submitted Stage 1 stores a round.
+61. **Distinguishable names (Feedback 8).** "If 2 names are identical, raise an error": names
+    are compared after removing leading and trailing spaces and ignoring case, since "Alex"
+    and "alex " cannot be told apart on a scoresheet; "Alex W" and "Alex T" are different. The
+    check runs after each row's own checks, and the first repeated name found (in row order)
+    is reported, with its later row highlighted. Names are stored as typed (trimmed), not
+    changed in case.
+62. **"End" handicap (Feedback 8).** "Change 'to-date' to 'end' once event is completed": the
+    event is complete when every pass of its schedule is completed (the same condition that
+    sets the stored status to `complete`). The rename applies to the pages and the exports,
+    so that a file exported after the last pass says what it is. Before then the name stays
+    "to-date".
+63. **Pair chart on the results page (Feedback 8).** "If pair shown has had more than one match
+    together then vertical lines for all shared passes should be plotted by default": the
+    results page's pair chart has no pass being scored, so its default markers are now the
+    scores of every completed or scored pass the two archers shot against each other (one
+    pass or several; a pair who never met shows none). The match page keeps showing only the
+    current pass by default. The "Show previous passes' scores too" checkbox still adds every
+    scored pass of both archers, whoever the opponent.

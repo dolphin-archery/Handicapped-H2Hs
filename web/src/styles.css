@@ -57,3 +57,24 @@
 .mantine-Alert-message {
   overflow-wrap: anywhere;
 }
+
+/* Pass tables: the Winner's Yes in green and No in red (Feedback 8). Mantine's own green and red
+   text colours fall below 4.5:1 contrast on white, so these shades are chosen to pass in both
+   schemes: light #237032 6.1:1 and #c92a2a 5.5:1 on white; dark #69db7c 8.9:1 and #ff8787 6.7:1
+   on #242424. */
+.winner-yes,
+.winner-no {
+  font-weight: 600;
+}
+.winner-yes {
+  color: #237032;
+}
+.winner-no {
+  color: #c92a2a;
+}
+[data-mantine-color-scheme="dark"] .winner-yes {
+  color: #69db7c;
+}
+[data-mantine-color-scheme="dark"] .winner-no {
+  color: #ff8787;
+}
