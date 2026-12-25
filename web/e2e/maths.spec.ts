@@ -142,8 +142,10 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 test("the page text is readable before the engine has loaded", async ({ page }) => {
-  // The engine's runtime comes from the Pyodide CDN: with it blocked the engine never starts.
-  await page.route("**://cdn.jsdelivr.net/**", (route) => route.abort());
+  // The engine's runtime comes from the Pyodide CDN. Holding the request open (never answering it)
+  // keeps the engine loading for the whole test; aborting it made the engine fail at once on fast
+  // machines, so the "Loading the demo" status could vanish before it was checked.
+  await page.route("**://cdn.jsdelivr.net/**", () => {});
   await page.goto("./#/maths");
   await expect(page.getByRole("heading", { name: "The percentile method" })).toBeVisible();
   await expect(page.getByText("A higher percentile means a better pass")).toBeVisible();

@@ -5195,3 +5195,9 @@ Owner answers to the UI-52 review questions, plus one wording fix.
 **Screenshots** (390 x 844 and 1440 x 900, light and dark, in the session scratchpad `shotsci/`): the match table and pass cards look as before; the table still scrolls sideways at 390 px, the pass cards (no bye in the seed) are unchanged.
 
 **Notes:** `maths.spec.ts` "the page text is readable before the engine has loaded" fails on the `mobile` project locally (4 of 4, also without these changes) because the aborted Pyodide import makes the engine fail at once, so the "Loading the demo" status has already gone; it passed in CI and on chromium. Not changed; it is timing dependent and worth a look if it ever fails in CI. The bye badge fix was not seen on a seeded bye match.
+
+## CI fix: maths "readable before the engine has loaded" test (2026-12-25) - DONE
+
+- Cause (measured by the CI-fix agent): the test aborted the Pyodide CDN request, so the engine failed almost at once and the "Loading the demo" status could disappear before it was checked. It failed 4 of 4 locally on mobile, including with the other CI fixes stashed, and passed in CI only by timing.
+- Fix: the test now holds the CDN request open (a route handler that never answers), so the engine stays loading for the whole test, which is what the test means to check. No assertion changed.
+- Verification: `npx playwright test e2e/maths.spec.ts -g "readable before the engine" --project=mobile --project=chromium --project=webkit --repeat-each=4`: 12 passed. Prettier and eslint clean on the file. The full mobile suite was then run locally (see below in this entry's commit message or the next entry).
