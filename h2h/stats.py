@@ -147,6 +147,69 @@ def n_pass_score_distribution(pmf: dict[float, float], n_pass: int) -> dict[floa
     return {float(i): float(p) for i, p in enumerate(total) if p > 0.0}
 
 
+def team_score_distribution(
+    members: list[tuple[float, targets.Target]],
+    n_pass: int,
+) -> dict[float, float]:
+    """Compute the exact distribution of a team's total over n_pass arrows each.
+
+    Each member shoots `n_pass` arrows on their own target at their own
+    handicap, so their total is `n_pass_score_distribution` of their own
+    per-arrow PMF. Arrows are independent, so the team total is the
+    convolution of the members' totals.
+
+    Parameters
+    ----------
+    members : list[tuple[float, archeryutils.targets.Target]]
+        One `(handicap, target)` pair per team member; at least one.
+    n_pass : int
+        Number of arrows each member shoots. Must be a positive integer.
+
+    Returns
+    -------
+    dict[float, float]
+        Mapping of achievable team total to its probability. Probabilities
+        sum to 1. Usable with `percentile` like an individual distribution.
+
+    Raises
+    ------
+    ValueError
+        If `members` is empty or `n_pass` is not a positive integer.
+    """
+    if not members:
+        raise ValueError("A team needs at least one member.")
+
+    total: np.ndarray | None = None
+    for handicap, target in members:
+        dist = n_pass_score_distribution(per_arrow_pmf(handicap, target), n_pass)
+        dense = np.zeros(int(max(dist)) + 1)
+        for score, prob in dist.items():
+            dense[int(score)] = prob
+        total = dense if total is None else np.convolve(total, dense)
+
+    return {float(i): float(p) for i, p in enumerate(total) if p > 0.0}
+
+
+def team_max_score(members: list[tuple[float, targets.Target]], n_pass: int) -> float:
+    """Compute a team's maximum total: the sum of each member's maximum.
+
+    Parameters
+    ----------
+    members : list[tuple[float, archeryutils.targets.Target]]
+        One `(handicap, target)` pair per team member.
+    n_pass : int
+        Number of arrows each member shoots.
+
+    Returns
+    -------
+    float
+        Sum over members of `n_pass` times their best per-arrow score.
+    """
+    return float(
+        sum(n_pass * max(per_arrow_pmf(h, t)) for h, t in members)
+    )
+
+
 def percentile(distribution: dict[float, float], observed_score: float) -> float:
     """Compute an archer's percentile for a score under their own distribution.
 

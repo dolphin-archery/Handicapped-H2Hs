@@ -556,5 +556,353 @@
     "gate": false,
     "needs_review": true,
     "completed": true
+  },
+  {
+    "id": "UI-31",
+    "name": "Maths page shell and KaTeX",
+    "phase": "Phase 9 - Feedback 9",
+    "description": "UISpec 7.1 (route, navbar), 7.3 (How it works) and decision D19. Add `katex` pinned from npm (approved by the owner 2026-12-24) and regenerate `THIRD_PARTY_NOTICES.md`; add a lazily loaded `#/maths` route 'How it works' in the navbar after Handicap calculator, linked from the chart's 'How the winner is decided' text, the About page and Home's empty state; build the page skeleton with the simple section always visible and a 'Show the full explanation' button that reveals the full section with `Collapse`.",
+    "depends_on": ["UI-30"],
+    "tests": [
+      "Playwright: the navbar opens #/maths; the full explanation is hidden until the button is pressed and hidden again by 'Hide the full explanation'.",
+      "Vitest: a sample equation renders KaTeX markup.",
+      "The production build puts KaTeX in the maths route's chunk, not the main chunk (check the build output).",
+      "Playwright: the page makes no request outside the site's origin apart from the existing Pyodide and PyPI ones.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-32",
+    "name": "Maths page: simple explanation and static figures",
+    "phase": "Phase 9 - Feedback 9",
+    "description": "UISpec 7.3 (How it works, simple explanation) and D20. Write `scripts/maths_figures.py` (run with `uv run`) that computes the figure data through the engine and writes committed JSON; draw the static figures with Chart.js from it, styled from the theme, each with a caption and a text alternative; hand-drawn SVG diagrams where a chart does not fit (e.g. a target face). Write the simple explanation: what a handicap is and why it is useful, the spread of scores, why adding points does not work (different spreads), the percentile method, ties and handicap updating in plain words; no equations.",
+    "depends_on": ["UI-31"],
+    "tests": [
+      "pytest: running the script reproduces the committed JSON.",
+      "Playwright: every simple-section figure is visible and has a caption and an accessible name.",
+      "The simple section contains no KaTeX elements.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-33",
+    "name": "Maths page: full explanation",
+    "phase": "Phase 9 - Feedback 9",
+    "description": "UISpec 7.3 (How it works, full explanation). Build the derivation from `mathsExplained.md`: handicap to angular spread, the arrow landing model, ring probabilities and the line-cutter rule, the one-arrow distribution, convolution to a pass, percentiles and the tie-break chain (percentile, score, closest to the middle), the equivalent handicap, and the moving-average handicap update; a table of symbols; Limitations; a numbered References list citing Archery Geekery where appropriate and `archeryutils` only as a reference. Never name `archeryutils` or app functions, files or modules. (`mathsExplained.md` was corrected to the current tie-break on 2026-12-24.)",
+    "depends_on": ["UI-32"],
+    "tests": [
+      "Vitest: every symbol in the page's equations appears in the symbol table.",
+      "Vitest or Playwright: the rendered text contains none of a list of code names (e.g. `per_arrow_pmf`, `handicap_scheme`, `stats.py`, `h2h`).",
+      "Every reference's URL or DOI is checked and recorded in the logbook.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-34",
+    "name": "Maths page: live demo",
+    "phase": "Phase 9 - Feedback 9",
+    "description": "UISpec 5.4 (`maths_demo`) and 7.3 (live demo). Add the bridge command (round, two handicaps, number of arrows, optional scores; returns both distributions, means and percentiles, ok/error envelope) and a demo panel on the simple section: round select (the Stage 1 list), two handicap inputs and optional scores, a chart of both distributions and the percentiles and winner. Show a loading state until the engine is ready; the rest of the page must not wait for it.",
+    "depends_on": ["UI-33"],
+    "tests": [
+      "pytest: `maths_demo` equals `stats` called directly, and invalid handicaps or rounds give validation errors.",
+      "Playwright: changing a handicap changes the curve and the percentile text; the page text is readable before the engine has loaded.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-35",
+    "name": "Feedback 9 review",
+    "phase": "Phase 9 - Feedback 9",
+    "description": "Full checks; screenshots of the maths page at 1440x900 and 390x844 in light and dark mode with the full explanation closed and open, and of the demo; logbook. Then stop for the owner's review of the content.",
+    "depends_on": ["UI-34"],
+    "tests": [
+      "Run pytest, the Pyodide gate, typecheck, lint, format check, Vitest, build and the affected Playwright specs on chromium; the owner pushes and CI runs all three browsers.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "The owner reviews the result."
+    ],
+    "gate": false,
+    "needs_review": true,
+    "completed": true
+  },
+  {
+    "id": "UI-36",
+    "name": "Event format choice",
+    "phase": "Phase 10 - Feedback 10",
+    "description": "UISpec 7.3 (New event), D22, 7.1 (routes and navbar by format); AISpec 5.9. 'New event' opens a modal with Round robin and Single match (no default) and creates the document with `new_document(..., format)`; Home shows a format badge; the navbar and route guards follow the format. Depends on prd task 81.",
+    "depends_on": ["UI-35"],
+    "tests": [
+      "Playwright: each choice lands on its own Stage 1; Home shows the badges.",
+      "Playwright: an imported schema 2 backup opens as a round robin.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-37",
+    "name": "Single match setup",
+    "phase": "Phase 10 - Feedback 10",
+    "description": "UISpec 7.3 (Single match setup); AISpec 5.10 (Setup). Stage 1: competitors, scoring system, match length prefilled by system and competitors, simple or advanced target; Stage 2: the two competitors with the existing row checks; 'Start match'. Depends on prd tasks 78 and 81.",
+    "depends_on": ["UI-36"],
+    "tests": [
+      "Playwright: the defaults are 3 arrows and 6 set points (set system) or 3 arrows and 5 ends (cumulative); 0 and 31 are refused.",
+      "Playwright: drafts survive a reload; 'Start match' opens the match page.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-38",
+    "name": "Single match scoring",
+    "phase": "Phase 10 - Feedback 10",
+    "description": "UISpec 7.3 (Single match scoring); AISpec 5.10 (Set system, Cumulative system, Shoot-off, Entering and correcting scores). Score entry per set or end, the match table, editing the latest entry, the shoot-off card with the closest-to-the-middle choice when needed, and the result. Values come from `single_match`. Depends on prd tasks 77, 78 and 81.",
+    "depends_on": ["UI-37"],
+    "tests": [
+      "Playwright: a set match won 6-2; a set match reaching 5-5 and won in a shoot-off; a shoot-off tied on percentile and score that asks for closest to the middle.",
+      "Playwright: a cumulative match won on total percentile, and one with equal percentiles going to a shoot-off.",
+      "Playwright: the latest set can be edited and an earlier one cannot; the values equal the bridge fixtures.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-39",
+    "name": "Single match chart",
+    "phase": "Phase 10 - Feedback 10",
+    "description": "UISpec 7.3 (Single match scoring, right column); AISpec 5.10 (Graph view). Draw the `match_chart` payload with the existing chart component. Depends on prd task 80.",
+    "depends_on": ["UI-38"],
+    "tests": [
+      "Vitest: the dataset builder for a set payload gives markers S1..Sn, and for a cumulative payload one T marker per competitor.",
+      "Playwright: with Graph view on the chart appears and its markers follow the entered sets.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-40",
+    "name": "Series, rematch and exports",
+    "phase": "Phase 10 - Feedback 10",
+    "description": "UISpec 7.3 (Single match scoring, rematch buttons; Single match results); AISpec 5.10 (Rematches and the series, Outputs and exports). Rematch buttons with the updated-handicap preview (individuals), the `#/e/:id/series` page with the tally and every match, and the CSV and PDF downloads. Depends on prd tasks 78, 79 and 81.",
+    "depends_on": ["UI-39"],
+    "tests": [
+      "Playwright: two matches with an updated-handicap rematch show the new handicaps before starting, then the tally 1-1 or 2-0 on the results page.",
+      "Playwright: the downloads match the fixtures except the timestamp; the PDF starts with %PDF-.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-41",
+    "name": "Maths page: single match",
+    "phase": "Phase 10 - Feedback 10",
+    "description": "UISpec 7.3 (How it works). Add the set and cumulative systems and the shoot-off to the simple and full explanations, with a figure (e.g. set distributions for two handicaps).",
+    "depends_on": ["UI-40"],
+    "tests": [
+      "The UI-33 symbol and code-name checks still pass.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-42",
+    "name": "Feedback 10 review",
+    "phase": "Phase 10 - Feedback 10",
+    "description": "Full checks; screenshots of every view Feedback 10 added (New event modal, single match Stage 1 and 2, scoring with a shoot-off, the chart, the series page) at both sizes and in both colour schemes; logbook. Then stop for the owner's review.",
+    "depends_on": ["UI-41"],
+    "tests": [
+      "Run pytest, the Pyodide gate, typecheck, lint, format check, Vitest, build and the affected Playwright specs on chromium; the owner pushes and CI runs all three browsers.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "The owner reviews the result."
+    ],
+    "gate": false,
+    "needs_review": true,
+    "completed": false
+  },
+  {
+    "id": "UI-43",
+    "name": "Teams in Stage 1",
+    "phase": "Phase 11 - Feedback 11",
+    "description": "UISpec 7.3 (Teams); AISpec 5.11 (Setup). Competitors control in both formats; team size 2 to 6; round robin 'Total arrows (whole team)' and 'Arrows per archer per pass' (only values where team size times k divides the total, snapping) with the default following the team size until edited; 'Number of teams' label; team match defaults in single match. Depends on prd task 86.",
+    "depends_on": ["UI-42"],
+    "tests": [
+      "Playwright: the default is 3 for a team of 2 and 2 for sizes 3 to 6 until the user changes it, snapped when invalid (team of 4, 60 arrows: not 2); team size times k always divides the total and the summary shows 10 passes for 60 arrows, teams of 2, k = 3.",
+      "Playwright: single match team defaults are 2 / 5 / 4.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-44",
+    "name": "Team entry in Stage 2",
+    "phase": "Phase 11 - Feedback 11",
+    "description": "UISpec 7.3 (Teams, Stage 2); AISpec 5.11 (Setup). Team sections on desktop and cards on phones, team names and member rows, row-highlighted errors, updating control hidden for teams. Depends on prd tasks 83 and 86.",
+    "depends_on": ["UI-43"],
+    "tests": [
+      "Playwright: a repeated team name and a member name repeated across teams are refused with the row highlighted, and nothing typed is lost.",
+      "Playwright: the phone layout shows one card per team.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-45",
+    "name": "Team wording, tables and exports",
+    "phase": "Phase 11 - Feedback 11",
+    "description": "UISpec 7.3 (Teams); AISpec 5.11 (Handicaps and wording). 'Team' throughout, no handicap columns, the Teams results tab, members under the Stage 3 pairings, exports. Depends on prd tasks 84 and 86.",
+    "depends_on": ["UI-44"],
+    "tests": [
+      "Playwright: a 3-team round robin runs to completion and no page shows 'Archer' headings or handicap columns.",
+      "Playwright: CSV headers match the fixtures.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-46",
+    "name": "Team single match",
+    "phase": "Phase 11 - Feedback 11",
+    "description": "UISpec 7.3 (Teams, Single match scoring); AISpec 5.10 and 5.11. Team match entry with team totals, the team shoot-off, and only the same-handicaps rematch. Depends on prd tasks 85 and 86.",
+    "depends_on": ["UI-45"],
+    "tests": [
+      "Playwright: a team set match reaching 4-4 goes to a shoot-off entered as team totals.",
+      "Playwright: 'Rematch, updated handicaps' is not offered for teams.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-47",
+    "name": "Maths page: teams",
+    "phase": "Phase 11 - Feedback 11",
+    "description": "UISpec 7.3 (How it works). Add team distributions (the sum of every member's arrows) to the simple and full explanations, with a figure.",
+    "depends_on": ["UI-46"],
+    "tests": [
+      "The UI-33 symbol and code-name checks still pass.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-48",
+    "name": "Feedback 11 review",
+    "phase": "Phase 11 - Feedback 11",
+    "description": "Full checks; screenshots of every view Feedback 11 changed at both sizes and in both colour schemes; logbook. Then stop for the owner's review.",
+    "depends_on": ["UI-47"],
+    "tests": [
+      "Run pytest, the Pyodide gate, typecheck, lint, format check, Vitest, build and the affected Playwright specs on chromium; the owner pushes and CI runs all three browsers.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "The owner reviews the result."
+    ],
+    "gate": false,
+    "needs_review": true,
+    "completed": false
+  },
+  {
+    "id": "UI-49",
+    "name": "Help toggle",
+    "phase": "Phase 12 - Feedback 12",
+    "description": "UISpec 7.1 (header), D21. A 'Help' `Chip` beside Graph view on pages that take input, stored in settings, off by default.",
+    "depends_on": ["UI-48"],
+    "tests": [
+      "Playwright: the toggle turns on, survives a reload (polling the stored setting first) and is absent on pages without input.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-50",
+    "name": "Help content",
+    "phase": "Phase 12 - Feedback 12",
+    "description": "UISpec 7.3 (Help). 'How to use this page' panels and field descriptions on every page listed there, both formats and team entry included, with all text in `web/src/help/`.",
+    "depends_on": ["UI-49"],
+    "tests": [
+      "Playwright: with Help on each listed page shows its panel, and with Help off none does.",
+      "The axe accessibility scan stays at zero serious and critical violations.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-51",
+    "name": "About page",
+    "phase": "Phase 12 - Feedback 12",
+    "description": "UISpec 7.1 (Footer / About) and 7.3 (About). Add the overview of the modes (round robin and single match with set and cumulative systems and rematches, individuals or teams, simple or advanced setup, handicap updating, graph view, help) above the existing About text, with a prominent link to How it works.",
+    "depends_on": ["UI-50"],
+    "tests": [
+      "Playwright: the About page names every mode listed and its link opens #/maths.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "Run pytest, typecheck, lint, Vitest, build and the affected Playwright specs on chromium (AGENTS.md tiers)."
+    ],
+    "gate": false,
+    "needs_review": false,
+    "completed": true
+  },
+  {
+    "id": "UI-52",
+    "name": "Feedback 12 review",
+    "phase": "Phase 12 - Feedback 12",
+    "description": "Full checks; screenshots of every page with Help on and the About page at both sizes and in both colour schemes; logbook. Then stop for the owner's review of the wording.",
+    "depends_on": ["UI-51"],
+    "tests": [
+      "Run pytest, the Pyodide gate, typecheck, lint, format check, Vitest, build and the affected Playwright specs on chromium; the owner pushes and CI runs all three browsers.",
+      "Screenshots at 1440x900 and 390x844 in light and dark mode reviewed and described in the logbook.",
+      "The owner reviews the result."
+    ],
+    "gate": false,
+    "needs_review": true,
+    "completed": false
   }
 ]

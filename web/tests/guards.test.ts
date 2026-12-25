@@ -77,3 +77,53 @@ describe("guardEventView", () => {
     });
   });
 });
+
+describe("single match events (Feedback 10)", () => {
+  const single = (stage: 0 | 1 | 2, status: EventDocument["status"] = "setup") => ({
+    id: "e1",
+    status,
+    format: "single_match" as const,
+    setup: { stage },
+  });
+
+  it.each([
+    [single(0), "/e/e1/setup/1"],
+    [single(1), "/e/e1/setup/2"],
+    [single(2, "running"), "/e/e1/match"],
+    [single(2, "complete"), "/e/e1/match"],
+  ])("opens %o at %s", (d, path) => {
+    expect(eventHomePath(d)).toBe(path);
+  });
+
+  it("has two setup stages: Stage 3 goes to the match", () => {
+    expect(guardEventView(single(2, "running"), { kind: "setup", stage: 3 })).toEqual({
+      allowed: false,
+      redirect: "/e/e1/match",
+      message: "",
+    });
+    expect(guardEventView(single(1), { kind: "setup", stage: 2 })).toEqual({ allowed: true });
+  });
+
+  it("needs a started match for the match and series views", () => {
+    for (const kind of ["single", "series"] as const) {
+      expect(guardEventView(single(1), { kind })).toMatchObject({
+        allowed: false,
+        redirect: "/e/e1/setup/2",
+      });
+      expect(guardEventView(single(2, "running"), { kind })).toEqual({ allowed: true });
+    }
+  });
+
+  it("keeps the round robin views and the single match views apart", () => {
+    const running = single(2, "running");
+    expect(guardEventView(running, { kind: "pass" })).toMatchObject({ redirect: "/e/e1/match" });
+    expect(guardEventView(running, { kind: "results", tab: "leaderboard" })).toMatchObject({
+      allowed: false,
+    });
+    const robin = { ...doc(3, "running"), format: "round_robin" as const };
+    expect(guardEventView(robin, { kind: "single" })).toMatchObject({ redirect: "/e/e1/pass" });
+    expect(guardEventView(robin, { kind: "series" })).toMatchObject({ allowed: false });
+    // An event stored before Feedback 10 has no format and is a round robin.
+    expect(guardEventView(doc(3, "running"), { kind: "pass" })).toEqual({ allowed: true });
+  });
+});

@@ -146,12 +146,14 @@ export function createEngineHost(options: HostOptions): (message: ToEngine) => P
  * Whether a call is a PDF export, which needs fpdf2 installed first.
  *
  * @param message - A call from the client.
- * @returns True for the `export` command with kind `results_pdf`.
+ * @returns True for the `export` command with a PDF kind (`results_pdf`, or a single match's
+ *   `match_report_pdf`).
  */
 function needsPdf(message: { command: string; payload: string }): boolean {
   if (message.command !== "export") return false;
   try {
-    return (JSON.parse(message.payload) as { kind?: unknown }).kind === "results_pdf";
+    const { kind } = JSON.parse(message.payload) as { kind?: unknown };
+    return kind === "results_pdf" || kind === "match_report_pdf";
   } catch {
     return false; // the bridge answers malformed JSON with a validation error
   }

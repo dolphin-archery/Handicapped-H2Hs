@@ -18,9 +18,12 @@ const EXPECTED_ENTRIES = [
   "h2h/chart_data.py",
   "h2h/draw.py",
   "h2h/exports.py",
+  "h2h/match_outputs.py",
+  "h2h/match_play.py",
   "h2h/models.py",
   "h2h/outputs.py",
   "h2h/rotation.py",
+  "h2h/single_match.py",
   "h2h/stats.py",
 ];
 

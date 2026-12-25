@@ -20,8 +20,9 @@ import { useSettings } from "../app/settings";
 import { PairChartPanel } from "../chart/MatchChart";
 import { DownloadMenu } from "../components/ExportButtons";
 import { usePageTitle } from "../components/usePageTitle";
-import type { ArcherResults, EventDocument, PairwiseRow, Results } from "../engine/types";
+import type { ArcherResults, RoundRobinDocument, PairwiseRow, Results } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
+import { isTeamEvent } from "../app/teams";
 import { PassTable } from "../scoring/PassTable";
 
 const TAB_LABELS: Record<ResultTab, string> = {
@@ -30,6 +31,9 @@ const TAB_LABELS: Record<ResultTab, string> = {
   passes: "Passes",
   archers: "Archers",
 };
+
+/** A team event's tabs: the archers tab becomes "Teams" (Feedback 11). */
+const TEAM_TAB_LABELS: Record<ResultTab, string> = { ...TAB_LABELS, archers: "Teams" };
 
 /**
  * `#/e/:id/results/:tab` (UISpec.md 7.2 and 7.3, Results; decision D4): the event's results in
@@ -40,12 +44,14 @@ const TAB_LABELS: Record<ResultTab, string> = {
  * @param props.tab - The open tab (checked by the route guard).
  * @returns The view.
  */
-export function ResultsView({ doc, tab }: { doc: EventDocument; tab: ResultTab }) {
+export function ResultsView({ doc, tab }: { doc: RoundRobinDocument; tab: ResultTab }) {
   const results = useBridgeQuery("results", { doc }, true);
   const archers = useBridgeQuery("archer_results", { doc }, true);
   const navigate = useNavigate();
   const id = encodeURIComponent(doc.id);
-  usePageTitle(`Results: ${TAB_LABELS[tab]}`);
+  const team = isTeamEvent(doc);
+  const labels = team ? TEAM_TAB_LABELS : TAB_LABELS;
+  usePageTitle(`Results: ${labels[tab]}`);
 
   if (results.state === "loading" || archers.state === "loading") {
     return <Loader role="status" aria-label="Loading the results" />;
@@ -84,21 +90,21 @@ export function ResultsView({ doc, tab }: { doc: EventDocument; tab: ResultTab }
         <Tabs.List grow>
           {RESULT_TABS.map((value) => (
             <Tabs.Tab key={value} value={value}>
-              {TAB_LABELS[value]}
+              {labels[value]}
             </Tabs.Tab>
           ))}
         </Tabs.List>
         <Tabs.Panel value="leaderboard" pt="md">
-          <Leaderboard data={data} />
+          <Leaderboard data={data} team={team} />
         </Tabs.Panel>
         <Tabs.Panel value="pairwise" pt="md">
-          <Pairwise doc={doc} rows={data.pairwise} />
+          <Pairwise doc={doc} rows={data.pairwise} team={team} />
         </Tabs.Panel>
         <Tabs.Panel value="passes" pt="md">
-          <Passes data={data} />
+          <Passes data={data} team={team} />
         </Tabs.Panel>
         <Tabs.Panel value="archers" pt="md">
-          <Archers data={archers.data} complete={data.event_complete} />
+          <Archers data={archers.data} complete={data.event_complete} team={team} />
         </Tabs.Panel>
       </Tabs>
     </Stack>
@@ -110,26 +116,29 @@ export function ResultsView({ doc, tab }: { doc: EventDocument; tab: ResultTab }
  * menu is the one in the view's header, shown once rather than twice.
  *
  * @param props.data - The bridge's `results`.
+ * @param props.team - A team event: "Team" wording and no handicap columns.
  * @returns The tab's content.
  */
-function Leaderboard({ data }: { data: Results }) {
+function Leaderboard({ data, team }: { data: Results; team: boolean }) {
   return (
     <Stack gap="sm">
       <Text size="sm" data-testid="leaderboard-caption">
         1 point for each pass won, 0 for a pass lost. Only completed passes count (a pass is
         completed once every match in it has been scored): {data.completed_passes} of{" "}
-        {data.n_passes} so far. Archers on equal points share a rank.
+        {data.n_passes} so far. {team ? "Teams" : "Archers"} on equal points share a rank.
       </Text>
       <Table.ScrollContainer minWidth={320}>
         <Table data-testid="leaderboard-table" striped verticalSpacing="xs" horizontalSpacing="xs">
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Rank</Table.Th>
-              <Table.Th>Archer</Table.Th>
+              <Table.Th>{team ? "Team" : "Archer"}</Table.Th>
               <Table.Th>Points</Table.Th>
               <Table.Th>Passes decided</Table.Th>
-              <Table.Th>Starting handicap</Table.Th>
-              <Table.Th>{data.event_complete ? "End handicap" : "To-date handicap"}</Table.Th>
+              {!team && <Table.Th>Starting handicap</Table.Th>}
+              {!team && (
+                <Table.Th>{data.event_complete ? "End handicap" : "To-date handicap"}</Table.Th>
+              )}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -139,8 +148,8 @@ function Leaderboard({ data }: { data: Results }) {
                 <Table.Td>{row.name}</Table.Td>
                 <Table.Td>{row.points}</Table.Td>
                 <Table.Td>{row.passes_decided}</Table.Td>
-                <Table.Td>{row.starting_handicap}</Table.Td>
-                <Table.Td>{row.to_date_handicap}</Table.Td>
+                {!team && <Table.Td>{row.starting_handicap}</Table.Td>}
+                {!team && <Table.Td>{row.to_date_handicap}</Table.Td>}
               </Table.Tr>
             ))}
           </Table.Tbody>
@@ -156,15 +165,25 @@ function Leaderboard({ data }: { data: Results }) {
  *
  * @param props.doc - The event document.
  * @param props.rows - The bridge's pairwise rows.
+ * @param props.team - A team event: "Team" wording.
  * @returns The tab's content.
  */
-function Pairwise({ doc, rows }: { doc: EventDocument; rows: PairwiseRow[] }) {
+function Pairwise({
+  doc,
+  rows,
+  team,
+}: {
+  doc: RoundRobinDocument;
+  rows: PairwiseRow[];
+  team: boolean;
+}) {
   const { settings } = useSettings();
   const [open, setOpen] = useState<PairwiseRow | null>(null);
   return (
     <Stack gap="sm">
       <Text size="sm">
-        Every pair of archers who have shared at least one rotation so far, as head-to-head results.
+        Every pair of {team ? "teams" : "archers"} who have shared at least one rotation so far, as
+        head-to-head results.
       </Text>
       {rows.length === 0 ? (
         <Text size="sm">No pairs have shared a rotation yet.</Text>
@@ -173,8 +192,8 @@ function Pairwise({ doc, rows }: { doc: EventDocument; rows: PairwiseRow[] }) {
           <Table data-testid="pairwise-table" striped verticalSpacing="xs" horizontalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Archer A</Table.Th>
-                <Table.Th>Archer B</Table.Th>
+                <Table.Th>{team ? "Team A" : "Archer A"}</Table.Th>
+                <Table.Th>{team ? "Team B" : "Archer B"}</Table.Th>
                 <Table.Th>Wins A</Table.Th>
                 <Table.Th>Wins B</Table.Th>
                 <Table.Th>Result</Table.Th>
@@ -223,9 +242,10 @@ function Pairwise({ doc, rows }: { doc: EventDocument; rows: PairwiseRow[] }) {
  * The passes tab: one accordion item per pass in the bridge's `passes`, the latest open.
  *
  * @param props.data - The bridge's `results`.
+ * @param props.team - A team event: "Team" heading and no handicap columns.
  * @returns The tab's content.
  */
-function Passes({ data }: { data: Results }) {
+function Passes({ data, team }: { data: Results; team: boolean }) {
   if (data.passes.length === 0) return <Text size="sm">No pass has been scored yet.</Text>;
   const latest = String(data.passes[data.passes.length - 1].pass_index);
   return (
@@ -234,7 +254,11 @@ function Passes({ data }: { data: Results }) {
         <Accordion.Item key={pass.pass_index} value={String(pass.pass_index)}>
           <Accordion.Control>Pass {pass.pass_number}</Accordion.Control>
           <Accordion.Panel>
-            <PassTable groups={pass.groups} showStartHandicap={data.show_start_handicap} />
+            <PassTable
+              groups={pass.groups}
+              showStartHandicap={data.show_start_handicap}
+              team={team}
+            />
           </Accordion.Panel>
         </Accordion.Item>
       ))}
@@ -244,20 +268,31 @@ function Passes({ data }: { data: Results }) {
 
 /**
  * The archers tab (the Flask archer results page): one card per archer with a heading line and
- * the passes table with its Average row.
+ * the passes table with its Average row. For teams it is the Teams tab: each card lists the
+ * members with their starting handicaps, and the table has no handicap columns.
  *
  * @param props.data - The bridge's `archer_results`.
  * @param props.complete - Whether the event is complete, when the to-date handicap is called the
  *   end handicap (Feedback 8).
+ * @param props.team - A team event.
  * @returns The tab's content.
  */
-function Archers({ data, complete }: { data: ArcherResults; complete: boolean }) {
-  const start = data.show_start_handicap;
+function Archers({
+  data,
+  complete,
+  team,
+}: {
+  data: ArcherResults;
+  complete: boolean;
+  team: boolean;
+}) {
+  const start = data.show_start_handicap && !team;
   return (
     <Stack gap="sm">
       <Text size="sm">
-        Each archer&apos;s results, counting only completed passes (a pass is completed once every
-        match in it has been scored): {data.completed_passes} of {data.n_passes} so far.
+        Each {team ? "team" : "archer"}&apos;s results, counting only completed passes (a pass is
+        completed once every match in it has been scored): {data.completed_passes} of{" "}
+        {data.n_passes} so far.
       </Text>
       {data.completed_passes === 0 && (
         <Text size="sm" data-testid="no-completed-pass">
@@ -271,9 +306,18 @@ function Archers({ data, complete }: { data: ArcherResults; complete: boolean })
             {section.name}
           </Title>
           <Text size="sm" mb="xs" data-testid="archer-heading">
-            Total score {section.total_score} - starting handicap {section.starting_handicap} -{" "}
-            {complete ? "end" : "to-date"} handicap {section.to_date_handicap}
+            {section.members === undefined
+              ? `Total score ${section.total_score} - starting handicap ${section.starting_handicap} - ${complete ? "end" : "to-date"} handicap ${section.to_date_handicap}`
+              : `Total score ${section.total_score} (${section.arrows_shot} team arrows)`}
           </Text>
+          {section.members !== undefined && (
+            <Text size="sm" mb="xs" data-testid="team-members">
+              Members:{" "}
+              {section.members
+                .map((member) => `${member.name} (starting handicap ${member.handicap})`)
+                .join(", ")}
+            </Text>
+          )}
           {section.rows.length === 0 ? (
             <Text size="sm">No completed pass for {section.name} yet.</Text>
           ) : (
@@ -286,7 +330,7 @@ function Archers({ data, complete }: { data: ArcherResults; complete: boolean })
                     <Table.Th>Score</Table.Th>
                     <Table.Th>Percentile</Table.Th>
                     {start && <Table.Th>Pass starting handicap</Table.Th>}
-                    <Table.Th>Handicap</Table.Th>
+                    {!team && <Table.Th>Handicap</Table.Th>}
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -297,7 +341,7 @@ function Archers({ data, complete }: { data: ArcherResults; complete: boolean })
                       <Table.Td>{row.score}</Table.Td>
                       <Table.Td>{row.percentile}</Table.Td>
                       {start && <Table.Td>{row.start_handicap}</Table.Td>}
-                      <Table.Td>{row.handicap}</Table.Td>
+                      {!team && <Table.Td>{row.handicap}</Table.Td>}
                     </Table.Tr>
                   ))}
                   {section.average && (
@@ -306,7 +350,7 @@ function Archers({ data, complete }: { data: ArcherResults; complete: boolean })
                       <Table.Td>{section.average.score}</Table.Td>
                       <Table.Td>{section.average.percentile}</Table.Td>
                       {start && <Table.Td>{section.average.start_handicap}</Table.Td>}
-                      <Table.Td>{section.average.handicap}</Table.Td>
+                      {!team && <Table.Td>{section.average.handicap}</Table.Td>}
                     </Table.Tr>
                   )}
                 </Table.Tbody>

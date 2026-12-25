@@ -2,7 +2,7 @@
  * Device records kept beside the event documents (UISpec.md section 6): unsaved form drafts
  * (`draft:<id>`, written on a short debounce and discarded when the command succeeds, rule 8),
  * the last route of each event (`session:<id>`, for Resume, rule 4) and device settings
- * (`settings`: colour scheme, graph view and the last opened event; decisions D5 and D8).
+ * (`settings`: colour scheme, graph view, help and the last opened event; decisions D5, D8 and D21).
  *
  * These are conveniences: a failed read gives the default and a failed write returns false
  * without changing the save status, which tracks the event documents only.
@@ -17,12 +17,14 @@ export type ColorScheme = "light" | "dark" | "auto";
 export interface Settings {
   color_scheme: ColorScheme;
   graph_view: boolean;
+  help: boolean;
   last_event_id: string | null;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   color_scheme: "auto",
   graph_view: false,
+  help: false,
   last_event_id: null,
 };
 
@@ -158,6 +160,7 @@ export async function getSettings(store: EventStore): Promise<Settings> {
       : DEFAULT_SETTINGS.color_scheme,
     graph_view:
       typeof value.graph_view === "boolean" ? value.graph_view : DEFAULT_SETTINGS.graph_view,
+    help: typeof value.help === "boolean" ? value.help : DEFAULT_SETTINGS.help,
     last_event_id:
       typeof value.last_event_id === "string"
         ? value.last_event_id

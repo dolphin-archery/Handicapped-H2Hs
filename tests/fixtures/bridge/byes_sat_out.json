@@ -13,7 +13,8 @@
    "result": {
     "ok": true,
     "data": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -22,6 +23,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 4,
       "total_arrows": 60,
       "n_pass": 12,
@@ -45,7 +48,8 @@
    "command": "apply_stage1",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -54,6 +58,8 @@
      "status": "setup",
      "setup": {
       "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 4,
       "total_arrows": 60,
       "n_pass": 12,
@@ -83,8 +89,10 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -93,6 +101,8 @@
       "status": "setup",
       "setup": {
        "stage": 1,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -119,7 +129,8 @@
    "command": "stage2_info",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -128,6 +139,8 @@
      "status": "setup",
      "setup": {
       "stage": 1,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -149,6 +162,8 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
+     "team_size": null,
      "n_archers": 5,
      "setup_mode": "simple",
      "target": {
@@ -167,7 +182,8 @@
    "command": "apply_stage2",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -176,6 +192,8 @@
      "status": "setup",
      "setup": {
       "stage": 1,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -229,7 +247,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -238,6 +257,8 @@
       "status": "setup",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -299,7 +320,8 @@
    "command": "redraw",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -308,6 +330,8 @@
      "status": "setup",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -368,7 +392,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -377,6 +402,8 @@
       "status": "setup",
       "setup": {
        "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -438,7 +465,8 @@
    "command": "pairings",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -447,6 +475,8 @@
      "status": "setup",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -505,6 +535,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "passes": [
       {
        "pass_number": 1,
@@ -561,7 +592,8 @@
    "command": "start_event",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -570,6 +602,8 @@
      "status": "setup",
      "setup": {
       "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -629,7 +663,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -638,6 +673,8 @@
       "status": "running",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -699,7 +736,8 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -708,6 +746,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -766,6 +806,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "pass_index": 0,
      "pass_number": 1,
      "n_passes": 3,
@@ -811,7 +852,8 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -820,6 +862,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -879,6 +923,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "pass_index": 0,
      "pass_number": 1,
      "n_passes": 3,
@@ -913,7 +958,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -922,6 +968,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -986,8 +1034,10 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -996,6 +1046,8 @@
       "status": "running",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -1113,7 +1165,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1122,6 +1175,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -1196,8 +1251,10 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1206,6 +1263,8 @@
       "status": "running",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -1330,7 +1389,8 @@
    "command": "advance",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1339,6 +1399,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -1415,7 +1477,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1424,6 +1487,8 @@
       "status": "running",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -1502,7 +1567,8 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1511,6 +1577,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -1586,6 +1654,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "pass_index": 1,
      "pass_number": 2,
      "n_passes": 3,
@@ -1631,7 +1700,8 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1640,6 +1710,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -1716,6 +1788,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "pass_index": 1,
      "pass_number": 2,
      "n_passes": 3,
@@ -1750,7 +1823,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1759,6 +1833,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -1840,8 +1916,10 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -1850,6 +1928,8 @@
       "status": "running",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -1983,7 +2063,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -1992,6 +2073,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -2082,8 +2165,10 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2092,6 +2177,8 @@
       "status": "running",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -2232,7 +2319,8 @@
    "command": "advance",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2241,6 +2329,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -2333,7 +2423,8 @@
     "ok": true,
     "data": {
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2342,6 +2433,8 @@
       "status": "running",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -2436,7 +2529,8 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2445,6 +2539,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -2536,6 +2632,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "pass_index": 2,
      "pass_number": 3,
      "n_passes": 3,
@@ -2571,7 +2668,8 @@
    "command": "match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2580,6 +2678,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -2672,6 +2772,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "pass_index": 2,
      "pass_number": 3,
      "n_passes": 3,
@@ -2706,7 +2807,8 @@
    "command": "record_match",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2715,6 +2817,8 @@
      "status": "running",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -2812,8 +2916,10 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "document": {
-      "schema_version": 2,
+      "schema_version": 4,
+      "format": "round_robin",
       "id": "fixture-byes_sat_out",
       "name": "New event",
       "created_at": "2026-10-04T15:30:12",
@@ -2822,6 +2928,8 @@
       "status": "complete",
       "setup": {
        "stage": 3,
+       "competitors": "individual",
+       "team_size": null,
        "n_archers": 5,
        "total_arrows": 24,
        "n_pass": 12,
@@ -2971,7 +3079,8 @@
    "command": "overview",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -2980,6 +3089,8 @@
      "status": "complete",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -3080,6 +3191,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "pass_index": 2,
      "pass_number": 3,
      "n_passes": 3,
@@ -3115,7 +3227,8 @@
    "command": "results",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3124,6 +3237,8 @@
      "status": "complete",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -3224,6 +3339,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "leaderboard": [
       {
        "archer_index": 4,
@@ -3445,7 +3561,8 @@
    "command": "archer_results",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3454,6 +3571,8 @@
      "status": "complete",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -3554,6 +3673,7 @@
    "result": {
     "ok": true,
     "data": {
+     "competitors": "individual",
      "sections": [
       {
        "archer_index": 0,
@@ -3721,7 +3841,8 @@
    "command": "pair_chart",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -3730,6 +3851,8 @@
      "status": "complete",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -4092,7 +4215,8 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4101,6 +4225,8 @@
      "status": "complete",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -4214,7 +4340,8 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4223,6 +4350,8 @@
      "status": "complete",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,
@@ -4336,7 +4465,8 @@
    "command": "export",
    "payload": {
     "doc": {
-     "schema_version": 2,
+     "schema_version": 4,
+     "format": "round_robin",
      "id": "fixture-byes_sat_out",
      "name": "New event",
      "created_at": "2026-10-04T15:30:12",
@@ -4345,6 +4475,8 @@
      "status": "complete",
      "setup": {
       "stage": 3,
+      "competitors": "individual",
+      "team_size": null,
       "n_archers": 5,
       "total_arrows": 24,
       "n_pass": 12,

@@ -58,6 +58,8 @@ export type ImportResult =
   /** The whole file was refused; nothing was stored. */
   | { status: "rejected"; message: string };
 
+const EVENT_FORMATS: unknown[] = ["round_robin", "single_match"];
+
 const NOT_A_BACKUP = "The file is not a backup or an event from this app.";
 
 /**
@@ -220,7 +222,8 @@ export async function importBackup(
  */
 function eventsIn(parsed: unknown): unknown[] | { message: string } {
   if (!isRecord(parsed)) return { message: NOT_A_BACKUP };
-  if (!("format" in parsed)) return [parsed];
+  // An event document has a `format` of its own since Feedback 10 ("round_robin" or "single_match").
+  if (!("format" in parsed) || EVENT_FORMATS.includes(parsed.format)) return [parsed];
   if (parsed.format !== BACKUP_FORMAT || !Array.isArray(parsed.events))
     return { message: NOT_A_BACKUP };
   if (parsed.version === BACKUP_VERSION) return parsed.events;

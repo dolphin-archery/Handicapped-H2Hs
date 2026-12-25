@@ -240,6 +240,7 @@ test("with storage unavailable the persistent NOT-saved alert offers Download ba
   });
   await tab.goto("./");
   await tab.getByRole("button", { name: "New event" }).click();
+  await tab.getByTestId("format-round_robin").click();
   const alert = tab.getByRole("alert").filter({ hasText: "This event is NOT being saved" });
   await expect(alert).toBeVisible({ timeout: ENGINE_TIMEOUT });
   // The alert shows from the start (Home could not read the saved events); its backup button

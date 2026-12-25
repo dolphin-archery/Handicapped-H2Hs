@@ -133,38 +133,47 @@ During setup stage 2 if in advanced mode have a yes/no toggle for 'Update Handic
 - Stage 3: Dont show the "Sitting Out" column if there is nothing to display
 - Graph view: Make the text in the header its own button, or within some sort of container. easy to confuse with theme switch at the moment
 
-# Future Plans - DO NOT IMPLEMENT YET
+# Feedback 9 - Maths Explanations
+- Both to use graphs and other graphics where appropriate. 
+- Reference [archery geekery](https://archerygeekery.co.uk/) where apporpiate to, but an unfamilar reader should be able to fully understand from this site alone. 
+- Single page with full explanation only visible when the user hits a button asking for it. Simple explanation always visible. 
+- Both explanations easy to read and follow
 
-## Additional Features
-### Maths Explanations
-Both to use graphs where appropriate
 - Simple
     - High level, accessible explanation of underlying concepts
-    - No equations
+    - No equations, graphics where possible
     - What a handicap is and why it is useful
     - Why just adding a number to each archer's score does not work (different variances)
 - Complex
-    - Full derivation with equations and justifcations
+    - Full derivation with equations and justifcations (see mathsExplained.md)
+    - Ensure all terms are clearly definied
+    - No large leaps of logic
+    - Never refer to archeryutils code
     - Acknowledge limitations
-        - Key limitation: unsure if differnet bowstyles shooting at same handicap level have different variations in score per pass.
+    - Reference list
 
-### Single match mode
-System currently setup to run a round robin system of matches. add a single match mode for jsut two people partipating who want a one of match.
+# Feedback 10 - Single match mode
+The system currently setup to run a round robin system of matches. add a single match mode for two people partipating who want a one off match.
 - Compound or set system
 - Only two archers
-- Option to rematch with rolling updated handicaps
+- Option to rematch with rolling updated handicaps from how the archers show in the previou match or to keep current handicaps
+- User to select which mode they want at very start when creating a new event
 
-### Teams
+# Feedback 11 - Teams
 - Set to team or individual in stage 1 setup. System currently built for individuals.
-- if team:
+- if set to team:
     - configure how many archers and how many arrows per archer (default 3 if team of 2, 2 if team of 3)
     - pass score distribution needs to be computed from each archer to give team level score distribution
     - Rename archer to team in other pages
     - score input for teach each pass, not each archer
 
-### Help
-- Toggle to show help on each page where the user inputs stuff
-- Explanations of what inputs mean
+# Feedback 12 - Help & About
+- Toggle to show help on each page where the user inputs information
+- Explanations of what inputs mean and what the user needs to do.
+- Update about page with overview of different modes avilable and link to maths explained
+
+# Future Plans - DO NOT IMPLEMENT YET
+
 
 ### Feature request form
 - For archers to request features

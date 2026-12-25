@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EngineError } from "../src/engine/client";
-import type { Envelope, EventDocument } from "../src/engine/types";
+import type { Envelope, EventDocument, RoundRobinDocument } from "../src/engine/types";
 import {
   BACKUP_FORMAT,
   backupFileName,
@@ -27,7 +27,7 @@ const T0 = "2026-10-04T15:30:12";
 const T1 = "2026-10-04T16:00:00";
 
 /** A plausible event document. */
-function makeDoc(id = "e1", overrides: Partial<EventDocument> = {}): EventDocument {
+function makeDoc(id = "e1", overrides: Partial<RoundRobinDocument> = {}): RoundRobinDocument {
   return {
     schema_version: 1,
     id,
@@ -190,6 +190,18 @@ describe("import", () => {
     const result = await importBackup(store, JSON.stringify(doc), refuseBad, T1);
     expect(result).toMatchObject({ status: "ok", imported: ["solo"] });
     expect(await store.loadEvent("solo")).toEqual({ status: "found", document: doc });
+  });
+
+  it("accepts a single event document that has its own format (Feedback 10)", async () => {
+    for (const format of ["round_robin", "single_match"]) {
+      const doc = { ...makeDoc(`solo-${format}`), schema_version: 4, format };
+      const result = await importBackup(store, JSON.stringify(doc), acceptAll, T1);
+      expect(result).toMatchObject({ status: "ok", imported: [`solo-${format}`] });
+    }
+    const other = { ...makeDoc("odd"), format: "ladder" };
+    expect(await importBackup(store, JSON.stringify(other), acceptAll, T1)).toMatchObject({
+      status: "rejected",
+    });
   });
 
   it("stores only the documents the validator accepts and reports the others", async () => {

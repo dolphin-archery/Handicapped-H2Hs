@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 
 from .models import Event
+from .single_match import SETS, SingleMatch
 
 # How many standard deviations either side of the mean to display by
 # default; trims the "full score range" per Specification/feedback.md.
@@ -137,6 +138,8 @@ def _legend_label(event: Event, archer: int) -> str:
         The legend text.
     """
     name = event.archers[archer].name
+    if event.is_team_event:  # "Archers A (handicaps 30, 45)": the members' handicaps (AISpec.md 5.11)
+        return f"{name} (handicaps {', '.join(f'{h:g}' for h in event.member_handicaps(archer))})"
     if event.update_handicaps:
         return f"{name} (handicap {event.handicap_for(archer):.1f})"
     return f"{name} (handicap {event.archers[archer].handicap:g})"
@@ -212,4 +215,71 @@ def build_pair_chart_data(event: Event, a: int, b: int) -> dict:
         "y_max": y_max,
         "current_pass": event.current_rotation_index,
         "shared_passes": _shared_passes(event, a, b),
+    }
+
+
+def build_match_chart_data(match: SingleMatch) -> dict:
+    """Build the JSON payload for a single match's distribution chart (AISpec.md 5.10, graph view).
+
+    Both competitors' distributions come from their own target at their handicap for this match
+    (`SingleMatch.distribution`). Set system: the distribution of one set, with a marker "S1",
+    "S2", ... for every set shot so far. Cumulative system: the distribution of the arrows shot
+    so far (the first end's before any is entered, the whole match's once every end is entered)
+    with one marker "T" at each competitor's running total (none before the first end). As in
+    the pair chart, the x-range covers the curves' trimmed range and every marker, with a
+    margin, and each curve has a point at every whole score across it.
+
+    Parameters
+    ----------
+    match : h2h.single_match.SingleMatch
+        The match.
+
+    Returns
+    -------
+    dict
+        `system`, `arrows` (arrows in the plotted distributions), for each competitor
+        (`competitor_a`, `competitor_b`) a `name`, a `legend` ("Name (handicap H)", H as
+        `{:g}`; a team's "Name (handicaps H1, H2)") and `markers` (`{"label", "score"}`), their (score, probability) curve points
+        (`distribution_a`, `distribution_b`), and `x_min`, `x_max` and `y_max` as in
+        `build_pair_chart_data`.
+    """
+    settings = match.settings
+    if settings.system == SETS:
+        n_arrows = settings.arrows_per_end
+        markers = [[{"label": f"S{k + 1}", "score": scores[i]} for k, scores in enumerate(match.ends)] for i in (0, 1)]
+    else:
+        n_arrows = settings.arrows_per_end * max(1, len(match.ends))
+        totals = match.running_totals(len(match.ends) - 1) if match.ends else None
+        markers = [[{"label": "T", "score": totals[i]}] if totals else [] for i in (0, 1)]
+    dist_a = match.distribution(0, n_arrows)
+    dist_b = match.distribution(1, n_arrows)
+    max_possible = max(match.max_total(0, n_arrows), match.max_total(1, n_arrows))
+
+    x_min, x_max = _display_range(dist_a, dist_b, max_possible)
+    shot = [m["score"] for competitor in markers for m in competitor]
+    if shot:
+        x_min = max(0, min(x_min, min(shot) - _MARKER_MARGIN))
+        x_max = min(max_possible, max(x_max, max(shot) + _MARKER_MARGIN))
+
+    def points(dist: dict[float, float]) -> list[dict[str, float]]:
+        return [{"x": score, "y": dist.get(float(score), 0.0)} for score in range(x_min, x_max + 1)]
+
+    def competitor(i: int) -> dict:
+        name = match.archers[i].name
+        if match.is_team:  # "Archers A (handicaps 30, 45)" (AISpec.md 5.11)
+            legend = f"{name} (handicaps {', '.join(f'{h:g}' for h in match.handicaps[i])})"
+        else:
+            legend = f"{name} (handicap {match.handicaps[i]:g})"
+        return {"name": name, "legend": legend, "markers": markers[i]}
+
+    return {
+        "system": settings.system,
+        "arrows": n_arrows,
+        "competitor_a": competitor(0),
+        "competitor_b": competitor(1),
+        "distribution_a": points(dist_a),
+        "distribution_b": points(dist_b),
+        "x_min": x_min,
+        "x_max": x_max,
+        "y_max": max(max(dist_a.values()), max(dist_b.values())) * 1.15,
     }

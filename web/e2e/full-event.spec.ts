@@ -12,6 +12,7 @@ test("a full event runs from New event to the exports, surviving a reload", asyn
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("./");
   await page.getByRole("button", { name: "New event" }).first().click();
+  await page.getByTestId("format-round_robin").click();
   await expect(page).toHaveURL(/#\/e\/[0-9a-f-]+\/setup\/1$/, { timeout: 240_000 });
 
   // Stage 1: 4 archers, 36 arrows in 12-arrow passes (3 passes), simple setup.

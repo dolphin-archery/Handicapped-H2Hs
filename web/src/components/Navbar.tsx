@@ -1,6 +1,6 @@
 import { AppShell, Anchor, NavLink, ScrollArea, Text, Tooltip } from "@mantine/core";
 import { Link, useLocation } from "react-router";
-import { eventHomePath, setupPath } from "../app/guards";
+import { eventHomePath, isSingleMatch, setupPath, stageCount } from "../app/guards";
 import { useCurrentEvent } from "../app/currentEvent";
 import type { EventDocument } from "../engine/types";
 
@@ -8,11 +8,13 @@ import type { EventDocument } from "../engine/types";
  * How far the event's setup has got, for the navbar.
  *
  * @param doc - The event document.
- * @returns e.g. "Stage 1 of 3 done".
+ * @returns e.g. "Stage 1 of 3 done" (a single match has two stages).
  */
 function setupProgress(doc: EventDocument): string {
   if (doc.status !== "setup") return "Done";
-  return doc.setup.stage === 0 ? "Not started" : `Stage ${doc.setup.stage} of 3 done`;
+  return doc.setup.stage === 0
+    ? "Not started"
+    : `Stage ${doc.setup.stage} of ${stageCount(doc)} done`;
 }
 
 /**
@@ -73,7 +75,10 @@ export function Navbar({ onNavigate }: { onNavigate: () => void }) {
   const { pathname } = useLocation();
   const { state } = useCurrentEvent();
   const doc = state.kind === "found" ? state.doc : null;
-  const notStarted = "Available once the pairings are confirmed at Stage 3.";
+  const single = doc !== null && isSingleMatch(doc);
+  const notStarted = single
+    ? "Available once the competitors are entered at Stage 2."
+    : "Available once the pairings are confirmed at Stage 3.";
   const base = doc === null ? "" : `/e/${encodeURIComponent(doc.id)}`;
   return (
     <>
@@ -102,16 +107,16 @@ export function Navbar({ onNavigate }: { onNavigate: () => void }) {
                 onNavigate={onNavigate}
               />
               <Item
-                label="Current pass"
-                to={`${base}/pass`}
-                active={pathname.startsWith(`${base}/pass`)}
+                label={single ? "Match" : "Current pass"}
+                to={single ? `${base}/match` : `${base}/pass`}
+                active={pathname.startsWith(single ? `${base}/match` : `${base}/pass`)}
                 disabledReason={doc.status === "setup" ? notStarted : undefined}
                 onNavigate={onNavigate}
               />
               <Item
                 label="Results"
-                to={`${base}/results/leaderboard`}
-                active={pathname.startsWith(`${base}/results`)}
+                to={single ? `${base}/series` : `${base}/results/leaderboard`}
+                active={pathname.startsWith(single ? `${base}/series` : `${base}/results`)}
                 disabledReason={doc.status === "setup" ? notStarted : undefined}
                 onNavigate={onNavigate}
               />
@@ -124,6 +129,12 @@ export function Navbar({ onNavigate }: { onNavigate: () => void }) {
             label="Handicap calculator"
             to="/calculator"
             active={pathname === "/calculator"}
+            onNavigate={onNavigate}
+          />
+          <Item
+            label="How it works"
+            to="/maths"
+            active={pathname === "/maths"}
             onNavigate={onNavigate}
           />
           <Item label="About" to="/about" active={pathname === "/about"} onNavigate={onNavigate} />

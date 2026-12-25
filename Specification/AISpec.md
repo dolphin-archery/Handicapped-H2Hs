@@ -42,6 +42,12 @@ is 4. As of `Specification/feedback.md` "Feedback 8", simple setup chooses a sta
 same name, the to-date handicap is called the end handicap once the event is complete, and the
 pair chart on the results page marks every pass the pair shared by default (with web UI polish
 recorded in `UISpec.md`).
+As of `Specification/feedback.md` "Feedback 10" and "Feedback 11" (specified 2026-12-24),
+an event is either the existing round robin or a **single match** between two competitors,
+scored with the set system or the cumulative (compound) system and repeatable as a series of
+rematches (§5.9, §5.10), and in either format the competitors can be **teams** of 2 to 6
+archers, scored by team total (§5.11). Feedback 9 (a maths explanation page) and Feedback 12
+(help text) change only presentation and are specified in `UISpec.md`.
 
 ## 2. Statistical model (summary — see `Testing/idea_evaluation.md` for full derivation)
 
@@ -111,6 +117,9 @@ recorded in `UISpec.md`).
   least one rotation, and an event-wide leaderboard (1 point per pass won). A
   per-archer results page and PDF/CSV exports (§5.4a) report them, live up to the
   last pass in which every match has been scored.
+- Besides the round robin above, an event can be a **single match** between two
+  competitors (Feedback 10, §5.10), and the competitors in either format can be teams
+  (Feedback 11, §5.11).
 - Single session, single machine, single user (the scorer) driving score entry for
   the whole event. No accounts, no authentication, no persistence beyond the
   running process (restarting the app clears all event state).
@@ -124,8 +133,10 @@ Out of scope for this version (may be revisited later):
 - Arrow-by-arrow live data entry.
 - Free entry of distances in metres or yards, and of face sizes: advanced setup (§5.2)
   offers dropdowns of standard distances and face sizes only.
-- The other "Future Plans" items (a nicer UI, an in-app maths explanation and user
-  guide, and publication to a web page) — not implemented.
+- ~~The other "Future Plans" items (a nicer UI, an in-app maths explanation and user
+  guide, and publication to a web page) — not implemented.~~ The web UI and publication
+  were built (UISpec); the maths explanation page (Feedback 9) and help text (Feedback 12)
+  are specified in `UISpec.md`.
 - Multi-event history, brackets/elimination, or persistence across sessions.
 - User accounts / multi-scorer concurrent access.
 
@@ -192,6 +203,10 @@ Out of scope for this version (may be revisited later):
 ## 5. Functional requirements
 
 ### 5.1 Stage 1: event setup
+
+(This section and §5.2 to §5.4a describe the **round robin** format. A single match is set
+up as §5.10 says. In both formats Stage 1 also chooses **individuals or teams**, §5.11; with
+teams, "archer" below reads "team" wherever §5.11 says so.)
 
 A single form, submitted once at the start of an event, collecting only
 event-wide settings (no archer identities yet):
@@ -708,6 +723,196 @@ built by Feedback 5) exists.
   **Reset everything** button and a cancel link back. Only that button (a form POST)
   performs the reset; opening the page, or following the link, changes nothing.
 
+### 5.9 Event format (Feedback 10)
+
+- Creating a new event first asks for its **format**: **Round robin** (§5.1 to §5.4a, the format
+  every event had before Feedback 10) or **Single match** (§5.10). There is no default: the user
+  picks one (Assumption 64).
+- The format is fixed for the life of the event. An event saved before Feedback 10 is a round
+  robin.
+
+### 5.10 Single match mode (Feedback 10)
+
+A one-off match between exactly two competitors (two archers, or two teams, §5.11), which can be
+repeated as a **series** of rematches inside the same event.
+
+#### Setup
+
+- **Stage 1 (match settings):**
+  - *Competitors*: Individuals or Teams (§5.11).
+  - *Scoring system* (required, no default): **Set system** or **Cumulative system** (the
+    compound style). Either can be used whatever the archers' bowstyles (Assumption 65).
+  - *Match length*, prefilled with World Archery defaults and editable, each a whole number from
+    1 to 30 (Assumption 74):
+
+    | Setting | Individuals | Teams |
+    |---|---|---|
+    | Arrows per set or end (per archer, for teams) | 3 | 2 |
+    | Set system: set points to win | 6 | 5 |
+    | Cumulative system: number of ends | 5 | 4 |
+
+  - *Setup mode*: Simple (one round for both competitors, as §5.1) or Advanced (targets per
+    archer, as §5.2). Number of archers, total arrows, arrows per pass and "Shoot byes?" are
+    not asked: there are always two competitors and no rotations.
+- **Stage 2 (competitors):** the two archers (or teams, §5.11), with the same fields and checks
+  as §5.2: name, bowstyle, handicap 0 to 150, distinct names, and per-archer targets in advanced
+  mode. "Update handicaps during matches" (§5.2c) is not offered: within a match each archer's
+  handicap is constant (Assumption 73). Rematches can update handicaps instead (below).
+- There is no Stage 3 draw. Submitting Stage 2 starts the first match.
+
+#### Distributions
+
+Each competitor's distribution for one set or end is the distribution of the total of
+`arrows_per_end` arrows on their own target at their handicap for this match (§2; for a team,
+§5.11). For the cumulative system the distribution of the match total is that of
+`n_ends * arrows_per_end` arrows. A shoot-off uses the distribution of one arrow (one arrow per
+member for a team). Percentiles are computed as in §2 and compared with the tolerance of
+Assumption 33.
+
+#### Set system
+
+- The match is shot in **sets** of `arrows_per_end` arrows. The scorer enters each competitor's
+  set score (a whole number from 0 to `arrows_per_end` times the competitor's maximum per
+  arrow).
+- Each set is decided by **percentile** in the competitor's own set distribution: the higher
+  percentile wins the set and earns **2 set points**. If the percentiles are equal, the higher
+  set score wins. If both percentile and score are equal the set is **drawn** and each
+  competitor earns **1 set point** (Assumption 66). There is no closest-to-the-middle decision
+  within a set.
+- The first competitor to reach `set_points_to_win` wins the match, and no more sets are shot.
+- If both competitors reach `set_points_to_win - 1` (for example 5-5 with 6 to win), a
+  **shoot-off** decides the match (below).
+
+#### Cumulative system
+
+- The match is shot in `n_ends` **ends** of `arrows_per_end` arrows. The scorer enters each
+  competitor's end score; the running total is shown after each end, with the percentile of the
+  running total in the distribution of the arrows shot so far. That running percentile is for
+  information only and decides nothing (Assumption 69).
+- After the last end the match is decided by the **percentile of each competitor's total** in
+  their own distribution of the match total: the higher percentile wins. If the two percentiles
+  are equal, the higher total wins, as in the round robin's tie-break (§5.3); if the totals are
+  equal too, a **shoot-off** decides the match (Assumption 68). A match settled on the higher
+  total after equal percentiles reports `decided_by` as "total score" (Assumption 81; wording
+  owner-approved 2026-12-24).
+
+#### Shoot-off
+
+- Each competitor shoots one arrow (a team: one arrow per member, scored as the team's total).
+  The higher percentile in the competitor's own one-arrow (team: one-arrow-per-member)
+  distribution wins; if the percentiles are equal, the higher score; if those are equal too, the
+  competitor whose arrow was **closest to the middle**, entered with the same two mutually
+  exclusive tick boxes, shown only when needed, as §5.3's tie-break (Assumption 67). A shoot-off
+  therefore always produces a winner.
+- Shoot-off arrows are not part of any set, end or match handicap.
+
+#### Entering and correcting scores
+
+- Scores are entered one set or end at a time on the match page. Only the **most recently
+  entered** set or end (or the shoot-off) can be corrected; entering the next one locks it
+  (Assumption 70). Correcting a set can change whether the match is over or needs a shoot-off;
+  later entries are only accepted once the match state allows them.
+- The match page shows a table of every set or end so far (scores, percentiles, and set points
+  or running totals) and, once the match is decided, the winner and how it was decided (sets,
+  total percentile, total score, or shoot-off).
+- **Match handicap** (individuals only): the handicap implied by the archer's total over all the
+  set or end arrows they shot in the match (shoot-off excluded), on their own target, worked out
+  as the "equivalent handicap" of §5.4a, to one decimal place, and "-" for a total of 0. Shown in
+  the match results and the exports.
+
+#### Rematches and the series
+
+- When a match is decided, the scorer can start a **rematch** in the same event. The settings and
+  the competitors stay the same (to change them, create a new event; Assumption 72). Two choices
+  are offered:
+  - **Same handicaps:** each archer keeps the handicap used in the match just finished.
+  - **Updated handicaps** (individuals only): each archer's handicap for the rematch is the
+    handicap of the arrows they shot in the **previous match only**, that is its match handicap
+    above, rounded to one decimal place, clamped to 0 to 150, and 150 if their total was 0
+    (Assumption 71). The page shows the new handicaps before the rematch starts.
+- For teams only "Same handicaps" is offered, since team scores do not give each archer's own
+  score (§5.11).
+- The event keeps every match of the series. The results show the **series tally** (matches
+  won by each competitor, e.g. "Alice 2 - 1 Bob") and, for each match, the handicaps it used,
+  its result and its table. Only the latest match can be corrected, as above.
+
+#### Graph view (single match)
+
+- With graph view on (§5.6), the match page shows both competitors' distributions for one set or
+  end (set system) or for the match total (cumulative system, once every end is entered; before
+  then for the arrows shot so far), with vertical score markers labelled "S1", "S2" (sets, every
+  set shot so far) or "T" (the running or final total). Legend, hover and axis rules are as in
+  §5.6. A shoot-off has no chart.
+
+#### Outputs and exports (single match)
+
+- No leaderboard or pairwise results: the results page shows the series tally and each match.
+- Exports, carrying the date-time stamp of §5.4a:
+  - **match results as CSV** (`match-results_<stamp>.csv`): one row per competitor per set or
+    end per match, with columns `Match,Handicap used,Competitor,Set/End,Score,Percentile (%),
+    Set points/Running total,Exported`, then one shoot-off row per competitor where there was
+    one (`Set/End` = `Shoot-off`), and for individuals a final row per archer per match with the
+    match handicap (`Set/End` = `Match handicap`);
+  - **one PDF report** (`match-report_<stamp>.pdf`) with the series tally and every match's table.
+
+### 5.11 Teams (Feedback 11)
+
+#### Setup
+
+- Stage 1 of either format asks for **Competitors: Individuals or Teams** (default
+  Individuals). With Teams it also asks:
+  - *Team size*: a whole number from 2 to 6, default 2 (Assumption 75).
+  - Round robin: *arrows per archer per pass* `k` replaces "arrows per pass". Each team member
+    shoots `k` arrows per pass, so a team's pass is `team_size * k` arrows. **`total_arrows` is
+    the total shot by the whole team** (owner's correction, 2026-12-24), so a team's pass must
+    divide it: `team_size * k` must divide `total_arrows`, and an event has
+    `total_arrows / (team_size * k)` passes (10 for a 60-arrow round with a team of 2 and `k = 3`,
+    or a team of 3 and `k = 2`). The default `k` is 3 for a team of 2 and 2 for larger teams,
+    editable; the control offers only the values of `k` that satisfy the rule and snaps to the
+    nearest valid value, as the arrows-per-pass control does when the total changes; when two
+    valid values are equally near, the **larger** is taken (owner's decision, 2026-12-24,
+    Assumption 79). For example a team of 4 with 60 arrows cannot use `k = 2`, since 8 does not
+    divide 60: the valid values are 1, 3, 5 and 15, and the default is 3.
+  - Single match: arrows per set or end are per archer (§5.10's team defaults).
+  - In the round robin, "number of archers" becomes **number of teams** (at least 2), and the
+    schedule, byes and sitting out (§5.3) apply to teams unchanged.
+- **Stage 2** collects, for each team, a **team name** and `team_size` members, each with the
+  §5.2 fields (name, bowstyle, handicap, and per-archer targets in advanced mode). Team names
+  must be distinct, and member names must be distinct across the whole event, with the
+  comparison and message rules of §5.2 (Assumption 78). "Update handicaps during matches" is
+  not offered for teams (Assumption 77).
+
+#### Team score distribution
+
+- A team's distribution for a pass (or set, end or shoot-off) is the distribution of the sum of
+  every member's arrows: each member's per-arrow PMF on their own target at their own handicap
+  (§2), convolved `k` times for that member, and the members' totals convolved together
+  (Assumption 76). The team's maximum is the sum of each member's `k` times their own maximum
+  per arrow.
+- The scorer enters **one score per team** per pass (or set or end), from 0 to that maximum.
+  Percentiles, winners and the tie-break chain are as for individuals; closest to the middle asks
+  which team shot the arrow closest to the middle.
+
+#### Handicaps and wording
+
+- Team scores do not give each archer's own score, so in team events there is **no per-pass,
+  to-date, end or match handicap** and no handicap updating (Assumption 77): those columns and
+  headings are left out of every table and export. Each member's starting handicap is shown
+  where the team's members are listed (Stage 3, the team results headings and the exports).
+- Wherever the round robin shows "Archer" (overview, match page, This pass table, leaderboard,
+  per-pass results, archer results headings, CSV headers, PDF), a team event shows "Team" and the
+  team name. The archer results section becomes **team results**: per team, the team name and
+  members (with their starting handicaps) and the team's per-pass table (Pass, Opponent, Score,
+  Percentile, with the Average row).
+- The team CSV exports list the members: the team round robin leaderboard CSV
+  (`Rank,Team,Members,Points,Passes decided,Exported`), the team results CSV
+  (`Team,Members,Pass,Opponent,Score,Percentile (%),Exported`) and the team single match results
+  CSV (`Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported`)
+  have a `Members` column right after the team column, holding the member names joined with
+  "; " in team order, for example `Ann; Abe` (owner's decision, 2026-12-24, Assumption 80).
+  Individual CSVs are unchanged.
+- The chart legend names the team and its members' handicaps, e.g. "Archers A (handicaps 30, 45)".
+
 ## 6. Data model (indicative)
 
 - `Archer`: `name`, `handicap` (0-150), `bowstyle` (`Recurve` | `Compound` |
@@ -746,6 +951,17 @@ built by Feedback 5) exists.
   `PassResult`s of completed passes only (§5.4a); nothing is stored.
 - `PairwiseResult`: for a given pair of archer indices, the aggregated win/loss/
   draw derived from every pass that pair has shared.
+- `Team` (Feedback 11): `name`, `members: list[Archer]`. A competitor is an `Archer` or a
+  `Team`; a round robin of teams uses teams where the list above says archers, with `k`
+  arrows per archer per pass, and `PassResult.handicap` is `None` for teams.
+- `MatchSettings` (Feedback 10): `system` (`sets` | `cumulative`), `arrows_per_end`,
+  `set_points_to_win` (sets only), `n_ends` (cumulative only).
+- `SingleMatch`: the two competitors, the handicaps used, the entered set or end scores, an
+  optional shoot-off (scores and closest), and derived results (per set or end percentiles,
+  set points or running totals, winner and `decided_by`: `sets` | `total percentile` |
+  `total score` | `shoot-off`).
+- `Series`: the `MatchSettings`, the competitors and their starting handicaps, and the list of
+  matches with each rematch's handicap choice (`same` | `updated`); the tally is derived.
 
 ## 7. Assumptions made in this specification
 
@@ -1214,3 +1430,82 @@ built by Feedback 5) exists.
     pass or several; a pair who never met shows none). The match page keeps showing only the
     current pass by default. The "Show previous passes' scores too" checkbox still adds every
     scored pass of both archers, whoever the opponent.
+64. **Format chosen first (Feedback 10).** "User to select which mode they want at very start
+    when creating a new event": the choice is made before Stage 1 and cannot be changed later,
+    because the two formats store different setup and scores. There is no default, so the user
+    cannot start the wrong format by accident.
+65. **Set or cumulative, not tied to bowstyle (Feedback 10).** "Compound or set system" names the
+    two World Archery match formats (recurve-style sets; compound-style cumulative scoring). The
+    scorer chooses one for the match, whatever bows are used, since a handicapped match can mix
+    bowstyles.
+66. **Drawn sets (owner's choice, 2026-12-24).** A set is judged by percentile like a pass. It is
+    drawn, 1 set point each as in World Archery, only when both percentile (Assumption 33's
+    tolerance) and score are equal; there is no closest-to-the-middle decision within a set.
+67. **Shoot-off (owner's choice).** A shoot-off follows World Archery (one arrow each; one per
+    member for a team) but is judged like a pass: percentile in the one-arrow distribution, then
+    score, then closest to the middle. In the set system it happens when both competitors have
+    `set_points_to_win - 1` points, which with the default 6 is 5-5, as in World Archery.
+68. ~~**Cumulative decision (owner's choice).** The winner has the higher percentile of their match
+    total. If the percentiles are equal (for example both totals perfect) the shoot-off decides,
+    without first comparing totals.~~ Superseded by the owner on 2026-12-24 ("change this tie
+    handling to match the round robin"): the winner has the higher percentile of their match
+    total; equal percentiles go to the higher total, as in the round robin; only equal totals too
+    go to the shoot-off, which takes the place of the round robin's closest-to-the-middle step
+    and itself ends with closest to the middle.
+69. **Running percentile.** The percentile of the running total after each cumulative end is
+    shown, as in the option the owner chose, so the scorer can follow the match end by end; only
+    the final total decides it.
+70. **Corrections.** Only the latest set or end (or the shoot-off) can be corrected, because an
+    earlier correction could change when the match ended, which would invalidate later sets. The
+    whole latest match stays correctable in that way until a rematch starts. A correction can
+    reopen a match that had been decided, and the match is then judged afresh; the owner accepted
+    this as built (2026-12-24, Assumption 79 note).
+71. **Updated handicaps for a rematch (owner's choice).** "Rolling updated handicaps from how the
+    archers show in the previous match": the handicap of the arrows shot in the previous match
+    only (shoot-off excluded). The owner preferred this to reusing the round robin's weighted
+    moving average. A short match (15 arrows) gives a noisy handicap, and that is intended: the
+    rematch should adapt quickly to an archer shooting differently from what their starting
+    handicap says (owner, 2026-12-24). Rounded to one decimal place to match the precision of
+    Stage 2 handicaps.
+72. **A rematch keeps the settings.** The series compares like with like, so the scoring system,
+    match length, targets and competitors stay the same; a different match needs a new event.
+73. **No handicap updating within a single match.** The round robin's "Update handicaps during
+    matches" works over passes; a single match is short, and rematches provide the updating the
+    owner asked for.
+74. **Match length limits.** Arrows per set or end, set points to win and number of ends are whole
+    numbers from 1 to 30, so that nonsensical values are rejected while unusual formats remain
+    possible. The defaults are World Archery's (individual: 3 arrows, first to 6, 5 ends; team: 2
+    arrows per archer, first to 5, 4 ends; owner's choice for team matches).
+75. **Team size and arrows per archer (owner's choice).** Teams of 2 to 6. "How many arrows per
+    archer (default 3 if team of 2, 2 if team of 3)" is arrows per archer per pass; the owner chose
+    a default of 2 for every team larger than 2. Total arrows counts every arrow the team shoots,
+    not each archer's (owner's correction, 2026-12-24), so team pass length must divide it.
+76. **Team distribution.** Arrows are independent (`mathsExplained.md` section 9, item 3, applies to
+    every member), so a team total's distribution is the convolution of every member's arrow
+    distributions, each on their own target. A team of archers with different targets is
+    therefore handled exactly.
+77. **No handicaps from team scores (owner's choice).** A team score cannot be split between its
+    members, and a team total has no standard handicap, so team events show no per-pass, to-date,
+    end or match handicaps and offer no handicap updating or updated-handicap rematch. Members'
+    starting handicaps are used throughout.
+78. **Team and member names.** Team names must be distinct, as archer names (Assumption 61); member
+    names must be distinct across the event, because one archer cannot shoot in two teams at once.
+79. **Corrections that reopen a decided match; larger default on a tie (owner-approved
+    2026-12-24).** (a) Correcting the latest set or end can reopen a match that had been decided
+    (for example a match won on set points, or one with a shoot-off due); the match is then
+    judged afresh from the corrected scores. Once a shoot-off has been entered, only the
+    shoot-off is correctable. The owner accepted this as built. (b) For the team default arrows
+    per archer (Assumption 75), when two valid values are equally near the wanted default the
+    larger is taken: 60 arrows with teams of 4 (valid 1, 3, 5, 15) default to 3, not 1. This
+    replaces the earlier "the smaller of two equally near".
+80. **Members column in team CSVs (owner's decision, 2026-12-24).** The team CSV exports carry a
+    `Members` column after the team column, with the member names joined with "; " in team order
+    (§5.11). A team's member names are distinct (Assumption 78) and cannot contain a line break,
+    and the CSV writer quotes a name containing a comma, so the cell is unambiguous for names
+    without "; ". Individual CSVs are unchanged.
+81. **"total score" as a decided-by value (owner-approved wording, 2026-12-24).** A cumulative match whose total percentiles are equal and which is settled on the
+    higher total reports `decided_by` "total score", distinct from "total percentile" and
+    "shoot-off" (§5.10).
+82. **Whole-number scores in validation messages (owner-approved, 2026-12-24).** An out-of-range
+    score or handicap is quoted as a whole number when it is one ("got 31", not "got 31.0"); a
+    fractional value is quoted as entered ("got 30.5").

@@ -22,8 +22,9 @@ import { downloadBackup } from "../components/eventActions";
 import { ExportButtons } from "../components/ExportButtons";
 import { usePageTitle } from "../components/usePageTitle";
 import { EngineError } from "../engine/client";
-import type { EventDocument, Overview, OverviewMatch } from "../engine/types";
+import type { RoundRobinDocument, Overview, OverviewMatch } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
+import { HelpPanel } from "../help/HelpPanel";
 
 /**
  * The Match column's text, as the Flask page wrote it.
@@ -44,7 +45,7 @@ function matchLabel(match: OverviewMatch): string {
  * @param props.doc - The event document.
  * @returns The view.
  */
-export function PassOverview({ doc }: { doc: EventDocument }) {
+export function PassOverview({ doc }: { doc: RoundRobinDocument }) {
   const overview = useBridgeQuery("overview", { doc });
   usePageTitle(overview.state === "ok" ? `Pass ${overview.data.pass_number}` : "Current pass");
   if (overview.state === "loading") return <Loader role="status" aria-label="Loading the pass" />;
@@ -66,7 +67,7 @@ export function PassOverview({ doc }: { doc: EventDocument }) {
  * @param props.overview - The bridge's overview of the current pass.
  * @returns The body.
  */
-function OverviewBody({ doc, overview }: { doc: EventDocument; overview: Overview }) {
+function OverviewBody({ doc, overview }: { doc: RoundRobinDocument; overview: Overview }) {
   const { engine, store } = useServices();
   const { commit } = useCurrentEvent();
   const navigate = useNavigate();
@@ -108,12 +109,16 @@ function OverviewBody({ doc, overview }: { doc: EventDocument; overview: Overvie
 
   return (
     <Stack>
+      <HelpPanel page="pass" />
       <div>
         <Title order={1}>
           Pass {overview.pass_number} of {overview.n_passes}
         </Title>
         <Text size="sm" c="dimmed">
-          {overview.n_pass} arrows per pass. Open each match to enter its scores.
+          {overview.competitors === "team"
+            ? `${overview.n_pass} team arrows per pass (${overview.arrows_per_archer} per archer, teams of ${overview.team_size}).`
+            : `${overview.n_pass} arrows per pass.`}{" "}
+          Open each match to enter its scores.
         </Text>
       </div>
       <div>
@@ -137,11 +142,15 @@ function OverviewBody({ doc, overview }: { doc: EventDocument; overview: Overvie
         <Stack gap="xs" data-testid="overview-cards">
           {overview.matches.map((match) => (
             <Card key={match.index} withBorder padding="sm">
-              <Group justify="space-between" wrap="nowrap" mb={4}>
+              <Group justify="space-between" mb={4}>
                 <Text fw={600} size="sm">
                   {matchLabel(match)}
                 </Text>
-                <Badge color={match.scored ? "teal" : "gray"} variant="light">
+                <Badge
+                  color={match.scored ? "teal" : "gray"}
+                  variant="light"
+                  style={{ flexShrink: 0 }}
+                >
                   {match.scored ? "Scored" : "Not scored"}
                 </Badge>
               </Group>

@@ -1063,5 +1063,143 @@
       "pytest, the bridge fixtures test and Vitest pass."
     ],
     "completed": true
+  },
+  {
+    "id": 77,
+    "name": "Match-play decisions: sets, cumulative and shoot-off (Feedback 10)",
+    "description": "Implement the decision rules of AISpec 5.10 (Set system, Cumulative system, Shoot-off; Assumptions 66 to 68) as pure functions in a new module `h2h/match_play.py`, add it to `BUNDLE_MODULES`, and reuse `stats` for distributions, percentiles and the 1e-9 tolerance. Set: higher percentile wins 2 set points, then higher score, else a drawn set (1 point each); the match ends at `set_points_to_win`; a shoot-off is due when both have `set_points_to_win - 1`. Cumulative: higher percentile of the total wins; equal percentiles go to the higher total, and equal totals too go to a shoot-off (Assumption 68 as amended). Shoot-off: percentile in the one-arrow distribution, then score, then closest to the middle (raising `TieBreakRequired` when needed). Numpy-style docstrings.",
+    "tests": [
+      "A set where A's percentile is higher earns A 2 points even when B's score is higher; equal percentiles with different scores go to the higher score; equal percentile and score give 1 point each.",
+      "Sets 2-0, 2-0, 0-2, 2-0 give 6-2 and the match is over after the fourth set; with 6 to win, 4-4 then a drawn set gives 5-5 and a shoot-off is due; 5-3 (sets won by A, B, A, then a drawn set) then a second drawn set gives 6-4 and A wins, built from real set decisions.",
+      "Cumulative: the higher total percentile wins even with the lower total; equal percentiles with different totals go to the higher total; equal percentiles and totals (e.g. two perfect totals on the same face) need a shoot-off.",
+      "Shoot-off: percentile, then score, then closest; a full tie with no closest raises `TieBreakRequired`.",
+      "The module imports no Flask, web or file code.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 78,
+    "name": "Single match and series model (Feedback 10)",
+    "description": "Implement AISpec 5.10 (Setup, Entering and correcting scores, Rematches and the series; Assumptions 70 to 74) with `MatchSettings`, `SingleMatch` and `Series` (AISpec 6). Validation: exactly two competitors with the 5.2 archer checks; match length whole numbers from 1 to 30 with the individual defaults 3 / 6 / 5; scores 0 to `arrows_per_end` times the competitor's maximum. Only the latest set or end or the shoot-off can be corrected, and entries are refused once the match is decided or while a shoot-off is due. Match handicap per archer (equivalent handicap of the match arrows, shoot-off excluded, 1 dp, None for 0). Rematch `same` keeps the handicaps; `updated` uses the previous match's match handicap, rounded to 1 dp, clamped 0 to 150, 150 for a total of 0. Series tally derived.",
+    "tests": [
+      "Settings outside 1 to 30, a third competitor or a score above the maximum are refused with clear messages.",
+      "Correcting the latest set from a win to a loss updates the set points; correcting an earlier set is refused; entering a set after the match is decided is refused.",
+      "Match handicap of an archer who shot 135 over 15 arrows on Portsmouth equals the equivalent handicap of that total; a shoot-off arrow does not change it.",
+      "Rematch `updated` gives each archer their previous match handicap rounded to 1 dp; a total of 0 gives 150; `same` keeps the previous handicaps.",
+      "A three-match series reports the tally of match wins.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 79,
+    "name": "Single match outputs and exports (Feedback 10)",
+    "description": "Implement AISpec 5.10 (Outputs and exports): display rows for each match (set system: set, scores, percentiles, running set points; cumulative: end, end scores, running totals, running total percentiles), the result line and `decided_by`, the series tally, and the exports: `match-results_<stamp>.csv` with columns `Match,Handicap used,Competitor,Set/End,Score,Percentile (%),Set points/Running total,Exported` plus shoot-off and match handicap rows, and `match-report_<stamp>.pdf`. Reuse the existing timestamp, CSV and PDF helpers; percentile text uses the existing pair display rule.",
+    "tests": [
+      "Rows and the result line for a 6-2 set match, a 6-5 match after a shoot-off and a cumulative match equal expected values.",
+      "The CSV has the header above, a row per competitor per set or end, shoot-off rows only when there was one, and match handicap rows for individuals only.",
+      "The PDF opens with `pypdf` and contains the tally and every match.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 80,
+    "name": "Single match chart data (Feedback 10)",
+    "description": "Implement AISpec 5.10 (Graph view): a chart payload for a match with both competitors' distributions for one set (set system) or for the match total, or the arrows shot so far (cumulative), markers labelled S1..Sn or T, and the axis and legend rules of 5.6. Reuse `chart_data` helpers.",
+    "tests": [
+      "A set match after three sets has three markers per competitor labelled S1 to S3 on the 3-arrow distributions.",
+      "A cumulative match after two of five ends shows the 6-arrow distributions and one T marker per competitor; after all ends, the 15-arrow distributions.",
+      "The x-axis covers every marker.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 81,
+    "name": "Bridge: single match documents and commands (Feedback 10)",
+    "description": "UISpec 5.2 (schema version 3) and 5.4: add `format` to the event document, migrate version 2 documents to `round_robin` in `validate_document`, rebuild a `Series` from `setup.match` and `series` on replay (rematch handicaps derived, never stored), and add the commands `new_document(..., format)`, `apply_match_setup`, `single_match`, `record_end`, `record_shoot_off`, `rematch`, `series_results`, `match_chart` and the export kinds `match_results_csv` and `match_report_pdf`, all with the ok/error envelope and `allow_nan=False`. Add single match bridge fixtures and extend the Pyodide gate scenario; regenerate the golden.",
+    "tests": [
+      "A version 2 document validates as a round robin and replays unchanged.",
+      "A scripted set match, a shoot-off and an updated-handicap rematch replayed from the document equal the model built directly.",
+      "Each new command has happy-path, validation and state-error tests.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 82,
+    "name": "Team score distributions (Feedback 11)",
+    "description": "Implement AISpec 5.11 (Team score distribution; Assumption 76) in `h2h/stats.py` or a new module: the distribution of a team total, convolving each member's per-arrow PMF (own target, own handicap) `k` times and the members' totals together, with the team maximum. Reuse `per_arrow_pmf` and the existing convolution.",
+    "tests": [
+      "A team of one member equals that archer's pass distribution.",
+      "The team mean equals the sum of the members' means and the variance the sum of their variances (to 1e-9).",
+      "Two members on different targets (one compound face) give the convolution of their own distributions, and the maximum is the sum of their maxima.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 83,
+    "name": "Team round robin event (Feedback 11)",
+    "description": "Implement AISpec 5.11 (Setup, Handicaps and wording; Assumptions 75, 77, 78) for the round robin: `Team` (AISpec 6), team size 2 to 6, arrows per archer per pass `k` (default 3 for size 2, else 2), `total_arrows` counted for the whole team so `team_size * k` must divide it, `total_arrows / (team_size * k)` passes, the valid `k` values reported to the UI, teams in the schedule, byes and sitting out as for archers, distinct team names and member names across the event, no handicap updating, `PassResult.handicap` None for teams, team score maxima from task 82, and the tie-break by team.",
+    "tests": [
+      "Team size 1 or 7, a `k` that does not divide the total, a repeated team name or a member name repeated across teams are refused with messages naming the rows.",
+      "A 3-team event with byes shot runs to completion with a winner for every paired pass; a 60-arrow event with teams of 2 and `k = 3` has 10 passes; teams of 4 with 60 arrows refuse `k = 2` (8 does not divide 60).",
+      "Handicap updating is refused for teams; pass handicaps are None.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 84,
+    "name": "Team outputs and exports (Feedback 11)",
+    "description": "Implement AISpec 5.11 (Handicaps and wording) in `outputs`, `exports` and `chart_data`: 'Team' instead of 'Archer', no handicap columns (leaderboard `Rank,Team,Points,Passes decided,Exported`), team results (team name, members with starting handicaps, the per-pass table without handicaps, Average row), PDF to match, chart legend naming the team and its members' handicaps.",
+    "tests": [
+      "Leaderboard and team results rows for a 3-team event equal expected values and contain no handicap fields.",
+      "CSV headers say Team and have no handicap columns; the PDF lists each team's members.",
+      "The chart legend reads e.g. 'Archers A (handicaps 30, 45)'.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 85,
+    "name": "Team single match (Feedback 11)",
+    "description": "Implement AISpec 5.10 and 5.11 together: a single match between two teams, with the team defaults (2 arrows per archer per set or end, first to 5, 4 ends), team distributions for sets, ends and totals, a shoot-off of one arrow per member scored as the team total, no match handicaps, and only `same` rematches (Assumption 77).",
+    "tests": [
+      "Team defaults are 2 / 5 / 4; a team set match with 4-4 goes to a team shoot-off.",
+      "The shoot-off distribution is the team one-arrow-per-member distribution.",
+      "Rematch `updated` is refused for teams; `same` works.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 86,
+    "name": "Bridge: team documents (Feedback 11)",
+    "description": "UISpec 5.2 (schema version 4) and 5.4: add `setup.competitors` and `setup.team_size`, store `teams` instead of `archers` for team events, migrate version 3 documents to `individual`, accept the team fields in `apply_stage1`, `apply_match_setup` and `apply_stage2` with row-numbered errors, report `competitors` in every view command, and add team bridge fixtures and a team scenario to the Pyodide gate.",
+    "tests": [
+      "A version 3 document validates as individuals and replays unchanged.",
+      "A team round robin and a team single match replay from their documents equal the models built directly.",
+      "Team validation errors carry the team and row so the UI can highlight them.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
+  },
+  {
+    "id": 87,
+    "name": "Owner decisions after the Feedback 9 review (Feedbacks 10 and 11)",
+    "description": "Apply the owner's decisions of 2026-12-24 on the single match and team engine. (1) Team arrows per archer default: when two valid k values are equally near the wanted default (3 for a pair, else 2) take the larger, so 60 arrows with teams of 4 (valid 1, 3, 5, 15) defaults to 3; change `nearest_team_arrows` and so `team_arrows`, `apply_stage1` and the options. (2) Record in AISpec section 7 that corrections reopening a decided match are accepted as built. (3) Add \"total score\" to the decided-by values in AISpec 5.10 (wording owner-approved 2026-12-24). (4) Document the `team_arrows` command in UISpec 5.4. (5) The team round robin leaderboard and results CSVs and the team single match results CSV gain a `Members` column (member names joined with \"; \" in team order) right after the Team (or Competitor) column; individual CSVs are unchanged. (6) Replace the task 77 test that used the unreachable 5-4 total with a reachable sequence built from real set decisions.",
+    "tests": [
+      "`nearest_team_arrows(60, 4, 2)` is 3 and `team_arrows(60, 4)` reports default 3 with valid [1, 3, 5, 15]; a pair with 60 arrows still defaults to 3, a team of 3 to 2, and a total with no valid k gives None.",
+      "The team leaderboard CSV header is `Rank,Team,Members,Points,Passes decided,Exported` and the team results CSV header is `Team,Members,Pass,Opponent,Score,Percentile (%),Exported`, each with the member names joined by \"; \" in team order; the team match results CSV is `Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported`.",
+      "The individual CSV headers are unchanged.",
+      "The task 77 test uses a reachable sequence (5-3 then a drawn set gives 6-4 and A wins) built from `decide_set` decisions.",
+      "AISpec section 5.10 lists \"total score\", section 5.11 and UISpec describe the Members column, UISpec 5.4 documents `team_arrows`, and AISpec section 7 records the owner's approval of reopening a decided match.",
+      "pytest, the bridge fixtures test, the Pyodide gate and Vitest pass."
+    ],
+    "completed": true
   }
 ]

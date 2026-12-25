@@ -197,3 +197,59 @@ def test_equivalent_handicap_worse_score_gives_worse_handicap():
     better = stats.equivalent_handicap(110, 12, _PORTSMOUTH_TARGET)
     worse = stats.equivalent_handicap(60, 12, _PORTSMOUTH_TARGET)
     assert worse > better
+
+
+def _mean_var(dist):
+    """Return the mean and variance of a score distribution dict."""
+    mean = sum(k * p for k, p in dist.items())
+    return mean, sum((k - mean) ** 2 * p for k, p in dist.items())
+
+
+def test_team_of_one_equals_the_archers_pass_distribution():
+    """A one-member team has that archer's own n-pass distribution."""
+    expected = stats.n_pass_score_distribution(
+        stats.per_arrow_pmf(30, _WA18_TARGET), 6
+    )
+    got = stats.team_score_distribution([(30, _WA18_TARGET)], 6)
+    assert got.keys() == expected.keys()
+    for score, prob in expected.items():
+        assert math.isclose(got[score], prob, abs_tol=1e-12)
+
+
+def test_team_mean_and_variance_add_over_members():
+    """Mean and variance of the team total are sums over the members."""
+    members = [(20, _WA18_TARGET), (45, _PORTSMOUTH_TARGET), (60, _WA18_TARGET)]
+    team = stats.team_score_distribution(members, 5)
+    assert math.isclose(sum(team.values()), 1.0, abs_tol=1e-9)
+    mean, var = _mean_var(team)
+    singles = [
+        _mean_var(stats.n_pass_score_distribution(stats.per_arrow_pmf(h, t), 5))
+        for h, t in members
+    ]
+    assert math.isclose(mean, sum(m for m, _ in singles), rel_tol=1e-9)
+    assert math.isclose(var, sum(v for _, v in singles), rel_tol=1e-9)
+
+
+def test_team_on_different_targets_is_the_convolution_and_max_adds():
+    """Two members on different faces: convolution of their own distributions."""
+    compound = load_rounds.WA_indoor.wa18_compound.passes[0].target
+    members = [(25, compound), (40, _WA18_TARGET)]
+    da = stats.n_pass_score_distribution(stats.per_arrow_pmf(25, compound), 3)
+    db = stats.n_pass_score_distribution(stats.per_arrow_pmf(40, _WA18_TARGET), 3)
+    expected: dict[float, float] = {}
+    for a, pa in da.items():
+        for b, pb in db.items():
+            expected[a + b] = expected.get(a + b, 0.0) + pa * pb
+    got = stats.team_score_distribution(members, 3)
+    for score, prob in expected.items():
+        assert math.isclose(got.get(score, 0.0), prob, abs_tol=1e-12)
+    assert max(got) == max(da) + max(db)
+    assert stats.team_max_score(members, 3) == max(da) + max(db)
+
+
+def test_team_rejects_empty_team_and_bad_n_pass():
+    """An empty team or a non-positive arrow count is refused."""
+    with pytest.raises(ValueError):
+        stats.team_score_distribution([], 3)
+    with pytest.raises(ValueError):
+        stats.team_score_distribution([(30, _WA18_TARGET)], 0)

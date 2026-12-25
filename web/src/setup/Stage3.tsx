@@ -1,13 +1,14 @@
-import { Alert, Anchor, Button, Group, Loader, Stack, Table, Text } from "@mantine/core";
+import { Alert, Anchor, Button, Group, Loader, Stack, Table, Text, Title } from "@mantine/core";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useCurrentEvent } from "../app/currentEvent";
 import { setupLocked, setupPath } from "../app/guards";
 import { useServices } from "../app/services";
 import { EngineError } from "../engine/client";
-import type { EventDocument, Pairings } from "../engine/types";
+import type { RoundRobinDocument, Pairings } from "../engine/types";
 import { useBridgeQuery } from "../engine/useBridgeQuery";
 import { drawSeed } from "./drawSeed";
+import { HelpPanel } from "../help/HelpPanel";
 import { SetupShell } from "./SetupShell";
 
 /**
@@ -18,7 +19,7 @@ import { SetupShell } from "./SetupShell";
  * @param props.doc - The event document.
  * @returns The view.
  */
-export function Stage3({ doc }: { doc: EventDocument }) {
+export function Stage3({ doc }: { doc: RoundRobinDocument }) {
   const pairings = useBridgeQuery("pairings", { doc });
   return (
     <SetupShell doc={doc} stage={3}>
@@ -40,7 +41,7 @@ export function Stage3({ doc }: { doc: EventDocument }) {
  * @param props.pairings - The bridge's pairings for the document's draw.
  * @returns The body.
  */
-function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings }) {
+function Stage3Body({ doc, pairings }: { doc: RoundRobinDocument; pairings: Pairings }) {
   const { engine } = useServices();
   const { commit } = useCurrentEvent();
   const navigate = useNavigate();
@@ -69,11 +70,12 @@ function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings 
     }
   }
 
-  // Feedback 8: the column only when some pass has an archer sitting out.
+  // Feedback 8: the column only when some pass has an archer (or team) sitting out.
   const anySittingOut = pairings.passes.some((pass) => pass.sitting_out.length > 0);
 
   return (
     <Stack>
+      <HelpPanel page="stage3" />
       <Text size="sm">
         {locked
           ? "The pairings for every pass, as drawn when the event started."
@@ -86,7 +88,17 @@ function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings 
           </Alert>
         )}
       </div>
-      <Table.ScrollContainer minWidth={360}>
+      <Table.ScrollContainer
+        minWidth={360}
+        scrollAreaProps={{
+          // Focusable, so the keyboard can scroll the table sideways (axe: scrollable-region-focusable).
+          viewportProps: {
+            tabIndex: 0,
+            role: "region",
+            "aria-label": "Pairings (scrolls sideways)",
+          },
+        }}
+      >
         <Table data-testid="pairings-table" striped verticalSpacing="xs">
           <Table.Thead>
             <Table.Tr>
@@ -118,6 +130,23 @@ function Stage3Body({ doc, pairings }: { doc: EventDocument; pairings: Pairings 
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      {pairings.members !== undefined && (
+        <Stack gap="xs" data-testid="team-members">
+          <Title order={2} size="h4">
+            Team members
+          </Title>
+          {pairings.members.map((members, position) => (
+            <Text size="sm" key={position}>
+              <Text span fw={600}>
+                {doc.teams?.[doc.assignment?.[position] ?? position]?.name ??
+                  `Team ${position + 1}`}
+                :
+              </Text>{" "}
+              {members.map((member) => `${member.name} (handicap ${member.handicap})`).join(", ")}
+            </Text>
+          ))}
+        </Stack>
+      )}
       <Group>
         <Anchor component={Link} to={setupPath(doc.id, 2)} size="sm">
           Back to Stage 2

@@ -1,0 +1,2507 @@
+{
+ "scenario": "single_match_cumulative",
+ "description": "Cumulative system with advanced targets: running totals, a win on total percentile, equal totals leading to\na shoot-off, a same-handicap rematch, and an export.",
+ "now_iso": "2026-10-04T15:30:12",
+ "seed": 4,
+ "steps": [
+  {
+   "command": "new_document",
+   "payload": {
+    "event_id": "fixture-single_match_cumulative",
+    "now_iso": "2026-10-04T15:30:12",
+    "format": "single_match"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": null
+     },
+     "archers": [],
+     "series": []
+    }
+   }
+  },
+  {
+   "command": "apply_match_setup",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 0,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "simple",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": null
+     },
+     "archers": [],
+     "series": []
+    },
+    "form": {
+     "system": "cumulative",
+     "arrows_per_end": "3",
+     "n_ends": "2",
+     "setup_mode": "advanced"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "competitors": "individual",
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-single_match_cumulative",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "setup",
+      "setup": {
+       "stage": 1,
+       "competitors": "individual",
+       "team_size": null,
+       "setup_mode": "advanced",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "cumulative",
+        "arrows_per_end": 3,
+        "set_points_to_win": null,
+        "n_ends": 2
+       }
+      },
+      "archers": [],
+      "series": []
+     }
+    }
+   }
+  },
+  {
+   "command": "apply_stage2",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "setup",
+     "setup": {
+      "stage": 1,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [],
+     "series": []
+    },
+    "archers": [
+     {
+      "name": "Ann",
+      "bowstyle": "Recurve",
+      "handicap": "40",
+      "distance": "70m",
+      "face_cm": "122",
+      "face_type": "10_zone"
+     },
+     {
+      "name": "Ben",
+      "bowstyle": "Compound",
+      "handicap": "25",
+      "distance": "50m",
+      "face_cm": "80",
+      "face_type": "5_zone"
+     }
+    ],
+    "updating": {
+     "update_handicaps": false
+    },
+    "seed": 4
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-single_match_cumulative",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
+       "setup_mode": "advanced",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "cumulative",
+        "arrows_per_end": 3,
+        "set_points_to_win": null,
+        "n_ends": 2
+       }
+      },
+      "archers": [
+       {
+        "name": "Ann",
+        "bowstyle": "Recurve",
+        "handicap": 40.0,
+        "target": {
+         "distance_key": "70m",
+         "face_cm": 122,
+         "face_type": "10_zone"
+        }
+       },
+       {
+        "name": "Ben",
+        "bowstyle": "Compound",
+        "handicap": 25.0,
+        "target": {
+         "distance_key": "50m",
+         "face_cm": 80,
+         "face_type": "5_zone"
+        }
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [],
+        "shoot_off": null
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "24",
+     "1": "20"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-single_match_cumulative",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
+       "setup_mode": "advanced",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "cumulative",
+        "arrows_per_end": 3,
+        "set_points_to_win": null,
+        "n_ends": 2
+       }
+      },
+      "archers": [
+       {
+        "name": "Ann",
+        "bowstyle": "Recurve",
+        "handicap": 40.0,
+        "target": {
+         "distance_key": "70m",
+         "face_cm": 122,
+         "face_type": "10_zone"
+        }
+       },
+       {
+        "name": "Ben",
+        "bowstyle": "Compound",
+        "handicap": 25.0,
+        "target": {
+         "distance_key": "50m",
+         "face_cm": 80,
+         "face_type": "5_zone"
+        }
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 24,
+          "1": 20
+         }
+        ],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "individual",
+     "match": {
+      "match_index": 0,
+      "match_number": 1,
+      "n_matches": 1,
+      "is_current": true,
+      "handicap_mode": "start",
+      "settings": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      },
+      "end_name": "End",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Ann",
+        "handicap": "40",
+        "max_end_score": 30,
+        "max_shoot_off_score": 10
+       },
+       {
+        "position": 1,
+        "name": "Ben",
+        "handicap": "25",
+        "max_end_score": 27,
+        "max_shoot_off_score": 9
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "End 1",
+        "scores": [
+         "24",
+         "20"
+        ],
+        "percentiles": [
+         "79.2%",
+         "1.6%"
+        ],
+        "running": [
+         "24",
+         "20"
+        ],
+        "points": null,
+        "winner": null,
+        "decided_by": null
+       }
+      ],
+      "set_points": null,
+      "next_entry": {
+       "index": 1,
+       "label": "End 2"
+      },
+      "correctable_index": 0,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": [
+       "33.4",
+       "41.4"
+      ]
+     },
+     "tally": {
+      "wins": [
+       0,
+       0
+      ],
+      "text": "Ann 0 - 0 Ben"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "24",
+     "1": "28"
+    }
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "Ben's end score must be a whole number from 0 to 27, got 28."
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "25",
+     "1": "22"
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-single_match_cumulative",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "complete",
+      "setup": {
+       "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
+       "setup_mode": "advanced",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "cumulative",
+        "arrows_per_end": 3,
+        "set_points_to_win": null,
+        "n_ends": 2
+       }
+      },
+      "archers": [
+       {
+        "name": "Ann",
+        "bowstyle": "Recurve",
+        "handicap": 40.0,
+        "target": {
+         "distance_key": "70m",
+         "face_cm": 122,
+         "face_type": "10_zone"
+        }
+       },
+       {
+        "name": "Ben",
+        "bowstyle": "Compound",
+        "handicap": 25.0,
+        "target": {
+         "distance_key": "50m",
+         "face_cm": 80,
+         "face_type": "5_zone"
+        }
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 24,
+          "1": 20
+         },
+         {
+          "0": 25,
+          "1": 22
+         }
+        ],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "individual",
+     "match": {
+      "match_index": 0,
+      "match_number": 1,
+      "n_matches": 1,
+      "is_current": true,
+      "handicap_mode": "start",
+      "settings": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      },
+      "end_name": "End",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Ann",
+        "handicap": "40",
+        "max_end_score": 30,
+        "max_shoot_off_score": 10
+       },
+       {
+        "position": 1,
+        "name": "Ben",
+        "handicap": "25",
+        "max_end_score": 27,
+        "max_shoot_off_score": 9
+       }
+      ],
+      "rows": [
+       {
+        "number": 1,
+        "label": "End 1",
+        "scores": [
+         "24",
+         "20"
+        ],
+        "percentiles": [
+         "79.2%",
+         "1.6%"
+        ],
+        "running": [
+         "24",
+         "20"
+        ],
+        "points": null,
+        "winner": null,
+        "decided_by": null
+       },
+       {
+        "number": 2,
+        "label": "End 2",
+        "scores": [
+         "25",
+         "22"
+        ],
+        "percentiles": [
+         "91.0%",
+         "2.2%"
+        ],
+        "running": [
+         "49",
+         "42"
+        ],
+        "points": null,
+        "winner": null,
+        "decided_by": null
+       }
+      ],
+      "set_points": null,
+      "next_entry": null,
+      "correctable_index": 1,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": true,
+      "winner": 0,
+      "decided_by": "total percentile",
+      "result_line": "Ann won on total percentile (91.0% to 2.2%).",
+      "match_handicaps": [
+       "31.4",
+       "38.4"
+      ]
+     },
+     "tally": {
+      "wins": [
+       1,
+       0
+      ],
+      "text": "Ann 1 - 0 Ben"
+     },
+     "rematch": {
+      "available": true,
+      "modes": [
+       "same",
+       "updated"
+      ],
+      "handicaps": {
+       "same": [
+        "40",
+        "25"
+       ],
+       "updated": [
+        "31.4",
+        "38.4"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "command": "record_end",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "complete",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "index": null,
+    "scores": {
+     "0": "20",
+     "1": "20"
+    }
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "state",
+     "message": "The match is decided, so no more ends can be entered."
+    }
+   }
+  },
+  {
+   "command": "rematch",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "complete",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      }
+     ]
+    },
+    "mode": "same"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "document": {
+      "schema_version": 4,
+      "format": "single_match",
+      "id": "fixture-single_match_cumulative",
+      "name": "New event",
+      "created_at": "2026-10-04T15:30:12",
+      "updated_at": "2026-10-04T15:30:12",
+      "revision": 0,
+      "status": "running",
+      "setup": {
+       "stage": 2,
+       "competitors": "individual",
+       "team_size": null,
+       "setup_mode": "advanced",
+       "target": {
+        "round": "portsmouth"
+       },
+       "match": {
+        "system": "cumulative",
+        "arrows_per_end": 3,
+        "set_points_to_win": null,
+        "n_ends": 2
+       }
+      },
+      "archers": [
+       {
+        "name": "Ann",
+        "bowstyle": "Recurve",
+        "handicap": 40.0,
+        "target": {
+         "distance_key": "70m",
+         "face_cm": 122,
+         "face_type": "10_zone"
+        }
+       },
+       {
+        "name": "Ben",
+        "bowstyle": "Compound",
+        "handicap": 25.0,
+        "target": {
+         "distance_key": "50m",
+         "face_cm": 80,
+         "face_type": "5_zone"
+        }
+       }
+      ],
+      "series": [
+       {
+        "handicap_mode": "start",
+        "ends": [
+         {
+          "0": 24,
+          "1": 20
+         },
+         {
+          "0": 25,
+          "1": 22
+         }
+        ],
+        "shoot_off": null
+       },
+       {
+        "handicap_mode": "same",
+        "ends": [],
+        "shoot_off": null
+       }
+      ]
+     },
+     "competitors": "individual",
+     "match": {
+      "match_index": 1,
+      "match_number": 2,
+      "n_matches": 2,
+      "is_current": true,
+      "handicap_mode": "same",
+      "settings": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      },
+      "end_name": "End",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Ann",
+        "handicap": "40",
+        "max_end_score": 30,
+        "max_shoot_off_score": 10
+       },
+       {
+        "position": 1,
+        "name": "Ben",
+        "handicap": "25",
+        "max_end_score": 27,
+        "max_shoot_off_score": 9
+       }
+      ],
+      "rows": [],
+      "set_points": null,
+      "next_entry": {
+       "index": 0,
+       "label": "End 1"
+      },
+      "correctable_index": null,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": [
+       "-",
+       "-"
+      ]
+     },
+     "tally": {
+      "wins": [
+       1,
+       0
+      ],
+      "text": "Ann 1 - 0 Ben"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "single_match",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "competitors": "individual",
+     "match": {
+      "match_index": 1,
+      "match_number": 2,
+      "n_matches": 2,
+      "is_current": true,
+      "handicap_mode": "same",
+      "settings": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      },
+      "end_name": "End",
+      "competitors": [
+       {
+        "position": 0,
+        "name": "Ann",
+        "handicap": "40",
+        "max_end_score": 30,
+        "max_shoot_off_score": 10
+       },
+       {
+        "position": 1,
+        "name": "Ben",
+        "handicap": "25",
+        "max_end_score": 27,
+        "max_shoot_off_score": 9
+       }
+      ],
+      "rows": [],
+      "set_points": null,
+      "next_entry": {
+       "index": 0,
+       "label": "End 1"
+      },
+      "correctable_index": null,
+      "shoot_off_due": false,
+      "shoot_off": null,
+      "shoot_off_correctable": false,
+      "decided": false,
+      "winner": null,
+      "decided_by": null,
+      "result_line": null,
+      "match_handicaps": [
+       "-",
+       "-"
+      ]
+     },
+     "tally": {
+      "wins": [
+       1,
+       0
+      ],
+      "text": "Ann 1 - 0 Ben"
+     },
+     "rematch": {
+      "available": false,
+      "modes": [],
+      "handicaps": null
+     }
+    }
+   }
+  },
+  {
+   "command": "series_results",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "competitors": "individual",
+     "tally": {
+      "wins": [
+       1,
+       0
+      ],
+      "text": "Ann 1 - 0 Ben"
+     },
+     "matches": [
+      {
+       "match_index": 0,
+       "match_number": 1,
+       "n_matches": 2,
+       "is_current": false,
+       "handicap_mode": "start",
+       "settings": {
+        "system": "cumulative",
+        "arrows_per_end": 3,
+        "set_points_to_win": null,
+        "n_ends": 2
+       },
+       "end_name": "End",
+       "competitors": [
+        {
+         "position": 0,
+         "name": "Ann",
+         "handicap": "40",
+         "max_end_score": 30,
+         "max_shoot_off_score": 10
+        },
+        {
+         "position": 1,
+         "name": "Ben",
+         "handicap": "25",
+         "max_end_score": 27,
+         "max_shoot_off_score": 9
+        }
+       ],
+       "rows": [
+        {
+         "number": 1,
+         "label": "End 1",
+         "scores": [
+          "24",
+          "20"
+         ],
+         "percentiles": [
+          "79.2%",
+          "1.6%"
+         ],
+         "running": [
+          "24",
+          "20"
+         ],
+         "points": null,
+         "winner": null,
+         "decided_by": null
+        },
+        {
+         "number": 2,
+         "label": "End 2",
+         "scores": [
+          "25",
+          "22"
+         ],
+         "percentiles": [
+          "91.0%",
+          "2.2%"
+         ],
+         "running": [
+          "49",
+          "42"
+         ],
+         "points": null,
+         "winner": null,
+         "decided_by": null
+        }
+       ],
+       "set_points": null,
+       "next_entry": null,
+       "correctable_index": null,
+       "shoot_off_due": false,
+       "shoot_off": null,
+       "shoot_off_correctable": false,
+       "decided": true,
+       "winner": 0,
+       "decided_by": "total percentile",
+       "result_line": "Ann won on total percentile (91.0% to 2.2%).",
+       "match_handicaps": [
+        "31.4",
+        "38.4"
+       ]
+      },
+      {
+       "match_index": 1,
+       "match_number": 2,
+       "n_matches": 2,
+       "is_current": true,
+       "handicap_mode": "same",
+       "settings": {
+        "system": "cumulative",
+        "arrows_per_end": 3,
+        "set_points_to_win": null,
+        "n_ends": 2
+       },
+       "end_name": "End",
+       "competitors": [
+        {
+         "position": 0,
+         "name": "Ann",
+         "handicap": "40",
+         "max_end_score": 30,
+         "max_shoot_off_score": 10
+        },
+        {
+         "position": 1,
+         "name": "Ben",
+         "handicap": "25",
+         "max_end_score": 27,
+         "max_shoot_off_score": 9
+        }
+       ],
+       "rows": [],
+       "set_points": null,
+       "next_entry": {
+        "index": 0,
+        "label": "End 1"
+       },
+       "correctable_index": null,
+       "shoot_off_due": false,
+       "shoot_off": null,
+       "shoot_off_correctable": false,
+       "decided": false,
+       "winner": null,
+       "decided_by": null,
+       "result_line": null,
+       "match_handicaps": [
+        "-",
+        "-"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "match_chart",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "match_index": 0
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "system": "cumulative",
+     "arrows": 6,
+     "competitor_a": {
+      "name": "Ann",
+      "legend": "Ann (handicap 40)",
+      "markers": [
+       {
+        "label": "T",
+        "score": 49
+       }
+      ]
+     },
+     "competitor_b": {
+      "name": "Ben",
+      "legend": "Ben (handicap 25)",
+      "markers": [
+       {
+        "label": "T",
+        "score": 42
+       }
+      ]
+     },
+     "distribution_a": [
+      {
+       "x": 26,
+       "y": 4.187258582444865e-05
+      },
+      {
+       "x": 27,
+       "y": 8.845758929686824e-05
+      },
+      {
+       "x": 28,
+       "y": 0.0001805465090358317
+      },
+      {
+       "x": 29,
+       "y": 0.0003559776575698762
+      },
+      {
+       "x": 30,
+       "y": 0.0006778348880572924
+      },
+      {
+       "x": 31,
+       "y": 0.0012460549170005058
+      },
+      {
+       "x": 32,
+       "y": 0.0022103596454143126
+      },
+      {
+       "x": 33,
+       "y": 0.0037814296937833617
+      },
+      {
+       "x": 34,
+       "y": 0.006234815972317496
+      },
+      {
+       "x": 35,
+       "y": 0.009899711980530012
+      },
+      {
+       "x": 36,
+       "y": 0.015123614880281452
+      },
+      {
+       "x": 37,
+       "y": 0.022205836898829677
+      },
+      {
+       "x": 38,
+       "y": 0.03129950484261156
+      },
+      {
+       "x": 39,
+       "y": 0.04229372057251387
+      },
+      {
+       "x": 40,
+       "y": 0.05470313262224422
+      },
+      {
+       "x": 41,
+       "y": 0.06760612403933362
+      },
+      {
+       "x": 42,
+       "y": 0.07967715422685427
+      },
+      {
+       "x": 43,
+       "y": 0.08934542398825594
+      },
+      {
+       "x": 44,
+       "y": 0.0950775977202183
+      },
+      {
+       "x": 45,
+       "y": 0.09573309444532496
+      },
+      {
+       "x": 46,
+       "y": 0.09089407054591693
+      },
+      {
+       "x": 47,
+       "y": 0.08105287959163858
+      },
+      {
+       "x": 48,
+       "y": 0.0675668047715561
+      },
+      {
+       "x": 49,
+       "y": 0.05236389183220678
+      },
+      {
+       "x": 50,
+       "y": 0.03747960537803557
+      },
+      {
+       "x": 51,
+       "y": 0.024577947163806502
+      },
+      {
+       "x": 52,
+       "y": 0.014621907998711242
+      },
+      {
+       "x": 53,
+       "y": 0.007794772407201928
+      },
+      {
+       "x": 54,
+       "y": 0.0036648503127616537
+      },
+      {
+       "x": 55,
+       "y": 0.0014881931433361353
+      },
+      {
+       "x": 56,
+       "y": 0.0005071087309595603
+      },
+      {
+       "x": 57,
+       "y": 0.0001390641392970106
+      },
+      {
+       "x": 58,
+       "y": 2.8730472223093034e-05
+      },
+      {
+       "x": 59,
+       "y": 3.967195975240417e-06
+      },
+      {
+       "x": 60,
+       "y": 2.739193342526947e-07
+      }
+     ],
+     "distribution_b": [
+      {
+       "x": 26,
+       "y": 4.914896784052464e-12
+      },
+      {
+       "x": 27,
+       "y": 1.1454619099454841e-14
+      },
+      {
+       "x": 28,
+       "y": 2.237009268741936e-10
+      },
+      {
+       "x": 29,
+       "y": 1.9559265717599567e-13
+      },
+      {
+       "x": 30,
+       "y": 7.595156720582943e-09
+      },
+      {
+       "x": 31,
+       "y": 2.3054206684858716e-12
+      },
+      {
+       "x": 32,
+       "y": 1.9165708882807337e-07
+      },
+      {
+       "x": 33,
+       "y": 1.848766031370115e-11
+      },
+      {
+       "x": 34,
+       "y": 3.5788917864368198e-06
+      },
+      {
+       "x": 35,
+       "y": 9.872694770034966e-11
+      },
+      {
+       "x": 36,
+       "y": 4.917260419659146e-05
+      },
+      {
+       "x": 37,
+       "y": 3.422871462926472e-10
+      },
+      {
+       "x": 38,
+       "y": 0.0004929613405580144
+      },
+      {
+       "x": 39,
+       "y": 7.526255260085974e-10
+      },
+      {
+       "x": 40,
+       "y": 0.003563182753003816
+      },
+      {
+       "x": 41,
+       "y": 1.0083462778882765e-09
+      },
+      {
+       "x": 42,
+       "y": 0.018287289175257328
+      },
+      {
+       "x": 43,
+       "y": 7.498673208846102e-10
+      },
+      {
+       "x": 44,
+       "y": 0.06551282064917742
+      },
+      {
+       "x": 45,
+       "y": 2.372459919795668e-10
+      },
+      {
+       "x": 46,
+       "y": 0.16093939339453306
+      },
+      {
+       "x": 47,
+       "y": 0.0
+      },
+      {
+       "x": 48,
+       "y": 0.2642695054471706
+      },
+      {
+       "x": 49,
+       "y": 0.0
+      },
+      {
+       "x": 50,
+       "y": 0.27649865264168433
+      },
+      {
+       "x": 51,
+       "y": 0.0
+      },
+      {
+       "x": 52,
+       "y": 0.16648810278875617
+      },
+      {
+       "x": 53,
+       "y": 0.0
+      },
+      {
+       "x": 54,
+       "y": 0.043895137622833556
+      },
+      {
+       "x": 55,
+       "y": 0.0
+      },
+      {
+       "x": 56,
+       "y": 0.0
+      },
+      {
+       "x": 57,
+       "y": 0.0
+      },
+      {
+       "x": 58,
+       "y": 0.0
+      },
+      {
+       "x": 59,
+       "y": 0.0
+      },
+      {
+       "x": 60,
+       "y": 0.0
+      }
+     ],
+     "x_min": 26,
+     "x_max": 60,
+     "y_max": 0.31797345053793696
+    }
+   }
+  },
+  {
+   "command": "match_chart",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "match_index": 1
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "system": "cumulative",
+     "arrows": 3,
+     "competitor_a": {
+      "name": "Ann",
+      "legend": "Ann (handicap 40)",
+      "markers": []
+     },
+     "competitor_b": {
+      "name": "Ben",
+      "legend": "Ben (handicap 25)",
+      "markers": []
+     },
+     "distribution_a": [
+      {
+       "x": 6,
+       "y": 2.159546712271598e-06
+      },
+      {
+       "x": 7,
+       "y": 7.389356652696876e-06
+      },
+      {
+       "x": 8,
+       "y": 2.328585891309643e-05
+      },
+      {
+       "x": 9,
+       "y": 6.80049209123409e-05
+      },
+      {
+       "x": 10,
+       "y": 0.00018485501227239883
+      },
+      {
+       "x": 11,
+       "y": 0.0004690988282766387
+      },
+      {
+       "x": 12,
+       "y": 0.0011134044614858397
+      },
+      {
+       "x": 13,
+       "y": 0.0024740965897029708
+      },
+      {
+       "x": 14,
+       "y": 0.005147894948937805
+      },
+      {
+       "x": 15,
+       "y": 0.01002386095577489
+      },
+      {
+       "x": 16,
+       "y": 0.018241049265258377
+      },
+      {
+       "x": 17,
+       "y": 0.030956986730142955
+      },
+      {
+       "x": 18,
+       "y": 0.0488532341217356
+      },
+      {
+       "x": 19,
+       "y": 0.07141552753889213
+      },
+      {
+       "x": 20,
+       "y": 0.09623525261813555
+      },
+      {
+       "x": 21,
+       "y": 0.11880108730381199
+      },
+      {
+       "x": 22,
+       "y": 0.13329313441830878
+      },
+      {
+       "x": 23,
+       "y": 0.13453526366322013
+      },
+      {
+       "x": 24,
+       "y": 0.12049731015447712
+      },
+      {
+       "x": 25,
+       "y": 0.09399149103591253
+      },
+      {
+       "x": 26,
+       "y": 0.06216033685461763
+      },
+      {
+       "x": 27,
+       "y": 0.03346652992036018
+      },
+      {
+       "x": 28,
+       "y": 0.01372459587503765
+      },
+      {
+       "x": 29,
+       "y": 0.0037900270996093274
+      },
+      {
+       "x": 30,
+       "y": 0.0005233730354658087
+      }
+     ],
+     "distribution_b": [
+      {
+       "x": 6,
+       "y": 4.005789033713251e-16
+      },
+      {
+       "x": 7,
+       "y": 7.199733744746005e-13
+      },
+      {
+       "x": 8,
+       "y": 4.274108583703605e-14
+      },
+      {
+       "x": 9,
+       "y": 1.6531770218374365e-10
+      },
+      {
+       "x": 10,
+       "y": 1.979987156434914e-12
+      },
+      {
+       "x": 11,
+       "y": 2.063823058087191e-08
+      },
+      {
+       "x": 12,
+       "y": 3.720162594952429e-11
+      },
+      {
+       "x": 13,
+       "y": 1.4509632588799324e-06
+      },
+      {
+       "x": 14,
+       "y": 2.8381319456174693e-10
+      },
+      {
+       "x": 15,
+       "y": 5.748764797784206e-05
+      },
+      {
+       "x": 16,
+       "y": 7.158239348160418e-10
+      },
+      {
+       "x": 17,
+       "y": 0.001254767675869069
+      },
+      {
+       "x": 18,
+       "y": 5.661880267625423e-10
+      },
+      {
+       "x": 19,
+       "y": 0.014964236702082844
+      },
+      {
+       "x": 20,
+       "y": 0.0
+      },
+      {
+       "x": 21,
+       "y": 0.09377033822534177
+      },
+      {
+       "x": 22,
+       "y": 0.0
+      },
+      {
+       "x": 23,
+       "y": 0.28311584677372753
+      },
+      {
+       "x": 24,
+       "y": 0.0
+      },
+      {
+       "x": 25,
+       "y": 0.39732418495619426
+      },
+      {
+       "x": 26,
+       "y": 0.0
+      },
+      {
+       "x": 27,
+       "y": 0.20951166464622814
+      },
+      {
+       "x": 28,
+       "y": 0.0
+      },
+      {
+       "x": 29,
+       "y": 0.0
+      },
+      {
+       "x": 30,
+       "y": 0.0
+      }
+     ],
+     "x_min": 6,
+     "x_max": 30,
+     "y_max": 0.45692281269962337
+    }
+   }
+  },
+  {
+   "command": "match_chart",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "match_index": 2
+   },
+   "result": {
+    "ok": false,
+    "error": {
+     "code": "validation",
+     "message": "The series has matches 0 to 1, not 2."
+    }
+   }
+  },
+  {
+   "command": "validate_document",
+   "payload": {
+    "raw": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    }
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "command": "export",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "kind": "match_results_csv",
+    "now_iso": "2026-10-04T15:30:12"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "filename": "match-results_20261004-153012.csv",
+     "mime_type": "text/csv",
+     "encoding": "utf-8",
+     "content": "Match,Handicap used,Competitor,Set/End,Score,Percentile (%),Set points/Running total,Exported\r\n1,40,Ann,1,24,79.2,24,2026-10-04 15:30:12\r\n1,25,Ben,1,20,1.6,20,2026-10-04 15:30:12\r\n1,40,Ann,2,25,91.0,49,2026-10-04 15:30:12\r\n1,25,Ben,2,22,2.2,42,2026-10-04 15:30:12\r\n1,40,Ann,Match handicap,31.4,,,2026-10-04 15:30:12\r\n1,25,Ben,Match handicap,38.4,,,2026-10-04 15:30:12\r\n"
+    }
+   }
+  },
+  {
+   "command": "export",
+   "payload": {
+    "doc": {
+     "schema_version": 4,
+     "format": "single_match",
+     "id": "fixture-single_match_cumulative",
+     "name": "New event",
+     "created_at": "2026-10-04T15:30:12",
+     "updated_at": "2026-10-04T15:30:12",
+     "revision": 0,
+     "status": "running",
+     "setup": {
+      "stage": 2,
+      "competitors": "individual",
+      "team_size": null,
+      "setup_mode": "advanced",
+      "target": {
+       "round": "portsmouth"
+      },
+      "match": {
+       "system": "cumulative",
+       "arrows_per_end": 3,
+       "set_points_to_win": null,
+       "n_ends": 2
+      }
+     },
+     "archers": [
+      {
+       "name": "Ann",
+       "bowstyle": "Recurve",
+       "handicap": 40.0,
+       "target": {
+        "distance_key": "70m",
+        "face_cm": 122,
+        "face_type": "10_zone"
+       }
+      },
+      {
+       "name": "Ben",
+       "bowstyle": "Compound",
+       "handicap": 25.0,
+       "target": {
+        "distance_key": "50m",
+        "face_cm": 80,
+        "face_type": "5_zone"
+       }
+      }
+     ],
+     "series": [
+      {
+       "handicap_mode": "start",
+       "ends": [
+        {
+         "0": 24,
+         "1": 20
+        },
+        {
+         "0": 25,
+         "1": 22
+        }
+       ],
+       "shoot_off": null
+      },
+      {
+       "handicap_mode": "same",
+       "ends": [],
+       "shoot_off": null
+      }
+     ]
+    },
+    "kind": "match_report_pdf",
+    "now_iso": "2026-10-04T15:30:12"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "filename": "match-report_20261004-153012.pdf",
+     "mime_type": "application/pdf",
+     "encoding": "base64",
+     "content": {
+      "header": "%PDF-1.3",
+      "pages": 1,
+      "text": [
+       "Handicapped H2H match report",
+       "Exported 2026-10-04 15:30:12 (local time)",
+       "3 arrows per end, cumulative system, 2 ends.",
+       "Series: Ann 1 - 0 Ben",
+       "Match 1: Ann (handicap 40) v Ben (handicap 25)",
+       "Ann won on total percentile (91.0% to 2.2%).",
+       "End",
+       "Ann score",
+       "Ann total",
+       "Ann total %",
+       "Ben score",
+       "Ben total",
+       "Ben total %",
+       "End 1",
+       "24",
+       "24",
+       "79.2%",
+       "20",
+       "20",
+       "1.6%",
+       "End 2",
+       "25",
+       "49",
+       "91.0%",
+       "22",
+       "42",
+       "2.2%",
+       "Match handicap: Ann 31.4, Ben 38.4",
+       "Match 2: Ann (handicap 40) v Ben (handicap 25)",
+       "Not decided yet."
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

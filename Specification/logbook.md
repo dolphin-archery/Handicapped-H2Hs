@@ -4186,3 +4186,1018 @@ commit whose Stage 1 cannot submit.
   Compound; the draft stores them; "r" then Tab in a phone card gives Recurve.
 - Verification: `stage2.spec.ts` on chromium, webkit and mobile, twice each: 72 passed. Vitest,
   typecheck, lint and Prettier clean.
+
+## Feedback 9 to 12 specification (2026-12-24) - DONE (spec only, nothing implemented)
+
+What changed:
+- Branch `feedback-9-12-spec`. Feedback 8 was already implemented and merged (PR #5), so this round
+  covers Feedbacks 9 to 12 only.
+- `AISpec.md`: section 1 and 3 updated; new 5.9 (event format), 5.10 (single match mode), 5.11
+  (teams); 5.1 points to them; section 6 gains `Team`, `MatchSettings`, `SingleMatch`, `Series`;
+  Assumptions 64 to 78. Feedbacks 9 and 12 are presentation only, so they are in `UISpec.md`.
+- `UISpec.md`: decisions D19 (KaTeX), D20 (maths figures), D21 (help preference), D22 (format modal);
+  schema versions 3 and 4 (indicative); new bridge commands; routes `#/maths`, `#/e/:id/match`,
+  `#/e/:id/series`; view specifications for New event, single match setup, scoring and results,
+  teams, How it works and Help; implementation plan Phases 9 to 12.
+- `prd.json`: tasks 77 to 81 (single match engine and bridge) and 82 to 86 (teams engine and bridge).
+- `UI-prd.json`: UI-31 to UI-35 (maths page), UI-36 to UI-42 (single match), UI-43 to UI-48
+  (teams), UI-49 to UI-51 (help). Order agreed with the owner: 9, 10, 11, 12. Each phase ends with
+  a review task that needs the owner.
+
+Owner's answers (2026-12-24), recorded as assumptions:
+- Set system: World Archery sets judged by percentile; drawn set only when percentile and score
+  are equal; 5-5 goes to a one-arrow shoot-off (percentile, score, closest to the middle).
+- Cumulative system: winner by percentile of the match total; equal percentiles go to a shoot-off.
+- Match length: World Archery defaults, editable.
+- Rematch with updated handicaps: the handicap of the previous match's arrows only (the owner
+  accepted that 15 arrows is noisy). Rematches form a series inside one event with a tally.
+- Teams in both formats; team sizes 2 to 6; arrows per archer are per pass, default 3 for a team
+  of 2 and 2 for larger teams; team single matches use World Archery team defaults (2 arrows per
+  archer, first to 5, 4 ends); no handicaps derived from team scores and no handicap updating.
+- Maths page: static figures plus one live demo; KaTeX approved as a new web dependency; covers
+  the current rules (and single match and teams as they land); `archeryutils` only in the
+  reference list.
+- Help: one header toggle, remembered, off by default.
+
+Assumptions made by the agent (owner may overrule):
+- No default format in the New event modal (Assumption 64); set or cumulative not tied to bowstyle
+  (65); only the latest set or end is correctable (70); a rematch keeps all settings (72); no
+  in-match handicap updating (73); match length limits 1 to 30 (74); member names distinct across
+  the event (78).
+- The cumulative tie goes straight to a shoot-off without comparing totals, as the owner chose;
+  this differs from the round robin, where score comes before closest to the middle (68).
+- Schema version 3 for single match and 4 for teams, so each round migrates separately.
+
+Spec discrepancies:
+- `mathsExplained.md` sections 7.4 and 9 still describe a coin flip; UI-33 corrects them.
+- `UISpec.md` decision D10 says names are not checked for uniqueness; Feedback 8 added the check
+  (AISpec 5.2). D10 is left as history; section 12 already notes the change.
+
+Verification: specification only. `prd.json` and `UI-prd.json` parse as JSON; existing entries are
+unchanged (diffs are insertions only); CRLF line endings kept in every edited file.
+
+## Feedback 9 to 12 specification: owner's amendments (2026-12-24) - DONE (spec only)
+
+What changed, at the owner's request after reviewing the specification:
+- Cumulative single match ties now follow the round robin: percentile, then total, then a
+  shoot-off (which ends with closest to the middle). AISpec 5.10 and Assumption 68 (old text
+  struck through); prd task 77.
+- Assumption 71 records why rematch handicaps come from one match: the noise is intended, so the
+  rematch adapts quickly to an archer shooting differently from their starting handicap.
+- Teams: total arrows counts every arrow the team shoots, not each archer's. `team_size * k` must
+  divide the total, giving `total_arrows / (team_size * k)` passes (10 for 60 arrows with teams of
+  2 and k = 3); the k control offers only valid values and snaps. AISpec 5.11 and Assumption 75;
+  UISpec 7.3 (Teams); prd task 83; UI-43.
+- `mathsExplained.md` sections 7.4 and 9 (item 6): the coin flip replaced by the closest-to-the-middle
+  tie-break. UI-33 no longer carries that correction.
+- Feedback 12 gained "& About" (an overview of the modes and a link to the maths page) just before
+  the previous commit, which included it without specifying it. Now specified: UISpec 7.1 and 7.3
+  (About), new task UI-51 About page; the review task is renumbered UI-52.
+
+Assumption: "match the round robin" is read as adding the total-score step before the shoot-off,
+keeping the shoot-off the owner chose earlier as the final step.
+
+Notes: `mathsExplained.md` has other stale statements not changed here (section 4.1 says outdoor
+events use one fixed WA720 target; section 9 item 7 says the maximum is hard-coded to 10 per arrow;
+section 10's code map names app functions). UI-33 builds the page from it, so these should be
+checked then.
+
+Verification: JSON files parse; CRLF kept in the Specification files.
+
+## mathsExplained.md brought up to date (2026-12-24) - DONE
+
+At the owner's request, the stale parts noted in the previous entry were corrected against the
+current engine (`h2h/models.py`, `h2h/stats.py`):
+- 2.2: the scale's range is 0 to 150 (factor about 174), not 0 to 100.
+- 4.1: faces other than 10-zone; the maximum per arrow comes from the face; simple setup chooses a
+  round (Compound archers get its compound version); advanced setup is per archer, 25 m or less
+  indoor. The old "single fixed WA720 target outdoors" text is removed. 4.2 says where indoor or
+  outdoor comes from.
+- 6.2: the ceiling is n times the top ring, not always 10n.
+- 7.5: the pairing draw and the leaderboard points; distributions are constant per pass only when
+  handicaps are not updated.
+- New 7.6: the moving-average handicap update (formula, defaults, a worked example: 36.4).
+- 8: the to-date and end handicap; the equivalent handicap feeds later passes when updating is on.
+- 9: item 4 (handicap constant unless updated) and item 7 (no hard-coded 10) corrected.
+- 10: code map rows for target selection, maximum score, tie-break, draw, outputs and updating.
+Single match and teams are not added yet; they belong in the document when they are built (UI-41,
+UI-47 add them to the maths page).
+
+## UI-31: Maths page shell and KaTeX (2026-12-24) - DONE
+
+What changed:
+- Added `katex` 0.19.1 (exact pin, owner-approved, D19); `THIRD_PARTY_NOTICES.md` regenerated (`npm ci`, then
+  `uv run python scripts/generate_third_party_notices.py`; 65 lines added).
+- `web/src/maths/Tex.tsx`: a `Tex` component (`katex.renderToString`, `throwOnError: true`, so invalid
+  LaTeX fails the tests) that also imports KaTeX's stylesheet; the fonts are emitted into `dist/assets`
+  by Vite, so nothing comes from a CDN.
+- `web/src/routes/Maths.tsx`: the page (title, a one-line intro, the "Show the full explanation" /
+  "Hide the full explanation" button with `aria-expanded`, `Collapse` holding a placeholder equation).
+  Loaded with `React.lazy` and a `Suspense` loader from `App.tsx` at `#/maths`.
+- Navbar item "How it works" after Handicap calculator; links from the chart's "How the winner is
+  decided" panel ("Read how it works in full"), the About page's first paragraph and Home's empty state.
+- `e2e/routes.ts` gained the `maths` route (so the a11y/layout and screenshot specs cover it);
+  `e2e/maths.spec.ts` new; `tests/maths-tex.test.tsx` new.
+
+Verification:
+- `uv run python -m pytest`: 1012 passed. `npm run typecheck`, `lint`, `format:check`: clean.
+  `npm test`: 115 passed (3 new: KaTeX markup, display mode, invalid LaTeX throws).
+- `npm run build`: KaTeX is in the maths route only. `dist/assets/Maths-*.js` (260 kB, 78 kB gzip)
+  contains "katex" (3 matches) and `Maths-*.css` holds the KaTeX stylesheet; `index-*.js` and
+  `index-*.css` (main) contain none.
+- Playwright, chromium, `maths.spec.ts`, `shell.spec.ts`, `chart.spec.ts`: 17 passed. The new tests: the
+  navbar opens `#/maths`; the full explanation is hidden until the button is pressed and hidden again by
+  "Hide the full explanation", with a `.katex` element visible when open; the page (with the
+  explanation open) requests nothing outside the site's origin except `cdn.jsdelivr.net`, `pypi.org` and
+  `files.pythonhosted.org` (the existing Pyodide and PyPI hosts).
+- Screenshots (1440x900 and 390x844, light and dark, closed and open, 8 files) taken; I looked at
+  desktop-dark-open and phone-light-open. Both show the heading, the intro, the button (label flips to
+  "Hide...") and the typeset equation under "The full explanation"; the navbar highlights "How it works";
+  the phone layout is a single readable column with no horizontal scroll. The page is a skeleton until
+  UI-32/33, so the remaining six were not inspected individually.
+
+Notes:
+- `npm ci` was run in `web/` as AGENTS.md says for dependency changes.
+- Files in the checkout use CRLF; edits keep each file's existing endings.
+
+## UI-32: Maths page, simple explanation and static figures (2026-12-24) - DONE
+
+What changed:
+- `scripts/maths_figures.py` (run with `uv run python scripts/maths_figures.py`, `--check` to verify)
+  computes the figure data through the engine (`h2h.models.RoundSetup`, `h2h.stats`,
+  `h2h.outputs.percentile_pair_text`) for WA 18m, 12 arrows, handicaps 30 and 50, scores 108 and 95, and
+  writes `web/src/maths/figures.json` (committed; added to `web/.prettierignore`). The target scatter is
+  deterministic (36 arrows per handicap at the Rayleigh quantiles, golden-angle placement), so no random
+  numbers. Display strings (means, percentiles, sigma) come from the script, so the page formats nothing.
+- Components in `web/src/maths/`: `StaticChart` (Chart.js lines, optional shaded area and dashed marker,
+  no interaction, themed from the scheme, canvas with `role="img"` and `aria-label`), `TargetDiagram`
+  (hand-drawn SVG face with arrow dots, `role="img"`), `Figure` (`figure` and `figcaption`),
+  `SimpleExplanation` (the text and four figures: arrow scatter, the two pass distributions, the two
+  distributions moved to the same average, the percentile shading in two panels).
+- Sections: What a handicap is; A handicap predicts a spread of scores; Why adding points does not work;
+  The percentile method; Ties; Updating handicaps. No equations. Single matches and teams are not yet
+  mentioned (those features do not exist yet; UI-41 and UI-47 add them). The live demo section is UI-34.
+- Page width is now `42rem` (about 75 characters a line) for readable text.
+
+Verification:
+- pytest 1014 passed (new `tests/test_maths_figures.py`: the script reproduces the committed JSON to a
+  relative 1e-9, and the data match the worked example in `mathsExplained.md` 7.2 and 6.3). Typecheck, lint,
+  format check clean; Vitest 115 passed.
+- Playwright chromium `maths.spec.ts`: 4 passed (and 4 screenshot tests with SCREENSHOT_DIR): each of the 4
+  figures is visible with a non-empty caption and drawings with an accessible name; canvases have a size;
+  the simple section has no `.katex` element; no off-site requests.
+- Screenshots (1440x900 and 390x844, light and dark; I looked at desktop-light and phone-dark, full page):
+  the text column is centred at a readable width; the two target faces show a tight blue scatter and a
+  wider red scatter; both distribution charts read clearly with legends, axis titles and light fills; the
+  percentile figure shows the area up to the score shaded with a dashed marker, side by side on desktop and
+  stacked on the phone; captions are legible. In dark mode the chart text and grid are light and the
+  figures remain readable; the target faces stay light grey (fixed colours) with coloured dots visible.
+  Minor: in the desktop percentile figure the left panel's top y ticks (0.17, 0.15) sit close together.
+
+Spec discrepancies and notes:
+- `mathsExplained.md` quotes the handicap 30 pass mean as 110.85 (6.2) and 110.9 (7.1, 7.2); the engine
+  gives 110.847, which one decimal place shows as 110.8. The page quotes the engine's text (110.8).
+- The caption text of the first figure says "about two thirds of arrows" land within sigma_r (the
+  Rayleigh tail 1 - e^-1 = 63%).
+
+## UI-33: Maths page, full explanation (2026-12-24) - DONE
+
+What changed:
+- `web/src/maths/FullExplanation.tsx`: the derivation, built from `mathsExplained.md` and typeset with
+  KaTeX, in twelve numbered sections: the big picture; handicap to group size (with a worked example);
+  where one arrow lands (bell curve, Rayleigh distance, and an optional derivation with the ring-area
+  argument); rings, arrow thickness and the line-cutter rule; the one-arrow distribution (worked table for
+  handicap 30, the mean shortcut); the pass by convolution (the two-arrow table, mean and spread);
+  percentiles, why they are fair, ties (percentile, then score, then closest to the middle) and the
+  round robin; the moving-average handicap update (with the 36.4 example); score to handicap (the
+  equivalent handicap and its caveat); the table of symbols; Limitations; a numbered References list.
+- `web/src/maths/symbols.ts`: the symbol table's data (43 rows).
+- `Tex.tsx`: display equations scroll sideways inside their own box (focusable only when they overflow);
+  tables are labelled, focusable scroll regions. The page's `Maths.tsx` now holds `FullExplanation` in the
+  `Collapse`.
+- Symbols renamed against `mathsExplained.md` to avoid clashes: the per-direction spread is tau, the tail
+  probability is q_k, the pass total is T_n. Single matches and teams are not covered yet (UI-41, UI-47).
+- No code names: neither app functions or files, nor archeryutils outside the reference list.
+
+Verification:
+- pytest 1014 passed; typecheck, lint, format check clean; Vitest 117 passed (new
+  `tests/maths-full.test.tsx`: every symbol in the page's equations, read from KaTeX's TeX annotation, is
+  defined in the symbol table; no code names in the rendered simple and full text; "archeryutils" appears
+  only in the reference list). The symbol check treats the subscript as significant only for sigma, mu and
+  H (so sigma_r, sigma_n and H_0, H_r stay distinct) and otherwise matches by letter, so one row covers an
+  index family such as q_k and q_{k-1}.
+- Playwright chromium `maths.spec.ts`: 7 passed (new: the open page has no code names, the symbol table and
+  References heading, headings never skip a level; at 390 px the open page does not scroll sideways and
+  axe finds no serious or critical violations, light and dark). The axe test found two real problems that
+  are fixed: wide scrollable equations and table containers were not keyboard reachable
+  (`scrollable-region-focusable`).
+- A first phone screenshot was 713 px wide: the long sigma_theta equation widened the page. Fixed by the
+  scrolling box and by splitting that worked equation over two lines; the final phone screenshot is 390
+  px wide.
+- Screenshots (open state, 1440x900 and 390x844, light and dark; I looked at desktop-light sections 1 to 3
+  and phone-dark sections 10 to 12): equations are crisp and centred, boxed results are outlined, tables
+  are bordered with captions beneath, the symbol table reads cleanly on the phone, the numbered Limitations
+  and References are legible.
+- References checked on 2026-12-24 (HTTP): Lane 2013 PDF (jackatkinson.net) 200, application/pdf; Archery
+  Geekery "Handicap System Maths" 200 and the page title matches; archeryutils GitHub repository 200;
+  Park 2014 DOI 10.1177/1754337114539308 redirects to SAGE (403 to a script, as SAGE blocks bots) and
+  Crossref confirms the title, author (Park), 2014 and the journal (Proc IMechE Part P). The page links the
+  DOI form `https://doi.org/10.1177/1754337114539308`, not the `%2F` form in `mathsExplained.md`.
+
+Spec discrepancies and notes:
+- `mathsExplained.md` 7.1 says A wins "about 99.9%" on raw scores; the engine gives 99.84% (and 0.08%
+  ties). The page says "more than 99.8%". `mathsExplained.md` 6.2 and 7.2 say 110.85 / 110.9 for the mean of
+  a handicap 30 pass; it is 110.8497, written 110.85 in the full explanation and 110.8 in the simple one
+  (computed with one decimal place by the engine's rounding). I suggest correcting 7.1 in the markdown.
+- The page cites "Archery Geekery" for the equations (reference 2) but the simple explanation does not link
+  it, per the spec that the page be complete without any link.
+
+## UI-34: Maths page, live demo (2026-12-24) - DONE
+
+What changed:
+- `h2h/bridge.py`: new command `maths_demo(round_codename, handicap_a, handicap_b, n_arrows, score_a=None,
+  score_b=None)` (numpy-style docstrings, helpers `_demo_handicap` and `_demo_archer`), registered in
+  `_COMMANDS`. It uses `RoundSetup(...).target`, `stats.per_arrow_pmf`, `n_pass_score_distribution`,
+  `percentile`, `decide_pass_winner` and `outputs.percentile_pair_text`, so the numbers are an event's.
+  Returns the plot ranges (`chart_data._display_range`, widened to include a score), each archer's
+  `handicap`, `mean`, `mean_text`, `distribution`, `score`, `percentile`, `percentile_text`, plus
+  `winner` ("a", "b", "tie") and `summary` ("B wins on percentile.", "A wins on raw score." or the tie
+  sentence). Validation errors: unknown round, handicap not a number in 0 to 150 (booleans, text and NaN
+  refused), arrows not a whole number from 1 to the round's arrows, scores not whole numbers from 0 to
+  the pass maximum. The compound variant is not used (the demo is not about bowstyle).
+- `web/src/maths/Demo.tsx`: round `Select` (the Stage 1 list from `options`), two handicap inputs, two
+  optional score inputs, arrows in the pass; the chart (reusing `StaticChart`, shaded areas and markers
+  when scores are given), the averages and percentiles as text, and the winner `Alert`. While `options`
+  or the answer is loading it shows a status line or skeleton; the rest of the page does not use the
+  engine. `SimpleExplanation` takes the demo as a slot (heading "Try it yourself"), so its text never
+  waits and Vitest renders it without the engine. Types added to `web/src/engine/types.ts`.
+- `StaticChart` sets `data-peaks` on its canvas (the x of each curve's highest point) for the tests.
+- Fixtures: `tests/bridge_fixtures.py` gained a `maths_demo` scenario (8 steps: no scores, one, both, a
+  perfect tie, another round with a decimal handicap, three invalid inputs) and
+  `tests/fixtures/bridge/maths_demo.json` was generated. The other fixtures were regenerated to check
+  nothing else changed (only line endings differed) and restored from git. `test_bridge.py` (the round trip
+  and the command list) and `test_bridge_fixtures.py` (the scenario lists that are for events) were
+  updated, as the command-coverage tests require every command to appear.
+- `Demo` loading text avoids the phrase "Getting the scoring engine ready", which the review-route helper
+  waits for by exact text (a duplicate made it fail; found by `a11y.spec.ts`).
+
+Verification:
+- pytest 1031 passed (new `tests/test_maths_demo.py`: 16 tests; equality with `stats` called directly for
+  distributions, means and percentiles, the worked example 18.9% and 62.6%, no scores, one score, a tie, 12
+  invalid inputs, the JSON entry point). Typecheck, lint and format check clean; Vitest 118 passed (the
+  bridge-fixture parity test now includes `maths_demo`).
+- Playwright chromium `maths.spec.ts` (10 passed, plus the a11y spec's maths route): with the CDN for
+  Pyodide blocked (engine never starts) the headings, text, the full explanation and its References are
+  readable and the demo shows "Loading the demo"; with the engine, choosing WA 18m and entering scores 108
+  and 95 gives "at percentile 18.9%" and "62.6%" and "B wins on percentile."; changing archer B's handicap
+  to 40 changes `data-peaks` and removes 62.6%; no off-site requests.
+- Screenshots (demo element, then whole page closed and open, 1440x900 and 390x844, light and dark); I
+  looked at the demo on desktop-dark and phone-light. Desktop: the two inputs per row, the chart with
+  both curves, shaded areas to 108 (blue) and 95 (red) and dashed markers, caption, the two result lines
+  and the blue winner alert. Phone: single column inputs of normal height, the chart readable at 358 px
+  with the legend stacked, the results and alert wrap cleanly; no horizontal scroll.
+
+Notes and assumptions:
+- Handicap inputs allow one decimal place (the app elsewhere works with decimals); arrows are capped at
+  the round's arrows; a larger value typed is clamped by the field.
+- The default round is the app's default simple round (Portsmouth), so the default demo curves differ from
+  the WA 18m figures above it; choosing WA 18m reproduces those figures exactly.
+- The demo does not store anything.
+
+## UI-35: Feedback 9 review (2026-12-24) - AWAITING OWNER REVIEW
+
+Checks (all on this branch, after UI-34):
+- `uv run python -m pytest`: 1031 passed. `npm run typecheck`, `npm run lint`, `npm run format:check`:
+  clean. `npm test`: 118 passed. `npm run build`: succeeded; KaTeX is only in the maths chunk
+  (`Maths-*.js` 314 kB, 96 kB gzip, with its own CSS and fonts), the main `index-*.js` is 501 kB.
+- Pyodide gate (`npm run gate`): GATE PASSED, 492 floats compared, largest relative difference 0.
+- `THIRD_PARTY_NOTICES.md --check` and `scripts/maths_figures.py --check`: both up to date.
+- Playwright, chromium, `maths.spec.ts`, `shell.spec.ts`, `chart.spec.ts`, `calculator.spec.ts`,
+  `smoke.spec.ts`: 31 passed (the 4 screenshot tests are skipped without SCREENSHOT_DIR). The a11y spec's
+  maths route also passed. webkit and mobile are left to CI after the owner pushes.
+- Screenshots of the maths page at 1440x900 and 390x844, light and dark, with the full explanation closed
+  and open, and of the demo, were taken (outside the repo, not committed) and reviewed across UI-31 to
+  UI-34; what they showed is in those entries. In summary: the simple explanation reads as a single
+  centred column with four figures and the demo; the full explanation opens below the button with
+  centred equations, bordered tables and the symbol table; at 390 px nothing scrolls the page sideways
+  (wide equations and tables scroll inside their own box); dark mode keeps charts and text legible.
+
+What the owner should review (the content):
+1. The wording of the simple explanation, especially "Why adding points does not work" (the argument is
+   that the same points above or below average mean different things for archers with different
+   spreads) and the claims "about twice as widely" and "3.5% wider per handicap point".
+2. The full explanation's depth and the optional derivation in section 3; whether the tables of worked
+   numbers (sections 2, 5, 6, 7) are too many for a phone.
+3. The symbol table (43 rows) and the symbol renames against `mathsExplained.md` (tau for the per-direction
+   spread, q_k for the tail probability).
+4. The References (four entries, URLs checked, recorded in the UI-33 entry); the page links
+   archerygeekery.co.uk only in the reference list.
+5. Behaviour of the demo: default round Portsmouth, one-decimal handicaps, optional scores; the tie
+   message ("the archer whose arrow is closest to the middle would win").
+6. Not yet on the page (they do not exist yet): single match systems and team distributions (UI-41,
+   UI-47); the simple explanation does not mention them.
+
+Open items and discrepancies:
+- `mathsExplained.md` 7.1 says "about 99.9%"; the engine gives 99.84% (the page says "more than 99.8%").
+  The same file shows the handicap 30 mean as 110.85/110.9; the page says 110.85 in the full explanation
+  and 110.8 in the simple explanation (from the engine, one decimal place of 110.8497). Suggest correcting
+  the markdown.
+- The UISpec asks for "about 70 characters" a line; the page is `42rem` wide (about 75 characters).
+- To see it: `cd web; npm run dev`, then open `#/maths`.
+## Task 77: Match-play decisions: sets, cumulative and shoot-off (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/match_play.py` (added to `BUNDLE_MODULES` and the bundle whitelist test): pure functions
+  `decide_set`, `set_match_state`, `decide_cumulative` and `decide_shoot_off`, with the small
+  result types `SetDecision`, `SetMatchState` and `CumulativeDecision`. It imports only `h2h.stats`
+  (distribution percentiles are computed by callers) and reuses `stats.PERCENTILE_REL_TOLERANCE`,
+  `stats.decide_pass_winner` (the shoot-off chain, so `TieBreakRequired` is the existing one) and
+  `stats.PassDecision`.
+- Set: higher percentile wins 2 set points, then higher score, else a drawn set with 1 point each.
+  `set_match_state` ends the match at `set_points_to_win` (the higher total if both have it) and
+  reports a shoot-off as due when the totals are equal, at least one set was shot and both have at
+  least `set_points_to_win - 1`.
+- Cumulative: higher total percentile; equal percentiles go to the higher total (`decided_by`
+  "total score", the one `decided_by` value the spec does not list); equal totals too: shoot-off.
+- `tests/test_match_play.py`: 13 tests for the task's cases, the tolerance, short matches and the
+  import rule.
+
+Verification: `uv run python -m pytest`: 1025 passed. `npm run gate`: GATE PASSED (no scenario
+change yet). `npm test` (Vitest): 112 passed. No bridge output changed, so no fixture regenerated.
+
+Issues and notes:
+- The task's example "5-4 then a drawn set gives 6-5" cannot arise from real sets: with 2 points for a
+  win and 1 each for a draw the two totals always differ by an even number. The test builds the
+  decisions by hand to check the totals rule, and says so.
+
+Assumptions:
+- With `set_points_to_win` of 1, no shoot-off is due before any set is shot (0-0 is level at
+  `set_points_to_win - 1`), and a single drawn set (1-1) makes one due.
+
+## Task 78: Single match and series model (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/single_match.py` (in `BUNDLE_MODULES` and the bundle whitelist test) with `MatchSettings`,
+  `SingleMatch`, `Series`, `ShootOff`, `MatchState` and `MatchStateError`. A new module rather than
+  `models.py`, to keep the model files free for the team tasks; it reuses `resolve_target`,
+  `max_arrow_score`, `RoundSetup`/`TargetSetup` from `models` and the distributions from `stats`.
+- `MatchSettings(system, arrows_per_end, set_points_to_win, n_ends)`: whole numbers 1 to 30 with the
+  messages "Arrows per set must be a whole number from 1 to 30, got N." (also "Arrows per end", "Set
+  points to win", "Number of ends"); defaults 3 / 6 / 5 are constants (`DEFAULT_*`).
+- `SingleMatch(settings, archers, target_setup, handicaps=None)`: exactly two competitors; per
+  competitor a per-arrow pmf at the match's handicap, cached distributions of 1, `arrows_per_end` or
+  `k * arrows_per_end` arrows. `record_end(scores, index=None)` enters the next set or end or corrects
+  the latest (anything else, or anything once a shoot-off is entered, is a `MatchStateError`);
+  `record_shoot_off(scores, closest)` (only when due; `stats.TieBreakRequired` on a full tie);
+  `state()` derives set points, winner, `decided_by` ("sets", "total percentile", "total score",
+  "shoot-off"), `shoot_off_due`; `match_handicap(i)` (None for 0 or nothing entered);
+  `updated_handicaps()` (1 dp, 0 to 150, 150 for a total of 0).
+- `Series(settings, archers, target_setup)`: `matches`, `modes` ("start", "same", "updated"), `rematch(mode)`
+  (needs a decided latest match), `tally()` (matches won).
+- `MatchStateError` subclasses `ValueError`; the bridge will map it to the `state` code and plain
+  `ValueError` to `validation`.
+- `tests/test_single_match.py`: 16 tests (settings limits, two competitors, score ceilings including a
+  5-zone face, correction rules, shoot-off, cumulative decisions and running percentiles, match
+  handicap, rematch modes, clamping, tally).
+
+Verification: `uv run python -m pytest`: 1041 passed;
+`npm run gate`, `npm test` run as for task 77 (the bridge is not touched, so no fixture changes).
+
+Assumptions:
+- Correcting the latest set or end is allowed even after the match is decided (it may reopen it), but
+  not once a shoot-off has been entered (only the shoot-off is then correctable).
+- Score errors name the competitor: "Ann's set score must be a whole number from 0 to 30, got 31."
+
+## Task 79: Single match outputs and exports (2026-12-24) - COMPLETE
+
+What changed:
+- New `h2h/match_outputs.py` (added to `BUNDLE_MODULES` and the whitelist test; it imports only
+  engine modules): `match_rows(match)` (set system: set, scores, percentiles, set points earned and
+  running; cumulative: end, scores, running totals, running total percentiles), `shoot_off_row`,
+  `match_handicap_texts`, `result_line` ("Ann won 6-2 on set points.", "Ann won on total percentile
+  (87.3% to 40.1%).", "Ann won on total score (...); the total percentiles were equal.", "Ann won the
+  shoot-off (higher percentile) after 5-5 on set points." / "... after equal totals."), `tally_text`
+  ("Ann 2 - 1 Ben"), `handicap_used_text`, `match_results_csv(series, now)` and `match_report_pdf(series,
+  now)`. Percentile text uses `outputs.percentile_pair_text`; the CSV, PDF table, stamp and Latin-1
+  helpers are those of `h2h.exports`; fpdf2 stays lazily imported.
+- CSV `match-results`: the header of AISpec 5.10; a row per competitor per set or end (percentile a
+  plain number as in the other CSVs; last column running set points or running total); `Shoot-off`
+  rows only for a match with one; `Match handicap` rows (individuals only) for a match with at least one
+  set or end.
+- PDF: title, stamp, settings line, the tally, then per match the handicaps used, the result line (or
+  "Not decided yet."), its table, any shoot-off line and the match handicaps.
+- `tests/test_match_outputs.py`: 11 tests (rows and result lines for 6-2, a shoot-off and cumulative,
+  CSV header and rows, shoot-off rows, empty series, PDF via pypdf, lazy fpdf2).
+
+Verification: `uv run python -m pytest`: 1052 passed; `npm run gate`: GATE PASSED; `npm test`: 112 passed.
+
+Spec discrepancies / assumptions:
+- AISpec says "decided_by: sets | total percentile | shoot-off"; the cumulative step after equal
+  percentiles is reported as "total score" (the amended Assumption 68 says it is decided by the higher
+  total).
+- The task's "6-5 match after a shoot-off" cannot occur (see task 77 note: set points differ by an even
+  number); the shoot-off case is tested from 5-5, which is when the shoot-off is shot.
+- The `Match handicap` row has the handicap in the `Score` column (empty for a total of 0); the
+  specification names no column for it.
+
+## Task 80: Single match chart data (2026-12-24) - COMPLETE
+
+What changed:
+- `h2h/chart_data.py`: new `build_match_chart_data(match)`; it reuses `_display_range`, `_MARKER_MARGIN`
+  and the pair chart's one-point-per-whole-score curves. Payload: `system`, `arrows` (arrows in the
+  plotted distributions), `competitor_a` / `competitor_b` (`name`, `legend` "Name (handicap H)" with H
+  as `{:g}`, `markers` `[{"label", "score"}]`), `distribution_a` / `distribution_b` (`[{"x","y"}]`),
+  `x_min`, `x_max`, `y_max`.
+- Set system: the one-set distribution and markers "S1".."Sn" for every set shot. Cumulative: the
+  distribution of the arrows shot so far (one end's before any end is entered) and one "T" marker per
+  competitor at the running total (none before the first end); after the last end it is the match
+  total's distribution. The x-axis covers every marker with a margin.
+- `tests/test_match_chart_data.py`: 4 tests (S1 to S3 on 3-arrow curves; T markers on the 6- and
+  15-arrow curves; axis coverage with a 0 and a 30; JSON without NaN).
+
+- `web/scripts/pyodide-gate/run-gate.mjs` loads its own module list (not `BUNDLE_MODULES`); `chart_data`
+  now imports `single_match`, so the gate failed with ModuleNotFoundError until `match_play.py`,
+  `single_match.py` and `match_outputs.py` were added to its `H2H_MODULES`.
+
+Verification: `uv run python -m pytest`: 1056 passed; `npm run gate`: GATE PASSED (after that fix); `npm test`: 112 passed.
+
+Notes: a shoot-off has no chart (AISpec 5.10); the payload ignores it.
+
+## Task 81: Bridge: single match documents and commands (2026-12-24) - COMPLETE
+
+What changed (`h2h/bridge.py`):
+- Schema version 3 (`SCHEMA_VERSION = 3`, readable 1 to 3). Every document has `format`
+  ("round_robin" | "single_match"); `validate_document` migrates a version 1 or 2 document to
+  version 3 with `format` "round_robin", nothing else changed (the web storage migrations are
+  untouched). A version 3 document needs a known `format`.
+- Single match document: `setup` has only `stage` (0 to 2), `setup_mode`, `target` and `match`
+  (`system`, `arrows_per_end`, `set_points_to_win`, `n_ends`; None before Stage 1); `archers` (the two
+  competitors, empty before Stage 2) and `series` (empty before Stage 2, then one entry per match:
+  `handicap_mode` "start" | "same" | "updated", `ends` as `[{"0": int, "1": int}]`, `shoot_off` None or
+  `{"scores", "closest"}`). Rematch handicaps are never stored: `rebuild_series` replays the series, calling
+  `Series.rematch` in the stored mode. Status: "setup" below stage 2, otherwise "complete" while the
+  latest match is decided and "running" otherwise; `validate_document` replays and enforces this.
+- Commands (all through `call`, ok/error envelope, `allow_nan=False`; the existing round robin commands are
+  unchanged apart from refusing a single match document with a `state` error, and the reverse):
+  `new_document(event_id, now_iso, format="round_robin")`, `apply_match_setup(doc, form)`,
+  `apply_stage2(doc, archers, updating, seed)` (for a single match: two rows, `updating` and `seed`
+  ignored, submitting starts the first match), `single_match(doc)`, `record_end(doc, index, scores)`,
+  `record_shoot_off(doc, scores, closest)`, `rematch(doc, mode)`, `series_results(doc)`,
+  `match_chart(doc, match_index)`, and the export kinds `match_results_csv` and `match_report_pdf`
+  (`match-results_<stamp>.csv`, `match-report_<stamp>.pdf`). `options()` gained `formats` and `match`
+  (systems, length limits 1 to 30, defaults 3 / 6 / 5).
+- Errors: score and setting problems are `validation`; entries refused by the match state (decided, shoot-off
+  due or entered, wrong index, rematch of an undecided match, no shoot-off due) are `state`; a tied shoot-off
+  without `closest` is `tiebreak_required` (message "Percentile and score are tied. Tick which competitor's
+  arrow was closest to the middle, then save again.").
+- Refactor: `_checked_target` extracted from `_checked_setup` (shared by both document kinds); `_not_started`
+  takes the expected format; `_format_error`. No behaviour change for round robins.
+- Tests: `tests/test_bridge_single_match.py` (56 tests: document stages, migration, happy path, validation
+  and state errors for every command, replay equals the model, rematches, exports, `call` round trip, 25
+  malformed-document cases); `tests/test_bridge.py` updated (see below); fixtures `single_match.json`
+  and `single_match_cumulative.json` added to `tests/bridge_fixtures.py` (every new command, and the
+  validation, tiebreak_required and state codes), whose normalisation also summarises the match report PDF;
+  `web/tests/bridgeFixtures.ts` mirrors that normalisation.
+- Pyodide gate: `web/scripts/pyodide-gate/scenario.py` gained a `single_match` output (a set system series with a
+  5-5 shoot-off needing closest, an updated rematch, a zero-total updated rematch giving 150, and a cumulative
+  series on advanced targets with a same rematch: rows, result lines, handicaps, chart, CSV, PDF summary).
+  Golden regenerated (`uv run web/scripts/pyodide-gate/scenario.py`): insertions only, 785 floats compared.
+
+Intended changes to existing tests and fixtures:
+- Every round robin fixture changed only by `"schema_version": 2` -> `3` and the new `"format": "round_robin"`
+  key in each document; `calculator.json` also gained the `formats` and `match` keys of `options()`.
+  Regenerated with `uv run python -m tests.bridge_fixtures`.
+- `tests/test_bridge.py`: the `_document` helper builds version 3 documents with a format; the version 1 test
+  now expects version 3 plus `format`; the "schema version 3 is not supported" case became version 4; the
+  round-trip test also drives the new commands; two tests added (version 2 migration, unknown format).
+- `tests/test_bridge_fixtures.py`: the "every scenario saves matches / exports three files" checks skip the two
+  single match scenarios (they have their own commands).
+
+Verification: `uv run python -m pytest`: 1116 passed. Bridge fixtures test included in that run. `npm run gate`:
+GATE PASSED (the gate's own module list in `run-gate.mjs` already updated in task 80). `npm test` (Vitest): 114
+passed (the two new fixtures replay through Pyodide). `npm run typecheck`, `npm run lint`, `npm run format:check`
+clean. Playwright not run (owned by the UI agent).
+
+Spec discrepancies and assumptions:
+- UISpec 5.2 lists `setup.match` with no `update_handicaps`, `n_lookback` or `start_weight`; they are omitted
+  from a single match document (updating is not offered, Assumption 73).
+- UISpec 5.4 describes `apply_match_setup` as Stage 1 only; Stage 2 reuses `apply_stage2` (it takes two rows and
+  starts the match) rather than adding a command. The UI passes `updating` = {} and any integer `seed`.
+- `new_document` keeps `format` optional (default "round_robin") so existing callers still work; the UI must
+  always pass the user's choice.
+- `record_end` takes `index` = None as "the next one" as well as the integer; a correction is only of the latest
+  set or end, and not once a shoot-off has been entered.
+- The match handicap row of the CSV puts the value in the `Score` column (task 79).
+- TypeScript types in `web/src/engine/types.ts` still say `schema_version: 1 | 2` and have no `format` or new
+  command types: the UI agent's task.
+## Task 82: Team score distributions (2026-12-24) - COMPLETE
+
+- What changed: `h2h/stats.py` gains `team_score_distribution(members, n_pass)` and
+  `team_max_score(members, n_pass)`. `members` is a list of `(handicap, target)` pairs. Each member's
+  total is `n_pass_score_distribution(per_arrow_pmf(handicap, target), n_pass)`; the members' totals are
+  convolved with `numpy.convolve`. The result is a `{score: probability}` dict, so `percentile` works on
+  it unchanged. The maximum is the sum of each member's `n_pass` times their best arrow score. No new
+  module, so `BUNDLE_MODULES` is unchanged (`stats` is already bundled). `models.py` and `bridge.py`
+  are untouched.
+- Tests (`tests/test_stats.py`): a team of one equals the archer's pass distribution; the team mean and
+  variance equal the sums over three members on two faces (rel 1e-9); two members on different faces
+  (compound and recurve WA 18) equal the explicit convolution and the maximum is the sum of maxima;
+  an empty team and a non-positive arrow count raise `ValueError`.
+- Verification: `uv run python -m pytest`: 1015 passed, 1 failed on the first run
+  (`test_every_command_round_trips_through_call_as_json`, a PDF byte comparison); it passes alone, with
+  and without this change, so it is timing-dependent (the PDF filename timestamp), not caused by this task.
+  The Pyodide gate, Vitest and Playwright were not run: the change only adds functions to `stats.py`.
+- Assumptions: scores per arrow are whole numbers (as in `n_pass_score_distribution`).
+- Note: the worktree was created from `main`; I fast-forwarded it to `feedback-9-12-spec` before starting.
+## Task 83: Team round robin event (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed (`h2h/models.py` only): `Team(name, members: list[Archer])`; `members_of`; constants `MIN_TEAM_SIZE`
+  2, `MAX_TEAM_SIZE` 6, `DEFAULT_TEAM_SIZE` 2; `default_team_arrows(team_size)` (3 for a pair, else 2);
+  `team_arrow_options(total_arrows, team_size)` (every `k` with `team_size * k` dividing the total) and
+  `nearest_team_arrows(total, size, wanted)` (nearest valid `k`, the smaller on a tie). `Event` accepts a list of
+  `Team`s in place of archers: `n_pass` is then the arrows per archer per pass `k`, `pass_arrows` is
+  `n_pass * team_size` (equal to `n_pass` for archers), `is_team_event` and `team_size` say which kind it is,
+  `member_handicaps(i)` lists a team's starting handicaps. A team's `distribution_for` is
+  `stats.team_score_distribution` over its members (each on their own target, resolved from the member's own
+  setup or the shared one), `max_score_for` is `stats.team_max_score` (as an int), the score check uses it with the
+  whole team pass length in the message ("between 0 and 60 for a 6-arrow pass"), and `PassResult.handicap` is None.
+  The schedule, byes, sitting out, the winner rules and the closest-to-the-middle tie-break are the existing
+  code unchanged. `handicap_for` raises for a team (no single handicap).
+- Refusals in `Event`: mixed archers and teams, teams of different sizes, a size outside 2 to 6, and
+  `update_handicaps` for teams (Assumption 77).
+- Tests (`tests/test_team_event.py`, 16): the valid `k` lists (60 arrows: pairs 1, 2, 3, 5, 6, 10, 15, 30; teams of
+  4 exclude 2), snapping, a 60-arrow event of pairs with `k = 3` has 10 passes of 6 arrows, the team distribution
+  and maximum (also with members on different targets), a 3-team event with byes shot and a 5-team sat-out event run
+  to completion with one winner per paired pass, handicaps None, score range errors, the tie-break, the refusals
+  above, and that individual events are unchanged.
+- Verification: `uv run python -m pytest`: 1136 passed. `npm run gate`: GATE PASSED (785 floats compared).
+- Where the row-numbered messages live: the task's "repeated team name or member name, team size 1 or 7, `k`
+  that does not divide the total are refused with messages naming the rows" are bridge-level form checks (they need
+  row numbers), implemented and tested in task 86, together with the valid-`k` command the UI uses.
+- Assumptions: `team_arrow_options` also lists `k` whose pass is the whole event (one pass); the schedule builders
+  are given passes per team `total_arrows / (team_size * k)`. A tie between two nearest valid `k` snaps to the
+  smaller (the spec says only "nearest").
+## Task 84: Team outputs and exports (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed: `h2h/outputs.py`: separate frozen dataclasses for teams, so no handicap field exists at all:
+  `TeamLeaderboardRow` (`rank, archer_index, name, points, passes_decided`), `TeamResults` (`archer_index, name,
+  members` as `(name, starting handicap)` pairs, `arrows_shot` using `Event.pass_arrows`, `total_score`, `rows`,
+  `averages`), `TeamResultRow` (`pass_number, opponent, score, percentile`), `TeamAverages` (`score, percentile`) and
+  `TeamPassTableRow` (`archer, score, percentile, winner`). `leaderboard`, `archer_results` (dispatching to the new
+  `team_results`) and `pass_table_rows` return them for a team event and are unchanged for archers.
+  `h2h/exports.py`: a team leaderboard CSV `Rank,Team,Points,Passes decided,Exported`; a team results CSV
+  `Team,Pass,Opponent,Score,Percentile (%),Exported`; the PDF says "N teams of S, k arrows per archer per pass (P per
+  team)", has the leaderboard `Rank, Team, Points, Passes decided`, and per team a heading with the total score, a
+  "Members: Ann (handicap 30), Abe (handicap 45)" line and a table `Pass, Opponent, Score, Percentile` with the
+  Average row (new `_team_sections`). `h2h/chart_data.py`: the legend of a team is "Archers A (handicaps 30, 45)"
+  (members in order, `{:g}`); the curves and maxima already came from `Event.distribution_for`/`max_score_for`.
+- Tests (`tests/test_team_outputs.py`, 7): leaderboard rows and ranks of a 3-team event with byes shot (and the
+  dataclass fields, which hold no handicap), team results (members, rows, averages, arrows shot), the pass table
+  rows, the CSV headers and rows (no cell mentions a handicap), the individual headers unchanged, the PDF text
+  (members with handicaps, "Team" wording, no to-date or end handicap) and the chart legend.
+- Verification: `uv run python -m pytest`: 1143 passed. The Pyodide gate and Vitest are unaffected until the bridge
+  can build team events (task 86) and were run there.
+- Assumptions: the team results CSV does not list the members (the spec asks for "Team" headers and no handicap
+  columns; the members are in the PDF and the bridge view). `opponent` for a bye pass is still "bye".
+## Task 85: Team single match (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed: `h2h/single_match.py`: `SingleMatch` and `Series` accept two `Team`s (`is_team`; archers and teams
+  mixed, or teams of different sizes, are refused). For teams `arrows_per_end` is per member, `distribution(c, n)`
+  is `stats.team_score_distribution` of `n` arrows per member (so a set or end, a cumulative total and the
+  shoot-off, `n = 1`, are the team distributions), the maxima come from the new `max_total(c, n)`
+  (`max_arrow` and `max_end_score` now call it; unchanged for archers), `handicaps` holds each team's member
+  handicaps as a tuple, `match_handicap` is None and `updated_handicaps` / `Series.rematch("updated")` raise
+  `ValueError` ("Updated handicaps are not available for teams: choose the same handicaps."); `same` works.
+  Constants `TEAM_DEFAULT_ARROWS_PER_END` 2, `TEAM_DEFAULT_SET_POINTS_TO_WIN` 5, `TEAM_DEFAULT_N_ENDS` 4.
+  `h2h/match_outputs.py`: a team results CSV drops the `Handicap used` column and the `Match handicap` rows; the
+  PDF heading has no handicaps, lists each team's members with starting handicaps, and has no match handicap line.
+  `h2h/chart_data.py`: the match chart's maximum uses `max_total` and a team's legend is "Reds (handicaps 30, 40)".
+  The set, cumulative and shoot-off decision rules are unchanged (`h2h/match_play.py` is untouched).
+- Tests (`tests/test_team_match.py`, 7): the team defaults; end distributions and maxima; four drawn sets in a first
+  to 5 match give 4-4 and a shoot-off on the one-arrow-per-member team distribution (limit 20, tie needs closest);
+  a cumulative team match; `updated` refused and `same` kept; mixed or uneven competitors refused; the CSV, PDF and
+  chart legend of a team match.
+- Verification: `uv run python -m pytest`: 1150 passed. The Pyodide gate and Vitest run with task 86 (the bridge
+  cannot build team matches yet).
+- Assumptions: the shoot-off of a drawn-level team set match happens at one set point short of the target on both
+  sides (4-4 for first to 5), exactly as for archers (5-5 for first to 6), the existing `match_play` rule.
+  The `ValueError` for `updated` is a `validation` error in the bridge, not `state`: it is a choice never offered
+  to teams, not a state the match is in.
+## Task 86: Bridge: team documents (Feedback 11) (2026-12-24) - COMPLETE
+
+- What changed (`h2h/bridge.py`): schema version 4. `setup.competitors` ("individual" | "team") and `setup.team_size`
+  (2 to 6, else null) in both formats; a team document stores `teams: [{"name", "members": [archer entry, ...]}]` in
+  place of `archers` (same position in the document); in a team round robin `setup.n_archers` is the number of teams
+  and `setup.n_pass` the arrows per archer per pass `k` (`team_size * k` must divide `total_arrows`; `schedule_for`
+  uses the team pass). `validate_document` migrates version 1, 2 and 3 documents to 4 as individuals with nothing else
+  changed, and checks team documents (size, member counts, no updating for teams). `rebuild_event`/`rebuild_series`
+  build `Team`s through `_entered`.
+- Commands. `apply_stage1(doc, form)`: form also takes `competitors` ("individual" default | "team") and `team_size`
+  (default 2); for teams `n_archers` is the number of teams and `n_pass` is `k`. Data gains `competitors` and, for
+  teams, `valid_arrows_per_archer`. New `team_arrows(total_arrows, team_size)` returns `{"valid": [k...], "default":
+  nearest valid k to the default (smaller on a tie) | null, "default_wanted": 3 for a pair else 2, "passes": {k:
+  passes per team}}`. `options()` gains `competitors`, `teams` (`min_size`, `max_size`, `default_size`,
+  `default_arrows`) and `match.team_defaults` (2 / 5 / 4). `apply_match_setup(doc, form)`: form takes `competitors` and
+  `team_size`; data is `{"competitors", "document"}`. `apply_stage2(doc, archers, updating, seed)`: for teams each
+  row is `{"name": team, "members": [member rows]}`; errors carry `row` (team), `member` (0-based, null for the team
+  name) and `field`, with messages "Team 2, member 1: ..." / "Team 2: a team name is required." / "Teams 1 and 3 have
+  the same name ('x'). ..." / "Team 1, member 1 and Team 3, member 2 have the same name ('x'). ..."; updating is refused
+  (`field` "update_handicaps"). An individual's errors are unchanged (no `member` key). Every view command
+  (`stage2_info`, `pairings`, `overview`, `match`, `record_match`, `results`, `archer_results`, `single_match`,
+  `record_end`, `record_shoot_off`, `rematch`, `series_results`) reports `competitors` at the top level of its data
+  ("competitors" inside a single match view is still the list of the two competitors). Chart payloads do not carry
+  it (the legend already names a team's members' handicaps). Team views: no `starting_handicap`, `to_date_handicap`,
+  `start_handicap`, `handicap` fields; pass table rows are `{archer, score, percentile, winner}`; match view archers
+  and single match competitors carry `members: [{"name", "handicap"}]`; `archer_results` sections are `{archer_index,
+  name, members, total_score, arrows_shot, rows, average}`; `overview.n_pass` is the team's whole pass with
+  `team_size` and `arrows_per_archer` added; `pairings` adds `members` per schedule position; team single match
+  `match_handicaps` is null and `rematch.modes` is ["same"] with `handicaps` null; `rematch("updated")` for teams is a
+  `validation` error; a tie says "Tick which team's arrow was closest to the middle". Exports: the same kinds;
+  the team results CSV is named `team-results_<stamp>.csv`.
+- Tests: `tests/test_bridge_teams.py` (48): `team_arrows`, Stage 1 (size 1 or 7, a `k` that does not divide, one
+  team, bad competitors), Stage 2 row/member/field errors and repeated team and member names, advanced targets, a
+  team round robin replayed from its document equal to an `Event` built directly, views without handicaps, ties,
+  exports, document validation, team single match (replay equals the model, 4-4 shoot-off, `updated` refused, `same`
+  rematch, exports without handicaps). New bridge fixtures `team_round_robin.json` and `team_single_match.json`
+  (every scenario list updated; `team_arrows` is covered) and a `team` and `team_match` output in the Pyodide gate
+  (`scenario.py`; golden regenerated: insertions only, 940 floats compared).
+- Intended changes to existing tests and fixtures: every committed fixture changed only by `schema_version` 3 -> 4, the
+  two new `setup` keys, and the new `competitors` key in view results (`calculator.json` also by the new `options()`
+  keys). Regenerated with `uv run python -m tests.bridge_fixtures`. `tests/test_bridge.py`: the document helper and
+  `SIMPLE_SETUP` are version 4 with the new keys; the version 1 and 2 migration tests expect version 4 (input without
+  the keys); a version 3 migration test added; "schema version 4 is not supported" became 5; `stage2_info` expects the
+  new keys; the round trip test also calls `team_arrows`. `tests/test_bridge_single_match.py`: schema 4, the setup
+  keys, `options()` keys, `single_match(doc)` including `competitors`. `tests/test_bridge_fixtures.py`: the single
+  match skip list includes `team_single_match`.
+- Verification: `uv run python -m pytest`: 1201 passed. `npm run gate`: GATE PASSED (940 floats). `npm test` (Vitest): 116
+  passed (the two new fixtures replay through Pyodide). `npm run typecheck`, `npm run lint`, `npm run format:check`
+  clean. Playwright not run.
+- Spec discrepancies and assumptions: UISpec 5.4 does not list `team_arrows` (added so the UI can offer only valid
+  `k` before Stage 1 is submitted; its `valid` list is also returned by `apply_stage1`). UISpec 5.2 says a team document
+  has `n_pass` holding `k`: `n_archers` keeps meaning "number of competitors" (teams). `competitors` is a top-level data
+  key on views, not on chart payloads. The file name of the team results CSV changed to `team-results_...` (the kind
+  stays `archer_results_csv`). Team names and member names are compared case-insensitively after trimming, as
+  archer names (Assumption 61); a team name may equal a member name. `validate_document` does not re-check name
+  distinctness (it never did for archers). `web/src/engine/types.ts` still lacks all of Feedbacks 10 and 11: the UI
+  agent's task.
+
+## Merge: engine tasks 77 to 86 into feedback-9-12-spec (2026-12-24) - DONE
+
+What changed
+- Tasks 77 to 86 (single match and team engine) were built on a separate worktree branch while UI-31 to UI-35 were built here, then merged.
+- Conflicts: `h2h/bridge.py` (both sides added commands at the same place; resolved by taking the engine side and re-adding `_demo_handicap`, `_demo_archer`, `maths_demo` and its `_COMMANDS` entry unchanged), `tests/bridge_fixtures.py` (both scenario sets kept), `tests/test_bridge.py` (the command-coverage test now calls and lists `maths_demo` alongside the single match and team commands), `tests/test_bridge_fixtures.py` (round-robin-only loops skip `maths_demo` and the match scenarios), and this logbook (both sets of entries kept).
+
+Verification
+- `uv run python -m pytest`: 1220 passed.
+- `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npm test`: 122 passed. `npm run build`: succeeded.
+- `npm run gate`: GATE PASSED, 940 floats compared, largest relative difference 2.2e-16.
+- `npx playwright test --project=chromium`: 128 passed, 188 skipped (screenshot tests, no `SCREENSHOT_DIR`), 0 failed.
+
+Notes
+- `web/src/engine/types.ts` still declares `schema_version: 1 | 2` and has no single match or team types; UI-36 onwards adds them. The running UI only creates round-robin individual documents, which the engine now saves as schema 4 with `format: "round_robin"` and `competitors: "individual"`.
+
+## UI-35: Feedback 9 accepted by the owner; owner decisions on the engine (2026-12-24) - DONE
+
+- The owner reviewed the Feedback 9 work and asked to continue; UI-35 is marked complete.
+- Owner decisions on the points raised by tasks 77 to 86 (to be applied as task 87):
+  1. Team arrows per archer: when two valid values are equally close to the wanted default, take the larger (60 arrows, teams of 4: default 3, not 1).
+  2. Correcting the latest set or end after a match is decided may reopen it; once a shoot-off is entered only the shoot-off is correctable. Accepted as built.
+  3. The "decided by" value "total score" for cumulative matches settled on the total: explanation sent to the owner; kept as built pending an answer.
+  4. Add the `team_arrows` bridge command to UISpec.md 5.4.
+  5. Team results CSVs gain a column listing the team's members.
+  6. Task 77's test of "5-4 then a drawn set gives 6-5" uses scores that cannot happen with real sets (set points always differ by an even number); replace it with reachable values.
+- Implementation order unchanged: UI-36 onwards (Feedback 10, 11, 12) continue.
+
+## UI-36 (2026-12-24) - DONE
+
+What changed: `EventDocument` is now a union (`RoundRobinDocument | SingleMatchDocument`) with the match types in `engine/types.ts`. New "What kind of event?" modal (`NewEventModal`, testids `format-round_robin`, `format-single_match`) opened by New event; the Home cards and Resume card show a format badge. Guards redirect across formats (match events use `/match` and `/series`, two setup stages); navbar and setup shell show Setup/Match/Results and two steps for a single match. IndexedDB accepts match documents (no `n_archers`). `Stage2` bowstyle helpers moved to `setup/bowstyle.ts`; round robin screens narrowed to `RoundRobinDocument`. Playwright config honours `E2E_PORT`.
+Verification: Vitest guards, storage-db and storage-backup tests added; typecheck, lint, format clean; existing e2e specs (engine, full-event, resilience) updated to click `format-round_robin` after New event and pass.
+Issues and notes: found and fixed a bug in `storage/backup.ts`: a bare event document with a `format` key was treated as a backup file; the accepted formats are now listed explicitly (test added).
+Assumptions: `E2E_PORT` is a test-tooling addition so two agents can run Playwright at once.
+Spec discrepancies: none.
+Note: the UI-36 to UI-41 commits are not individually buildable (shared types and routes); the final tree is verified.
+
+## UI-37 (2026-12-24) - DONE
+
+What changed: `match/MatchStage1.tsx` (scoring system with no default, arrows per set / set points to win / ends from the engine defaults 3 / 6 / 5, simple or advanced round setup, draft "stage1", `apply_match_setup` with `competitors: "individual"`) and `match/MatchStage2.tsx` (two competitor cards, "Start match" via `apply_stage2`, seed 0, handicaps not updated).
+Verification: `e2e/single-match.spec.ts` stage tests; screenshots reviewed (below).
+Assumptions: Stage 2 uses two cards at every width rather than the round robin table. Bridge errors read "Row 2: ..." for the second competitor (engine wording, left as is). Teams are not built here: `competitors` is always "individual".
+
+## UI-38 (2026-12-24) - DONE
+
+What changed: `match/SingleMatchPage.tsx` and `match/MatchTable.tsx`: entry card (set or end), set-by-set or end-by-end table with percentiles, Edit on the latest row, shoot-off alert with closest-to-the-middle radio, result alert, "Handicaps this match" line and the set-points line.
+Verification: single-match.spec (entry, validation, edit, shoot-off, decided, cumulative equal totals). Inputs are `readOnly` while a save is in flight (a fast fill during the previous save lost a value).
+Issues and notes: the bridge prints out-of-range scores as "got 31.0" (engine float formatting); left unchanged, for the owner.
+
+## UI-39 (2026-12-24) - DONE
+
+What changed: `DistributionChart` extracted from `MatchChart`; `matchDatasets` in `chartSetup.ts`; `chart/MatchChartPanel.tsx` shows the set or end distributions with dashed lines for each shot, under the existing Graph view toggle, with a caption and "How the match is decided" collapsible.
+Verification: `chart.test.ts` new tests; e2e chart test; chart screenshot reviewed.
+
+## UI-40 (2026-12-24) - DONE
+
+What changed: `match/RematchPanel.tsx` (same or updated handicaps, handicap previews shown as text under each button, no confirm modal), `match/SeriesResultsPage.tsx` (tally, one card per match latest first, Download menu), `MATCH_EXPORTS` / `exportsFor` for match CSV and PDF.
+Verification: downloads test in single-match.spec (CSV, PDF). Fixed a real bug in `engine/host.ts`: `needsPdf` was true only for the round robin PDF, so the match PDF failed with "No module named 'fpdf'".
+Issues and notes: the series test fixtures contain extreme values (for example a handicap 150 with a 0 score) because they come from engine fixtures, not real play.
+
+## UI-41 (2026-12-24) - DONE
+
+What changed: a "Single matches" section in the simple explanation (with a set figure, so five figures) and "10. Single matches" in the full explanation with a worked example; symbols added (n_e, M, N, W, x_A); Table of symbols, Limitations and References renumbered 11, 12, 13. `scripts/maths_figures.py` builds the set figure (3-arrow sets, A hcp 30 scores 27 = 40.8%, B hcp 50 scores 25 = 77.4%, B wins); `figures.json` regenerated; `mathsExplained.md` section 7.7 added with the same content.
+Verification: pytest `test_maths_figures` (new), maths.spec updated (figures 4 to 5, "13. References", new single match section test; not weakened), Vitest symbol test.
+
+## UI-42 (2026-12-24) - REVIEW
+
+Checks run on the final tree: `uv run python -m pytest` 1221 passed; typecheck, lint, format:check clean; Vitest 136 passed; `npm run build` ok; `npm run gate` PASSED (940 floats, largest relative difference 2.2e-16); Playwright chromium `single-match`, `maths`, `a11y` (including every `sm-*` route, axe and no sideways scroll), `exports`: 65 passed, 4 skipped (screenshot tests without SCREENSHOT_DIR). Webkit and mobile are left to CI.
+Screenshots (1440x900 and 390x844, light and dark; reviewed: modal, stage 1, stage 2, scoring, shoot-off, decided, cumulative, chart, series, maths): the modal shows two clear option cards on both widths. Stage 1 is a single card with the segmented system control, number inputs and Continue. Stage 2 stacks two competitor cards on the phone. The scoring page shows the entry card, with the table below it and the chart panel to the right on desktop (stacked on the phone). The shoot-off alert is orange and legible in dark mode; the decided page shows the green result alert and both rematch buttons with handicap previews. The chart shows two distributions with dashed set markers and legend. On the phone the tables are horizontally scrollable inside their cards (the last column is clipped until scrolled; no page-level sideways scroll, per the a11y spec). Series cards are latest first and readable in both themes. The maths page renders the new section; the full-page phone capture is too long to read in detail, the section is covered by maths.spec.
+Open points for the owner: (1) the "got 31.0" wording; (2) in the series fixture a card showed "Ben -" as the final match handicap, from the extreme fixture values; I did not trace it further; (3) teams (UI-43 onwards) are not built.
+Spec discrepancies: none beyond the assumptions above. UI-42 is left `completed: false` for the owner's review.
+## Task 87: owner decisions on single match and teams (2026-12-24) - DONE
+
+What changed
+- Team arrows per archer default: `nearest_team_arrows` now takes the larger of two equally near valid values (60 arrows, teams of 4: valid 1, 3, 5, 15, default 3). `team_arrows`, the `options` defaults and Stage 1 snapping use it; no payload fields changed, only the `default` value.
+- Team CSVs gain a `Members` column (names joined with "; " in team order) right after the team column: leaderboard `Rank,Team,Members,Points,Passes decided,Exported`; team results `Team,Members,Pass,Opponent,Score,Percentile (%),Exported`; team match results `Match,Competitor,Members,Set/End,Score,Percentile (%),Set points/Running total,Exported`. Individual CSVs unchanged.
+- Task 77's test of "5-4 then a drawn set gives 6-5" replaced by 5-3 (sets A, B, A, then a drawn set) then a second drawn set gives 6-4 and A wins, built from `decide_set`; prd.json task 77 wording corrected.
+- Specification: AISpec 5.10 (decided-by "total score", owner-approved), 5.11 (larger on a tie, Members column), section 6 (`decided_by` list), Assumption 70 note and new Assumptions 79 to 81; UISpec 5.4 (`team_arrows` command and Members column). prd.json task 87 added.
+
+Verification
+- `uv run python -m pytest`: 1220 passed.
+- Bridge fixtures regenerated; diff is only `team_arrows` default 1 to 3 and the three team CSV contents (team_round_robin, team_single_match).
+- `npm run gate`: PASSED after regenerating golden.json (diff: only the three team CSV strings). `npm test` 122 passed; `typecheck`, `lint`, `format:check` clean. Playwright not run.
+
+Issues and notes
+- Decision 2 (corrections reopening a decided match) recorded as an assumption; no code change. Once a shoot-off is entered only the shoot-off is correctable.
+- `web/src/setup/divisors.ts` (individual arrows per pass snap) still takes the smaller on a tie; it is not a team control and was left unchanged.
+
+Assumptions
+- In the match CSV the "Competitor" column is the team column, so `Members` follows it.
+
+## UI-43 (2026-12-24) - DONE
+
+What changed
+- `engine/types.ts`: team shapes (`DocumentTeam`, `TeamRow`, `TeamArrows`, `competitors` and `team_size` on both setups, `teams` on both documents, `member` on `BridgeError`, `options().teams`, the `team_arrows` command, `Stage1Form.competitors/team_size`).
+- `app/teams.ts` (new): `isTeamEvent`, team row helpers used by Stage 2 (UI-44).
+- `setup/Stage1.tsx`: a Competitors `SegmentedControl` (Individuals / Teams). With Teams: "Number of teams", "Team size (2 to 6)", "Total arrows (whole team)", and the slider becomes "Arrows per archer per pass" over the valid values from the bridge's `team_arrows` command (re-asked whenever the total or size changes), with the summary line "6 team arrows per pass, 10 passes" (passes from the bridge). The value follows the bridge's default (3 for a pair, else 2, snapped; the larger of two equally near) until the slider is moved (`k_touched`, kept in the draft), then snaps to the valid value nearest the choice (`teamsK` in `setup/divisors.ts`). An orange alert shows when no value fits the total. Wording follows teams (byes text, Simple and Advanced notes). `apply_stage1` gets `competitors` and `team_size`; "unchanged" also compares them. Changing Stage 1 keeps the typed teams as Stage 2's draft.
+- `match/MatchStage1.tsx`: the same Competitors control and a Team size field; switching kind replaces a length still at the old default with the new kind's default (teams 2 / 5 / 4, individuals 3 / 6 / 5) and keeps an edited one; the label reads "(per archer)" for teams.
+
+Verification
+- `e2e/teams.spec.ts` (new, chromium): defaults 3 for a pair and 2 for sizes 3 to 6, snapped for a team of 4 on 60 arrows (3, not 2), summary 10 passes for 60 arrows, pairs, k = 3; a chosen value is kept; size times k divides the total; Stage 1 submit reaches Stage 2; single match team defaults 2 / 5 / 4 and the way back to 3 / 6 / 5 and 3 / 5 ends. 4 passed.
+- Vitest: `teamsK` tests added. `uv run python -m pytest` 1221 passed; typecheck, lint, format:check clean; `npm test` and `npm run build` pass.
+- Screenshots (1440x900, 390x844, light and dark; team-stage1 and tm-stage1): Stage 1 is one card; the Competitors control sits above the number fields, the slider shows marks 1, 2, 3, 6, 9, 18 for 36 arrows of pairs, with the summary line beneath, and the stepper's second step reads "Teams". On the phone everything stacks in one column and the segmented controls fit. In dark mode contrast of labels and the slider is fine. A first version had "Team size" with a description that pushed its input out of line with "Number of teams"; the hint moved into the label.
+
+Issues and notes
+- The Total arrows value does not change when switching to Teams: the total is the whole team's arrows (AISpec 5.11).
+
+Assumptions
+- `k_touched` is true for an event whose Stage 1 was already submitted, so reopening it never resets the saved value.
+- A team size outside 2 to 6, or an empty total, does not call `team_arrows`; the last answer stays on screen and `apply_stage1` reports the problem.
+
+## UI-44 (2026-12-24) - DONE
+
+What changed
+- `setup/TeamStage2.tsx` (new, used by both formats): one bordered `Card` per team with a "Team name" input above its members. Desktop (from `sm`): a member table (#, Name, Bowstyle, Handicap, plus Face type, Face size and Distance in advanced setup) inside each team section. Below `sm`: one card per team with a nested card per member and stacked fields. Inputs are named for the screen reader "Name, team 2 member 1" and so on. Enter in a name moves to the next name box. The "Update handicaps during matches" control is not shown, and `updating` is sent as not updating. `apply_stage2` gets rows `{name, members}`; the error's `row`, `member` and `field` mark the team name input (no member) or highlight the member's table row or card (with the existing red outline), and a team-level error highlights the whole team section. Nothing typed is lost on an error (draft kept; the form state is untouched).
+- `Stage2.tsx` and `match/MatchStage2.tsx` now start with a switch on the event's competitors (individual forms renamed `IndividualStage2` and `IndividualMatchStage2`, otherwise unchanged); a draft of the other kind is ignored. `stage2Draft.ts` keeps a team event's teams in `teams` when Stage 1 changes. The setup stepper's second step reads "Teams" for a team round robin. A single match uses the same component: two teams, "Start match".
+- `e2e/routes.ts`: team review routes (team-stage1, team-stage2, team-stage2-advanced, tm-stage1, tm-stage2), so the screenshot and axe specs cover them.
+
+Verification
+- `e2e/teams.spec.ts` UI-44 tests (chromium): a repeated team name (case-insensitive) refused with the team section highlighted, the team name input invalid and every typed value kept; a member name repeated across teams refused with exactly one member row highlighted; valid teams reach Stage 3; at 390 px there is one card per team, no table, no updating control; advanced adds the target columns. All 9 tests of the file pass.
+- `e2e/a11y.spec.ts` for the five team routes: titles, axe (zero serious or critical), no sideways scroll at all widths, mobile targets: 5 passed.
+- typecheck, lint, format:check clean; Vitest 139 passed.
+- Screenshots (1440x900, 390x844, light and dark; team-stage2, team-stage2-advanced, tm-stage2): on desktop each team is a bordered section with the name field above a three-column member table (six columns with targets, still within the width, no horizontal scroll); on the phone each team is a card holding two member cards, with labelled fields at full width. Dark mode borders and placeholders are legible. The error highlight was checked through the test's `data-invalid` and `aria-invalid` attributes, not a screenshot.
+
+Issues and notes
+- Stage 3 for a team event opens but still shows individual wording until UI-45.
+
+Assumptions
+- A team name may equal a member name (the bridge allows it).
+- Stage 2's intro text for a team round robin reuses `stage2_info` for the round; a single match reads the round from the options list.
+
+## UI-45 (2026-12-24) - DONE
+
+What changed
+- Wording and tables for a team round robin, all from the bridge's team views (no handicap values are shown or computed): `PassTable` takes `team` (heading "Team", no handicap columns); Stage 3 lists "Team members" under the pairings (each team's members with their starting handicaps, from `pairings.members`, named through the document's assignment); the Current pass subtitle reads "6 team arrows per pass (3 per archer, teams of 2)"; the match page labels each score box with the team, adds "Team total of Ann, Abe", and the tie-break text says team; Results: the leaderboard has Rank, Team, Points, Passes decided; Pairwise reads Team A / Team B; the Passes tab uses the team table; the "Archers" tab is "Teams" (route value unchanged, page title "Results: Teams"), each card listing "Members: Ann (starting handicap 30), ..." and the passes table without handicap columns; downloads read "Team results (CSV)" (`TEAM_EXPORTS`, `exportsFor`); Home shows "3 teams"; the chart's "How the winner is decided" text speaks of teams. Types in `engine/types.ts` made handicap fields optional and added `TeamMember`, `members`, `competitors`, `team_size`, `arrows_per_archer`.
+- `e2e/routes.ts`: team review routes (stage 3, pass, match new, match saved, match chart, four results tabs).
+- Fix found while testing: `competitors` is a top-level key of a view command's data, not of `match`, so the match page uses the event document (`isTeamEvent`) rather than the view.
+
+Verification
+- `e2e/teams.spec.ts` (chromium): a 3-team round robin is driven from Stage 2 (teams entered) through Stage 3, six passes of two matches (one bye), the completion alert, and the four results tabs; on every page type the headings and column headers contain neither "Archer" nor "handicap". The CSV test downloads the leaderboard and team results from the Download menu of a completed team event: file names `leaderboard_*.csv` and `team-results_*.csv`, first (header) line equal to the fixture's (`Rank,Team,Members,...`, `Team,Members,Pass,...`). 11 tests in the file pass.
+- `e2e/a11y.spec.ts` for the team routes (14 incl. the earlier five): titles, axe zero serious or critical, no sideways scroll, mobile targets: passed. Existing stage1, stage2, stage3, match, overview, results specs (individuals): passed. Vitest 139 passed (an existing `exports` test passes a document without `setup`; `exportsFor` reads `setup?.competitors`), typecheck, lint, format clean, pytest 1221 passed.
+- Screenshots (1440x900 and 390x844, light and dark): Stage 3 shows the pairings table (Archers A vs Cadets C with byes) and a "Team members" list below with the starting handicaps; the pass overview, match page (two team score boxes with the "Team total of ..." hint, graph view off note), saved match ("This pass" table with Team, Score, Percentile, Winner only), chart (curves labelled "Archers A (handicaps 30, 45)"), leaderboard (four columns, fits the phone without scrolling), pairwise, passes and the Teams cards were all read: no "Archer" heading or handicap column appears, tables fit at 390 px (the Teams cards' tables are narrow), dark mode legible. Found and fixed: the Teams card said "36 arrows per member"; the bridge's `arrows_shot` is the team's arrows, now "36 team arrows".
+
+Issues and notes
+- The Stage 2 and match page intro sentences still say "Compound archers shoot ..." (prose, not a heading).
+- A first run of the Stage 1 test failed because the engine was still starting ("none" shown); the control now shows "..." while the engine has not answered, and the test waits for the summary.
+
+Assumptions
+- Stage 3 and the Teams cards show members' starting handicaps (the bridge supplies them for that purpose, AISpec 5.11); no table has a handicap column.
+- The Results route value `archers` is kept; only the label and page title change.
+
+## UI-46 (2026-12-24) - DONE
+
+What changed
+- `match/SingleMatchPage.tsx`: for teams, the page lists each team's members under the title, each score box says "Team total of Rae, Rob", the sub-title reads "2 arrows per archer per set", the shoot-off alert says one arrow from each member entered as the team's total, the closest-to-the-middle choice and the "graph view off" note say team. The score ranges ("0-40", shoot-off "0-20") are the bridge's. `RematchPanel` needed no change: the bridge offers only `same` for teams, with no handicap previews, so "Rematch, updated handicaps" never appears. `SeriesResultsPage.tsx`: each match card lists the teams' members with their handicaps. No match handicaps are shown (the bridge's `match_handicaps` is null).
+- `e2e/routes.ts`: team single match review routes (scoring, shoot-off due, decided, chart, series).
+
+Verification
+- `e2e/teams.spec.ts` UI-46 (chromium): from the fixture's started team match, four level sets of 30 give "Set points: Reds 4 - 4 Blues", the shoot-off alert and shoot-off boxes ("Reds shoot-off score (0-20)", each "Team total of ..."); a 15-15 shoot-off is refused with the closest-to-the-middle choice, choosing Blues decides "Blues won the shoot-off (closest to the middle) after 4-4 on set points."; no match handicaps; "Rematch, same handicaps" is offered and "Rematch, updated handicaps" is not; no heading or column header says "Archer" or "handicap"; starting the rematch shows the series tally. Passes. `e2e/single-match.spec.ts` (individuals): all pass. a11y (titles, axe, scroll, targets) for the five team match routes pass. Vitest 139, typecheck, lint, format clean.
+- Screenshots (1440x900 and 390x844, light and dark; tm-scoring, tm-shoot-off, tm-decided, tm-chart, tm-series): the scoring page shows the members line, the entry card with team-total hints, the match table with team names; the shoot-off alert is legible in dark; the decided page has the green result alert and a single rematch button; on the phone the match table scrolls inside its card (the last column is clipped until scrolled, as for individuals; no page-level sideways scroll); the series cards list members with handicaps and the result line; the chart legend names the members' handicaps ("Reds (handicaps 30, 40)").
+
+Issues and notes
+- Spec discrepancy (engine wording): the single match shoot-off tie message for teams still reads "Tick which competitor's arrow was closest to the middle" (round robin says team). The UI's own radio text says team. Left unchanged (engine wording is not to be changed here); for the owner.
+- The shoot-off alert, the "0-20" range and the hint are enough for the team total entry; no separate per-member entry exists (AISpec 5.11).
+
+Assumptions
+- A team's members line appears on the match page rather than in a table, to keep the entry card compact.
+
+## UI-47 (2026-12-24) - DONE
+
+What changed
+- `scripts/maths_figures.py` (and the committed `web/src/maths/figures.json`): a `teams` figure from the engine: two members (handicap 30 and 50) of 3 arrows each at WA 18 m, their separate distributions, and the team total's distribution (`team_score_distribution`: average 51.1, standard deviation 3.0, a total of 48 is 18.8%).
+- Simple explanation: a "Teams" section after Single matches (a team's score is the total of its members' arrows, so the spreads add; same percentile winner; ties; match totals and the shoot-off of one arrow per member; no team handicap, no rematch with updated handicaps, no updating; arrows per archer times team size must divide the total) with a sixth figure (members' curves on the left, the team total with the area up to 48 shaded on the right).
+- Full explanation: "11. Teams" (the sum Y of the members' totals, convolution, means and variances adding, the worked example from the figure data, events and matches); the table of symbols, Limitations and References are now 12, 13 and 14; symbols c, i, X_i, Y, u, mu_Y, sigma_Y, mu_{X_i}, sigma_{X_i} added; a limitation about judging a team only by its total.
+- `mathsExplained.md`: section 7.8 "Teams (Feedback 11)" with the same derivation and numbers, and limitation 8 in section 9 (LF kept; no control characters).
+
+Verification
+- The UI-33 symbol check (`tests/maths-full.test.tsx`: every symbol in an equation is in the table) and the no-code-names check pass unchanged. `e2e/maths.spec.ts`: figure count 5 to 6, the set figure is now the fifth caption (`nth(4)`), heading numbers 12 and 14 (as UI-41 did when it renumbered), new test for the teams section; 15 maths tests pass on chromium including the axe scan and phone fit, light and dark. pytest 1222 passed (new `test_team_figure_matches_the_engine_and_the_page_text`; the figure sums to 1 within the +-4 standard deviation window, tolerance 5e-4). typecheck, lint, format:check clean; Vitest 139; build ok.
+- Screenshots (1440x900, 390x844, light and dark; the teams figure and the "11. Teams" part of the open page): the figure shows two bell curves in the member chart and one wider-in-scores, narrower-relative bell curve for the team with the dashed marker at 48 and the shaded area to its left; the legend and axes are legible in both colour schemes and the two charts stack on the phone. The open page shows the equations (Y = X_1 + ... + X_c, the convolution sum, the mean and variance sums) typeset by KaTeX and readable at both widths; no overflow on the phone.
+
+Issues and notes
+- Section numbers 11 to 13 of the full explanation moved to 12 to 14 (text mentions "section 8" and "section 9" are earlier sections and unchanged).
+
+Assumptions
+- A figure with a pair at 3 arrows each (a 6-arrow team pass, the app's default for pairs) was chosen over a larger team to keep the picture readable.
+
+## UI-48 (2026-12-24) - REVIEW
+
+Checks run on the final tree
+- `uv run python -m pytest`: 1222 passed. `npm run gate`: GATE PASSED (940 floats, largest relative difference 2.2e-16). `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npm test` (Vitest): 139 passed. `npm run build`: ok.
+- Playwright, chromium only (webkit and mobile are left to CI): `teams`, `single-match`, `maths`, `stage1`, `stage2`, `stage3`, `results`, `match`, `overview`, `exports`, `a11y` (every route including the 30-odd team routes: titles, axe with zero serious or critical violations, no sideways scroll at 1440, 1280, 768 and 390 px) and the team review screenshots: 233 passed, 0 failed.
+
+Screenshots (1440x900 and 390x844, light and dark; every team route: team-stage1, team-stage2, team-stage2-advanced, team-stage3, team-pass, team-match-new, team-match-saved, team-match-chart, team-results-leaderboard, -pairwise, -passes, -teams, tm-stage1, tm-stage2, tm-scoring, tm-shoot-off, tm-decided, tm-chart, tm-series, plus the maths page's teams figure and section, in UI-47) were read and are described in the entries of UI-43 to UI-47. Final look: team Stage 1 has the Competitors control, "Number of teams", "Team size (2 to 6)", "Total arrows (whole team)", the "Arrows per archer per pass" slider and the "6 team arrows per pass, 10 passes" line; Stage 2 has one bordered section per team (name above a member table) or one card per team on the phone; Stage 3 lists "Team members" with their starting handicaps under the pairings; the pass, match and results pages show "Team" headings and no handicap columns; the Teams tab lists members with starting handicaps; single match team pages show the members, team-total hints, the shoot-off alert, only "Rematch, same handicaps", and the series cards list members. Dark mode is legible throughout.
+
+Open points for the owner
+1. Engine wording: a team single match's tie message still says "Tick which competitor's arrow was closest to the middle" (the round robin's says team). The UI's own radio text says team; the engine message is left unchanged.
+2. On the phone, the "Not scored" badge of a bye card on the pass overview is clipped ("NOT SCO..."); this predates Feedback 11 (long team or archer names narrow the card title) and was not changed.
+3. Stage 3 and the Teams cards show members' starting handicaps in sentences (not columns), because the bridge supplies them for that purpose; say if you would rather hide them.
+4. The Stage 1 control for teams snaps a chosen value to the nearest valid one, the larger on a tie, in the UI (`teamsK`), matching the engine's default rule; the individual control still takes the smaller (unchanged).
+5. UISpec 7.3 says the "Update handicaps" control is hidden for teams: it is hidden in Stage 2 (advanced). `.gitignore` has an uncommitted `.claude/*` line that is not mine; it was left alone.
+
+UI-48 is left `completed: false` for the owner's review.
+## UI-49 Help toggle (2026-12-24) - DONE
+
+What changed
+- `web/src/storage/autosave.ts`: new device setting `help: boolean` (default false, ill-typed values fall back to the default), beside `graph_view`. No schema or migration change (settings are a free-form record).
+- `web/src/components/Header.tsx`: `HelpSwitch`, an outlined `Chip` "Help" like Graph view, placed before it. Shown on pages that take input only.
+- `web/src/help/useHelp.ts` (new): `isInputPage(pathname)` (Home, calculator, maths, setup stages, pass overview, match pages, single match, series; not About or results) and `useHelp()` returning the boolean. UI-50 reads `useHelp()` to show its panels and field descriptions; no help content or panel yet.
+- Tests: `web/tests/storage-autosave.test.ts` updated for the new field; `web/e2e/help-about.spec.ts` (new): default off, toggles on, setting polled in IndexedDB then reload keeps it; chip present on Home, calculator, maths and setup stage 2, absent on About.
+
+Verification
+- `uv run python -m pytest`: 1221 passed. `typecheck`, `lint`, `format:check` clean; `npm test`: 136 passed; `npm run build` OK.
+- Playwright chromium: `help-about`, `shell`, `chart`, `a11y`, `single-match` all passed (a11y axe and 390 px target checks included).
+- Screenshots (1440x900 and 390x844, light and dark) in C:\Users\yy21473\AppData\Local\Temp\claude\s\763333866257\scratchpad\shots12\, named `ui49-*`: Home and pass overview with Help on. The Help chip, outlined and ticked when on, sits left of the Graph view chip and the colour scheme button. At 390 px the burger, event menu, Help, Graph view and colour scheme button all fit on one row without clipping (the app title is already hidden there inside an event). Home has Help alone (no Graph view, no event running). Dark mode: outline and tick keep clear contrast.
+
+Issues and notes
+- UI-49 lists UI-48 in `depends_on`; ignored as instructed (built in parallel).
+- The Help chip is hidden on the results pages and About (no input). The Home chip also covers the New event dialog, which opens over Home.
+- The About test in `help-about.spec.ts` belongs to UI-51 and is committed with it.
+
+Assumptions
+- Series (rematch) pages count as input pages.
+
+## UI-51 About page (2026-12-24) - DONE
+
+What changed
+- `web/src/routes/About.tsx`: the opening paragraph is followed by a prominent filled button "How it works: the maths explained" (to `#/maths`), then a new "What you can do" list above the existing data, backup and licence text: round robin; single match (sets or cumulative, rematch with the same or updated handicaps); individuals or teams of 2 to 6 archers; simple or advanced setup; handicap updating (advanced setup); Graph view; Help. Plain wording, no code names. The previous in-sentence "How it works" link was replaced by the button.
+- `web/e2e/help-about.spec.ts`: the About page names every mode and the button opens `#/maths`.
+
+Verification
+- Same full set as UI-49 (pytest 1221 passed, typecheck, lint, format, Vitest 136 passed, build; Playwright chromium `help-about`, `a11y` including the About page axe check). 
+- Screenshots in C:\Users\yy21473\AppData\Local\Temp\claude\s\763333866257\scratchpad\shots12\, `ui49-51-about-*` at both sizes, light and dark: desktop shows the title, intro, a blue button, then seven bold-led bullets in a 760 px column; phone (390 px) wraps cleanly, the button fits on one line, no sideways scroll. Dark mode is readable.
+
+Issues and notes
+- The Help bullet says the toggle "adds short instructions and field descriptions"; this describes UI-50 and is accurate only once it lands.
+
+Assumptions
+- The mode list is described by what the owner sees in the app (Simple picks one standard round for everyone; Advanced gives per-archer targets and the handicap-updating options), checked against Stage 1 and Stage 2.
+
+## Team single match tie-break wording (2026-12-24) - DONE
+
+What changed
+- `h2h/single_match.py`: new `TEAM_SHOOT_OFF_TIE_MESSAGE` ("Percentile and score are tied. Tick which team's arrow was closest to the middle, then save again."). `h2h/bridge.py`: `record_shoot_off` returns it for a team match (`series.current.is_team`) and keeps the existing message for individuals; docstring updated.
+- `tests/test_bridge_teams.py`: the team shoot-off test now asserts the team message (the individual message is still asserted by `test_bridge_single_match.py`, unchanged).
+
+Spec discrepancy fixed: AISpec 5.11 requires team wording throughout; the single match shoot-off tie message still said "competitor" for teams (reported in the UI-46 and UI-48 entries). The round robin team message already said team.
+
+Verification
+- `uv run python -m pytest`: 1222 passed.
+- Bridge fixtures regenerated with `uv run python -m tests.bridge_fixtures`; only `team_single_match.json` has a content change (the one message string); the other files were rewritten with different line endings only and were restored. 
+- `npm run gate`: PASSED (940 floats, largest relative difference 2.2e-16); the string is not in `golden.json`, so no regeneration was needed.
+- The web side shows the bridge's message as given; no web change.
+
+Assumptions
+- Only the tie-break prompt was changed. The validation message "The competitor closest to the middle must be 0 or 1." (unreachable from the UI, which offers two radio buttons) still says competitor.
+
+## UI-50 Help content (2026-12-24) - DONE
+
+What changed
+- `web/src/help/content.ts` (new): all the help text of the app in one module: the panel text per page (`PAGE_HELP`: intro, ordered steps, extra steps for teams and for advanced setup, and a "What each field means" list for fields that repeat per row) and the one-line field descriptions (`FIELD_HELP`), plus the New event dialog line. No text is in components.
+- `web/src/help/HelpPanel.tsx` (new): `HelpPanel` (a light blue `Alert` with an info icon titled "How to use this page", testid `help-panel`, `data-help-page`) and `FieldNote` (a small dimmed line for controls with no `description` prop). Both render nothing while Help is off. `useFieldHelp` and `useHelpInputProps` were added to `useHelp.ts`: with Help off they return the input's own description unchanged, with Help on they append the field's help and move descriptions below the inputs (`inputWrapperOrder`) so side-by-side inputs stay level. `InfoIcon` added to `icons.tsx`.
+- Pages with a panel: Home (and the New event dialog line), round robin Stage 1, single match Stage 1, Stage 2 (individuals, teams, single match individuals and teams, with the advanced steps and fields), Stage 3, pass overview, round robin match page, single match page, series results, the calculator (page and drawer) and the maths demo. Team events get their own Stage 2 steps and extra Stage 1 / scoring steps.
+- Field descriptions (Help on): competitors, number of archers or teams, team size, total arrows, arrows per pass, setup mode, round, scoring system, arrows per set or end, number of ends, set points, lookback, start weight, the score boxes (pass score, set or end score, shoot-off score), calculator round type, round and score, and the demo's six inputs. Inputs repeated in every table row or card (Stage 2 name, bowstyle, handicap, face, distance) are explained once in the panel instead of under every box.
+- With Help off no component changes output: every addition is guarded by the Help setting.
+
+Verification
+- New `web/e2e/help.spec.ts` (chromium): for 20 review routes (home, Stage 1 and 2 in every variant, Stage 3, pass, match, single match scoring and shoot-off, series, calculator, maths) the panel is absent with Help off, present with the right `data-help-page` with Help on and absent again after switching off; with Help on at 390 px, in light and dark, axe finds no serious or critical violation that was not already there with Help off, and the page does not scroll sideways. Also: Stage 1 descriptions and team steps only with Help on, score box descriptions, the New event dialog line and the calculator drawer panel, and no panel on About or results. 24 passed. `help-about.spec.ts` 3 passed.
+- pytest 1222 passed; `npm run typecheck`, `lint`, `format:check` clean; Vitest 139 passed; `npm run build` ok.
+- Screenshots (1440x900 and 390x844, light and dark; Help on for Stage 1, Stage 2, pass overview, match page, single match Stage 1, scoring and shoot-off, team Stage 1 and 2, calculator, maths, Home; Help off for Stage 1; About) reviewed. The panel is a light blue box at the top of the content (dark navy in dark mode, text legible); at 390 px it wraps to a narrow column and the page still fits. Stage 1 shows each description under its input (the two number inputs side by side stay level); Stage 2 lists the three table columns in the panel and the table itself is unchanged; the match page shows the score-box descriptions and a five-step panel; the calculator panel sits above the form. Help off Stage 1 at 390 px looks exactly as before. In the first run the team Stage 2 panel said "Enter a name for each archer" and put the team step after Continue: fixed with team-specific step lists. A first Home text said a finished event opens at its results, which is wrong (Open returns to where the user left off): corrected.
+- One screenshot of the calculator on the phone in dark mode caught the engine still starting (error banner); retaken.
+
+Issues and notes
+- The axe check in the test compares with Help off because two pages (Stage 3 pairings, series cards) already have a serious `scrollable-region-focusable` finding at 390 px (a table that scrolls inside its card); this predates Help and was not changed. The existing a11y spec only scans at desktop width.
+- The wording is for the owner's review (UI-52).
+
+Assumptions
+- Help text that depends on rules was checked against AISpec 5.1 to 5.3, 5.10 and 5.11 and the page's own behaviour: winner by percentile, then score, then closest to the middle; 2 set points for a set win and 1 each for a draw; shoot-off conditions; corrections limited to the latest set or end; rematch with updated handicaps for individuals only.
+- The maths page has a panel inside the demo (the only input on it), not at the top of the page.
+
+## UI-52 Feedback 12 review checks (2026-12-24) - REVIEW
+
+Checks run on the final tree
+- `uv run python -m pytest`: 1222 passed. `npm run gate`: GATE PASSED (940 floats, largest relative difference 2.2e-16). `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npm test` (Vitest): 139 passed. `npm run build`: ok.
+- Full Playwright suite on chromium (`npx playwright test --project=chromium`, 625 tests): first run 202 passed, 1 failed, 10 did not run (the rest of one serial file after the failure), 412 skipped (the screenshot tests, skipped without SCREENSHOT_DIR). The failure was `e2e/teams.spec.ts` "a chosen value is kept and snapped": the page is reloaded by the test's `open()` and the engine takes longer than the 5 s default `expect` timeout to answer, so the Stage 1 control still showed "...". Measured, not guessed: it failed 3 of 3 runs in isolation and the next two serial tests in the file failed the same way once the first was lengthened (Stage 1 of a single match had no form yet: "Arrows per set" not found). Cause: a wait too short for engine start, not a Help change (Stage 1 behaves the same with Help off). Fix in the test only: `open()` now waits (up to 240 s) for the form's "Loading the form" status to go and for the Continue or Start match button to stop loading, plus long timeouts on the two assertions that follow a Teams click. No assertion weakened or removed. `teams.spec.ts` then passed 12 of 12; with its 10 tests that had not run, the suite is 213 passed, 0 failed, 412 skipped by design. I did not rerun the whole suite a second time (about 13 min); the other spec files were unchanged between the two runs.
+- Webkit and mobile are left to CI after the owner pushes.
+
+Screenshots (1440x900 and 390x844, light and dark; 56 in `C:\Users\yy21473\AppData\Local\Temp\claude\s\763333866257\scratchpad\shots12b\`) - all looked at; see UI-50 for the page-by-page detail:
+- Help on, round robin: Stage 1 (blue panel with six steps, every input has a one-line description beneath it, the number inputs side by side stay level, slider note under the label), Stage 2 (panel with three steps and the three column meanings above the unchanged table), pass overview, match page (five-step panel, descriptions under both score boxes). Team Stage 1 and 2 (team steps; one panel above the team sections, cards on the phone).
+- Help on, single match: Stage 1 (scoring system note, set points description combined with the existing one), scoring page (five-step panel, set and shoot-off score descriptions), shoot-off page.
+- Calculator, maths demo and Home with Help on: panel above the form, descriptions under each field; Home panel above Events.
+- About: no Help chip, the "What you can do" list with the Help entry, button to the maths page.
+- Help off, Stage 1 at 390 px: identical to the page before this feature (no panel, no extra lines).
+- Dark mode: the panel is a dark navy box with white text, descriptions in the usual dimmed grey; both legible. At 390 px the panel is a narrow column and nothing scrolls sideways. One calculator phone capture caught the engine still starting and was retaken.
+
+Open questions for the owner (from the logbook entries UI-35 to UI-51, and this round)
+1. Wording of the Help panels and field descriptions (`web/src/help/content.ts`, the one place to edit): please review. The About page's mode list (UI-51) too.
+2. Single match scoring: the bridge prints an out-of-range score as "got 31.0" (engine float formatting) (UI-38). Left unchanged; say if the engine wording should change.
+3. Series fixture card showed "Ben -" as a final match handicap, from extreme fixture values (UI-40, UI-42); not traced. Probably a fixture artefact, worth a check with real play.
+4. On a phone, the single match and team match tables scroll inside their card and the last column is clipped until scrolled (UI-42, UI-46); the pass overview's "Not scored" badge on a bye card is clipped ("NOT SCO...") (UI-48). Both predate Feedback 11 or 12. New in this round: axe reports `scrollable-region-focusable` (serious) at 390 px for the Stage 3 pairings table and the series cards (a scrolling table with nothing focusable in it); the existing a11y spec only scans at desktop width. Want these fixed?
+5. Stage 3 and the Teams cards show members' starting handicaps in sentences (UI-45, UI-48); the bridge supplies them for that purpose. Hide them instead?
+6. Team arrows control snaps a chosen value to the nearest valid one, the larger on a tie, while the individual arrows-per-pass control still takes the smaller (UI-43, UI-48): deliberate inconsistency; make them the same?
+7. The Stage 2 and match page intro sentences for teams still say "Compound archers shoot ..." (prose, not a heading) (UI-45).
+8. "Update handicaps during matches" is hidden for teams in Stage 2 advanced, as UISpec 7.3 says (UI-48): confirm that matches what you want, and that a team single match has no updated-handicap rematch (the engine offers only "same").
+9. Series (rematch) pages show the Help chip because they take input (UI-49); results pages and About do not. Confirm.
+10. Stage 2's repeated fields (name, bowstyle, handicap, targets) are explained once in the panel, not under every row (UI-50); say if you want a description under each box instead.
+11. The "decided by" value "total score" (UI-35 decision 3) was accepted by you as is; recorded here as closed.
+12. Only the tie-break prompt was changed to say "team" (separate commit); the unreachable validation text "The competitor closest to the middle must be 0 or 1." still says competitor.
+13. `.gitignore` has an uncommitted `.claude/*` line that is not part of this work; I left it alone.
+
+UI-52 is left `completed: false` for the owner's review.
+
+## Owner decisions after the Feedback 10 to 12 build, and score wording (2026-12-24) - DONE
+
+Owner answers to the UI-52 review questions, plus one wording fix.
+
+**Change: out-of-range scores show whole numbers**
+- New helper `format_number` in `h2h/models.py` (whole-number floats print without ".0"; 30.5 and nan are unchanged).
+- Used in `h2h/single_match.py` for the set, end and shoot-off score message ("... from 0 to 30, got 31.") and for the single match handicap range message (a whole-number handicap such as 151.0 had the same problem).
+- Not changed: round robin `record_match` and `_validate_score` already receive integers or print fractional values; the bridge setup-row handicap message quotes the typed text; the calculator and team entry go through the same single match message.
+- Fixtures regenerated: `single_match`, `single_match_cumulative`, `team_single_match` (messages only; other fixtures restored, line endings only).
+- AISpec section 7 assumption 82 added.
+
+**Verification**
+- `uv run python -m pytest`: 1222 passed (new assertions in `tests/test_single_match.py`, exact-end assertions in `tests/test_bridge_single_match.py`).
+- `npm run gate` passed (the golden does not contain these strings); `npm test` 139 passed; `npm run typecheck` and `npm run lint` clean.
+- No web test or Playwright spec asserts the old "got 31.0" text, so no spec was changed or run.
+
+**Owner decisions recorded**
+1. Out-of-range score messages show whole numbers (above).
+2. Members' starting handicaps stay in the Stage 3 and Teams results sentences.
+3. The individual arrows-per-pass control keeps taking the smaller value on a tie; only the team control takes the larger.
+4. The "Compound archers shoot ..." intro text stays as it is for teams.
+5. The Help chip stays off the results pages.
+6. Stage 2's repeated fields stay explained once in the help panel.
+
+## CI fix: mobile e2e failures after Feedbacks 9 to 12 (2026-12-25) - DONE
+
+**What failed (CI, `mobile` project, iPhone 13, 390 x 664):** 4 a11y routes (`sm-decided`, `sm-series`, `tm-decided`, `tm-series`: axe `scrollable-region-focusable`), `maths.spec.ts` "the navbar opens the page..." (click timeout, "element is outside of the viewport"), and one flake (the live demo).
+
+**Measured causes:**
+- A: a throwaway spec listed every element with `overflow-x: auto|scroll` and `scrollWidth > clientWidth`. On those 4 routes the only ones were Mantine `ScrollArea` viewports of `Table.ScrollContainer` (440 px content in 324 to 358 px), with no `tabindex` and no role. Stage 3 pairings (360 in 332 px, `stage3` and `team-stage3`) had the same.
+- B: not a layout bug. At 390 px the navbar is an off-canvas drawer: closed, it is at x = -390 (width 390, height 608 within the 664 viewport) and the link at x = -380; opened, the navbar is at x = 0 and the link at x = 10, fully inside. The test never opened the burger. The navbar content is already a `ScrollArea` section.
+- C: reproduced 5 of 6 runs with `--repeat-each=6`. The test waited for `demo-mean-a` to contain "percentile", which is true after only Archer A's score is processed, then read the results text once; Archer B's percentile (62.6%) was not there yet.
+
+**Fixes:**
+- A: `scrollAreaProps.viewportProps = { tabIndex: 0, role: "region", "aria-label": ... }` on the `Table.ScrollContainer` in `MatchTable.tsx` (all match/series tables) and `Stage3.tsx` (pairings, individual and team). Layout unchanged; sideways scroll is kept and is keyboard-reachable.
+- B: test fix (the test was wrong): on mobile it opens the burger ("Open navigation") before clicking the link.
+- C: test fix: wait for `demo-winner` ("B wins on percentile.", which needs both scores) before reading the results text.
+- Owner request (bye card): in `PassOverview.tsx` the card header `Group` no longer has `wrap="nowrap"`, and the badge has `flexShrink: 0`, so the long bye label wraps and the "Not scored" badge is no longer squeezed. Cards without a bye look unchanged.
+
+**Verification:** `npx playwright test e2e/a11y.spec.ts e2e/maths.spec.ts -g <affected routes, navbar, live demo> --project=mobile --project=chromium --project=webkit`: 94 passed; 5 a11y tests (match-new, match-chart, match-saved, results-passes) timed out at 240 s on the 4-worker run (waiting for a checkbox, a load timeout in routes.ts), and all passed when re-run with 2 workers on the three projects (24 passed). The maths specs pass 3 of 3 times with `--repeat-each=3` on mobile. `npm run typecheck`, `lint`, `format:check`, `npm test` (139 passed) and `npm run build` pass.
+
+**Screenshots** (390 x 844 and 1440 x 900, light and dark, in the session scratchpad `shotsci/`): the match table and pass cards look as before; the table still scrolls sideways at 390 px, the pass cards (no bye in the seed) are unchanged.
+
+**Notes:** `maths.spec.ts` "the page text is readable before the engine has loaded" fails on the `mobile` project locally (4 of 4, also without these changes) because the aborted Pyodide import makes the engine fail at once, so the "Loading the demo" status has already gone; it passed in CI and on chromium. Not changed; it is timing dependent and worth a look if it ever fails in CI. The bye badge fix was not seen on a seeded bye match.
+
+## CI fix: maths "readable before the engine has loaded" test (2026-12-25) - DONE
+
+- Cause (measured by the CI-fix agent): the test aborted the Pyodide CDN request, so the engine failed almost at once and the "Loading the demo" status could disappear before it was checked. It failed 4 of 4 locally on mobile, including with the other CI fixes stashed, and passed in CI only by timing.
+- Fix: the test now holds the CDN request open (a route handler that never answers), so the engine stays loading for the whole test, which is what the test means to check. No assertion changed.
+- Verification: `npx playwright test e2e/maths.spec.ts -g "readable before the engine" --project=mobile --project=chromium --project=webkit --repeat-each=4`: 12 passed. Prettier and eslint clean on the file. Full mobile suite afterwards (`npx playwright test --project=mobile --workers=2`, on c42b74c): 213 passed, 0 failed, 0 flaky, 412 skipped (screenshot tests).

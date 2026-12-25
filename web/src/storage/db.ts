@@ -113,7 +113,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * Whether a value is a plausible event document: an object with a whole-number `schema_version`
  * and `revision`, a non-empty string `id`, a known `status` and an object `setup`, plus the
- * fields this layer reads for the index (`name`, `updated_at`, `setup.n_archers`). This only
+ * fields this layer reads for the index (`name`, `updated_at`, and `setup.n_archers` unless the
+ * event is a single match, which has two competitors and no such field). This only
  * separates documents from corrupt values; `validate_document` does the real checking.
  *
  * @param value - A stored or imported value.
@@ -128,7 +129,7 @@ export function looksLikeEventDocument(value: unknown): value is EventDocument {
     Number.isInteger(value.revision) &&
     STATUSES.includes(value.status) &&
     isRecord(value.setup) &&
-    typeof value.setup.n_archers === "number" &&
+    (typeof value.setup.n_archers === "number" || value.format === "single_match") &&
     typeof value.name === "string" &&
     typeof value.updated_at === "string"
   );
@@ -494,7 +495,7 @@ function indexEntry(doc: EventDocument): IndexEntry {
     name: doc.name,
     status: doc.status,
     updated_at: doc.updated_at,
-    n_archers: doc.setup.n_archers,
+    n_archers: "n_archers" in doc.setup ? doc.setup.n_archers : 2,
   };
 }
 

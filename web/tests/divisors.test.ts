@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byesApply, controlTotal, divisors, snapToDivisor } from "../src/setup/divisors";
+import { byesApply, controlTotal, divisors, snapToDivisor, teamsK } from "../src/setup/divisors";
 
 /** The arrows-per-pass rules, as the old script in h2h/templates/stage1.html. */
 describe("arrows per pass", () => {
@@ -49,3 +49,22 @@ function pick(total: string | number, preferred: number): number {
   const { options, index } = snapToDivisor(total, preferred);
   return options[index];
 }
+
+describe("team arrows per archer per pass", () => {
+  const sixty = { valid: [1, 3, 5, 15], default: 3 };
+
+  it("follows the bridge's default until the user has chosen", () => {
+    expect(teamsK(sixty, false, 12)).toBe(3);
+  });
+
+  it("snaps a chosen value to the nearest valid one, the larger on a tie", () => {
+    expect(teamsK(sixty, true, 5)).toBe(5);
+    expect(teamsK(sixty, true, 2)).toBe(3);
+    expect(teamsK(sixty, true, 4)).toBe(5);
+    expect(teamsK(sixty, true, 40)).toBe(15);
+  });
+
+  it("is null when no value is valid", () => {
+    expect(teamsK({ valid: [], default: null }, true, 2)).toBeNull();
+  });
+});
