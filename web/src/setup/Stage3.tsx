@@ -88,7 +88,17 @@ function Stage3Body({ doc, pairings }: { doc: RoundRobinDocument; pairings: Pair
           </Alert>
         )}
       </div>
-      <Table.ScrollContainer minWidth={360}>
+      <Table.ScrollContainer
+        minWidth={360}
+        scrollAreaProps={{
+          // Focusable, so the keyboard can scroll the table sideways (axe: scrollable-region-focusable).
+          viewportProps: {
+            tabIndex: 0,
+            role: "region",
+            "aria-label": "Pairings (scrolls sideways)",
+          },
+        }}
+      >
         <Table data-testid="pairings-table" striped verticalSpacing="xs">
           <Table.Thead>
             <Table.Tr>

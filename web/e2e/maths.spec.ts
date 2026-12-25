@@ -3,8 +3,13 @@ import { expect, test } from "@playwright/test";
 
 /** UI-31 onwards: the How it works page (`#/maths`). */
 
-test("the navbar opens the page and the full explanation shows and hides", async ({ page }) => {
+test("the navbar opens the page and the full explanation shows and hides", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("./");
+  // On a phone the navbar is an off-canvas drawer (x < 0 until the burger opens it).
+  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "How it works" })
@@ -164,11 +169,12 @@ test("the live demo: changing a handicap moves the curve and the percentile text
   const before = await peaks();
   await demo.getByLabel("Archer A score (optional)").fill("108");
   await demo.getByLabel("Archer B score (optional)").fill("95");
-  await expect(demo.getByTestId("demo-mean-a")).toContainText("percentile");
+  // Wait for the result that needs both scores: A's percentile alone appears before B's score is
+  // processed, and reading the text then caught the page between the two updates.
+  await expect(demo.getByTestId("demo-winner")).toHaveText("B wins on percentile.");
   const text = await demo.getByTestId("demo-results").innerText();
   expect(text).toContain("at percentile 18.9%");
   expect(text).toContain("at percentile 62.6%");
-  await expect(demo.getByTestId("demo-winner")).toHaveText("B wins on percentile.");
   await demo.getByLabel("Archer B handicap").fill("40");
   await expect(demo.getByTestId("demo-mean-b")).toContainText("handicap 40");
   await expect.poll(peaks).not.toBe(before);

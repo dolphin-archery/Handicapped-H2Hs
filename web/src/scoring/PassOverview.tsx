@@ -142,11 +142,15 @@ function OverviewBody({ doc, overview }: { doc: RoundRobinDocument; overview: Ov
         <Stack gap="xs" data-testid="overview-cards">
           {overview.matches.map((match) => (
             <Card key={match.index} withBorder padding="sm">
-              <Group justify="space-between" wrap="nowrap" mb={4}>
+              <Group justify="space-between" mb={4}>
                 <Text fw={600} size="sm">
                   {matchLabel(match)}
                 </Text>
-                <Badge color={match.scored ? "teal" : "gray"} variant="light">
+                <Badge
+                  color={match.scored ? "teal" : "gray"}
+                  variant="light"
+                  style={{ flexShrink: 0 }}
+                >
                   {match.scored ? "Scored" : "Not scored"}
                 </Badge>
               </Group>

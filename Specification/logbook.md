@@ -5174,3 +5174,24 @@ Owner answers to the UI-52 review questions, plus one wording fix.
 4. The "Compound archers shoot ..." intro text stays as it is for teams.
 5. The Help chip stays off the results pages.
 6. Stage 2's repeated fields stay explained once in the help panel.
+
+## CI fix: mobile e2e failures after Feedbacks 9 to 12 (2026-12-25) - DONE
+
+**What failed (CI, `mobile` project, iPhone 13, 390 x 664):** 4 a11y routes (`sm-decided`, `sm-series`, `tm-decided`, `tm-series`: axe `scrollable-region-focusable`), `maths.spec.ts` "the navbar opens the page..." (click timeout, "element is outside of the viewport"), and one flake (the live demo).
+
+**Measured causes:**
+- A: a throwaway spec listed every element with `overflow-x: auto|scroll` and `scrollWidth > clientWidth`. On those 4 routes the only ones were Mantine `ScrollArea` viewports of `Table.ScrollContainer` (440 px content in 324 to 358 px), with no `tabindex` and no role. Stage 3 pairings (360 in 332 px, `stage3` and `team-stage3`) had the same.
+- B: not a layout bug. At 390 px the navbar is an off-canvas drawer: closed, it is at x = -390 (width 390, height 608 within the 664 viewport) and the link at x = -380; opened, the navbar is at x = 0 and the link at x = 10, fully inside. The test never opened the burger. The navbar content is already a `ScrollArea` section.
+- C: reproduced 5 of 6 runs with `--repeat-each=6`. The test waited for `demo-mean-a` to contain "percentile", which is true after only Archer A's score is processed, then read the results text once; Archer B's percentile (62.6%) was not there yet.
+
+**Fixes:**
+- A: `scrollAreaProps.viewportProps = { tabIndex: 0, role: "region", "aria-label": ... }` on the `Table.ScrollContainer` in `MatchTable.tsx` (all match/series tables) and `Stage3.tsx` (pairings, individual and team). Layout unchanged; sideways scroll is kept and is keyboard-reachable.
+- B: test fix (the test was wrong): on mobile it opens the burger ("Open navigation") before clicking the link.
+- C: test fix: wait for `demo-winner` ("B wins on percentile.", which needs both scores) before reading the results text.
+- Owner request (bye card): in `PassOverview.tsx` the card header `Group` no longer has `wrap="nowrap"`, and the badge has `flexShrink: 0`, so the long bye label wraps and the "Not scored" badge is no longer squeezed. Cards without a bye look unchanged.
+
+**Verification:** `npx playwright test e2e/a11y.spec.ts e2e/maths.spec.ts -g <affected routes, navbar, live demo> --project=mobile --project=chromium --project=webkit`: 94 passed; 5 a11y tests (match-new, match-chart, match-saved, results-passes) timed out at 240 s on the 4-worker run (waiting for a checkbox, a load timeout in routes.ts), and all passed when re-run with 2 workers on the three projects (24 passed). The maths specs pass 3 of 3 times with `--repeat-each=3` on mobile. `npm run typecheck`, `lint`, `format:check`, `npm test` (139 passed) and `npm run build` pass.
+
+**Screenshots** (390 x 844 and 1440 x 900, light and dark, in the session scratchpad `shotsci/`): the match table and pass cards look as before; the table still scrolls sideways at 390 px, the pass cards (no bye in the seed) are unchanged.
+
+**Notes:** `maths.spec.ts` "the page text is readable before the engine has loaded" fails on the `mobile` project locally (4 of 4, also without these changes) because the aborted Pyodide import makes the engine fail at once, so the "Loading the demo" status has already gone; it passed in CI and on chromium. Not changed; it is timing dependent and worth a look if it ever fails in CI. The bye badge fix was not seen on a seeded bye match.

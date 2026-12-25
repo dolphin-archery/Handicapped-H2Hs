@@ -40,7 +40,17 @@ export function MatchTable({
           No {view.end_name.toLowerCase()}s entered yet.
         </Text>
       ) : (
-        <Table.ScrollContainer minWidth={sets ? 440 : 520}>
+        <Table.ScrollContainer
+          minWidth={sets ? 440 : 520}
+          scrollAreaProps={{
+            // Focusable, so the keyboard can scroll the table sideways (axe: scrollable-region-focusable).
+            viewportProps: {
+              tabIndex: 0,
+              role: "region",
+              "aria-label": "Match table (scrolls sideways)",
+            },
+          }}
+        >
           <Table data-testid="match-table" verticalSpacing="xs" horizontalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
